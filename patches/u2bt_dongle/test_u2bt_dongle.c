@@ -255,6 +255,13 @@ static void test_dinput_pack_and_send(void) {
     assert(g_usb_send_calls == 2 && g_usb_send_last_len == 20);
 }
 
+static void advance_ms(uint32_t ms) {
+    g_t0_tick_2ms = (g_t0_tick_2ms + ms / 2u) % 500u;
+}
+
+/* Report intervals: 4 ms (patched controller / XInput) and 10 ms (stock controller). */
+static const uint32_t kReportMs[] = { 4u, 10u };
+
 static void test_hotkey_hook(void) {
     const struct {
         uint32_t combo;
@@ -268,13 +275,17 @@ static void test_hotkey_hook(void) {
     };
 
     for (size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); ++c) {
+      for (size_t r = 0; r < 2; ++r) {
         reset_env();
+        g_t0_tick_2ms = 490u; /* start just before a Timer0 wrap */
         g_rx_btn = cases[c].combo;
-        for (int i = 0; i < 220; ++i) {
+        /* Fires after 2 s whatever the report rate */
+        for (uint32_t ms = 0; ms < 2000u; ms += kReportMs[r]) {
             hotkey_hook(0x42u);
             assert(g_nvm_save_calls == 0);
+            advance_ms(kReportMs[r]);
         }
-        assert(g_post_key_calls == 220);
+        assert(g_post_key_calls == (int)(2000u / kReportMs[r]));
 
         hotkey_hook(0x42u);
         assert(g_nvm_save_calls == 1 && g_nvm_save_last == cases[c].exp_sav);
@@ -293,6 +304,13 @@ static void test_hotkey_hook(void) {
         g_rx_btn = 0;
         hotkey_hook(0x42u);
         assert(g_hk_count == 0u);
+
+        /* A new hold starts from zero, ignoring the time since the last one */
+        advance_ms(900u);
+        g_rx_btn = cases[c].combo;
+        hotkey_hook(0x42u);
+        assert((g_hk_count & 0xffffu) == 1u && g_nvm_save_calls == 1);
+      }
     }
 
     /* Undocumented / multi-button combos MUST NOT trigger a mode switch */
@@ -306,8 +324,9 @@ static void test_hotkey_hook(void) {
     for (size_t c = 0; c < sizeof(invalid_combos) / sizeof(invalid_combos[0]); ++c) {
         reset_env();
         g_rx_btn = invalid_combos[c];
-        for (int i = 0; i < 300; ++i) {
+        for (int i = 0; i < 600; ++i) {
             hotkey_hook(0x42u);
+            advance_ms(4u);
         }
         assert(g_nvm_save_calls == 0);
         assert(g_hk_count == 0u);
@@ -428,21 +447,38 @@ static void test_dinput_out_hook(void) {
     dinput_out_hook(&g_usb_rx_buf[1], 64u);
     assert(g_rumble_calls == 0 && g_vendor_out_calls == 1);
 
-    /* 4. Active rumble auto-refreshes TX_FLAGS bit 0 every 4 packets up to safety cap */
-    reset_env();
-    g_usb_mode = 1u;
-    g_rumble_l = 0xffu;
-    uint8_t rep[34];
-    for (int i = 1; i <= 4; ++i) {
+    /* 4. Active rumble re-arms TX_FLAGS bit 0 at least every 40 ms for 5 s, whatever the
+     *    report rate, then stops until the host sends a fresh packet */
+    for (size_t r = 0; r < 2; ++r) {
+        uint8_t rep[34];
+        reset_env();
+        g_usb_mode = 1u;
+        g_rumble_l = 0xffu;
+        g_t0_tick_2ms = 495u;
+        uint32_t last = 0u, count = 0u;
+        for (uint32_t ms = 0; ms <= 7000u; ms += kReportMs[r]) {
+            g_tx_flags = 0u;
+            dinput_pack_hook(0, 0, 0, rep);
+            if (g_tx_flags & 0x01u) {
+                assert(ms - last >= 24u && ms - last <= 40u);
+                last = ms;
+                count++;
+            }
+            advance_ms(kReportMs[r]);
+        }
+        assert(count > 100u);
+        assert(last > 4950u && last <= 5000u);
+
+        g_usb_rx_buf[0] = 0x05u;
+        g_usb_rx_buf[1] = 0x80u;
+        dinput_out_hook(&g_usb_rx_buf[1], 5u);
         g_tx_flags = 0u;
-        dinput_pack_hook(0, 0, 0, rep);
-        if (i < 4) assert((g_tx_flags & 0x01u) == 0u);
-        else assert((g_tx_flags & 0x01u) != 0u);
+        for (uint32_t ms = 0; ms <= 40u; ms += kReportMs[r]) {
+            dinput_pack_hook(0, 0, 0, rep);
+            advance_ms(kReportMs[r]);
+        }
+        assert((g_tx_flags & 0x01u) != 0u);
     }
-    g_rmb_ticks = 500u;
-    g_tx_flags = 0u;
-    dinput_pack_hook(0, 0, 0, rep);
-    assert((g_tx_flags & 0x01u) == 0u);
 
     reset_env();
     g_usb_mode = 3u;

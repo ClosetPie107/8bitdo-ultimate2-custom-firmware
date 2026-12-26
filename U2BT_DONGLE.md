@@ -14,11 +14,13 @@ Unofficial open-source JieLi BR22 (`pi32v2`) firmware patch for the **8BitDo Ult
 
 - **34-byte D-Input HID report with 6-axis IMU & all 4 extra buttons:**
   - Replaces stock public v1.03's legacy 15-button, 145-byte D-Input HID descriptor with the 136-byte Ultimate 2 descriptor (`Report ID 0x01`, 34 bytes: hat, sticks, triggers, 24 buttons including `L4`/`R4`/`PL`/`PR`, battery byte, and 12-byte 6-axis gyro/accelerometer).
-  - Automatically requests IMU streaming from the controller (`[a1 a5 dd 00]`) when connecting in D-Input mode (at the Ultimate 2 Bluetooth controller firmware's default 100 Hz IMU rate).
+  - Automatically requests IMU streaming from the controller (`[a1 a5 dd 00]`) when connecting in D-Input mode (**100 Hz** with a stock U2BT controller, or **~238.5 Hz** with 100% fresh IMU when paired with the [custom U2BT controller firmware](U2BT_CONTROLLER.md)).
   - Forwards **D-Input rumble (`Report ID 0x05`)** over 2.4G with automatic keep-alive refresh so Steam Input / SDL vibration holds full strength alongside live 6-axis gyro.
   - Defaults D-Input USB PID to **`2dc8:6012`** so Steam Input and Linux `60-steam-input.rules` immediately recognize it with full gyro, rumble, and back/bumper paddle support (pass `--pid 0x6011` if you prefer the stock PID).
+- **125 Hz (`8 ms`) Switch Pro mode polling:**
+  - Lowers the Switch Pro (`057e:2009`) `sys_hi_timer` report interval (`0x1e008b4`) from stock **`12 ms` (83.33 Hz, alternating 8/16 ms)** to **`8 ms` (125.00 Hz)** and sets `EP 1 IN` `bInterval` (`0x1e11496`) from `8` → `4` (4 ms USB polling), eliminating USB SOF drift slips for a steady **125.00 Hz** (`8.00 ms`) matching a real wired Switch Pro Controller.
 - **Runtime mode switching (persisted in receiver flash across both controller restarts and receiver unplugs):**
-  Hold for ~1.8 seconds while connected over 2.4G:
+  Hold for 2 seconds while connected over 2.4G:
   - `SELECT + B` → **D-Input Gyro** (`2dc8:6012`)
   - `SELECT + X` → **XInput** (`2dc8:310b` active / `2dc8:3109` idle)
   - `SELECT + Y` → **Switch Pro** (`057e:2009`)

@@ -32,6 +32,8 @@ EXPECTED_APP_SIZE = 208804
 
 ADDR_DINPUT_PID = 0x1E11327
 ADDR_RDESC_LEN_INSN = 0x1E001DA
+ADDR_SWITCH_TIMER_INSN = 0x1E008B4     # Switch mode sys_hi_timer_add period: r1 = 12 -> r1 = 8
+ADDR_SWITCH_EP1_INTERVAL = 0x1E11496   # Switch Pro EP 1 IN (0x81) bInterval: 8 -> 4
 ADDR_DINPUT_RDESC = 0x1E11BCB
 ADDR_CAVE_DINPUT = 0x1E32000
 ADDR_CAVE_TX_FIX = 0x1E32400
@@ -58,6 +60,7 @@ RDESC_34B = bytes.fromhex(
 # Tuple: (section_name, flash_addr, min_len, max_len, expected_stock_hex_or_None)
 PATCH_SECTIONS: list[tuple[str, int, int, int, str | None]] = [
     (".rdesc_len", ADDR_RDESC_LEN_INSN, 2, 2, "6031"),
+    (".switch_timer", ADDR_SWITCH_TIMER_INSN, 2, 2, "412c"),
     (".hook_dinput_out", 0x1E02354, 4, 4, "ffea21fb"),
     (".hook_usb_tx", 0x1E02384, 4, 4, "7c04c4ff"),
     (".hook_pack", 0x1E06AE6, 4, 4, "bfeaacf6"),
@@ -66,6 +69,7 @@ PATCH_SECTIONS: list[tuple[str, int, int, int, str | None]] = [
     (".hook_hk_a1", 0x1E0A652, 4, 4, "bfea8ab0"),
     (".hook_hk_a2", 0x1E0A794, 4, 4, "bfeae9af"),
     (".hook_boot_mode", 0x1E0ACA4, 4, 4, "bfea60af"),
+    (".switch_binterval", ADDR_SWITCH_EP1_INTERVAL, 1, 1, "08"),
     (".rdesc", ADDR_DINPUT_RDESC, 145, 145, None),
     (".cave_dinput", ADDR_CAVE_DINPUT, 1, 0x400, None),
     (".cave_tx_fix", ADDR_CAVE_TX_FIX, 1, 0x300, None),

@@ -22,8 +22,11 @@ Unofficial open-source Yichip `YC3121-L` (ARM Cortex-M0) firmware patch for the 
   - Each D-pad direction (**Up**, **Down**, **Left**, **Right**) is an independent Bluetooth slot with its own **mode** (**Switch** or **Xbox**), **local BD_ADDR**, and **pairing record** in `0x0107e000` (`Up` → slot 1, `Down` → slot 2, `Left` → slot 3, `Right` → slot 0; the shared 5-entry link-key cache at `0x0107f000` holds all 4 slots without eviction).
   - **Factory defaults:** `Up` = **Switch** (e.g., PC / Steam gyro), `Down` = **Xbox**, `Left` = **Xbox** (preserves prior Xbox slot/MAC), `Right` = **Switch** (preserves prior Switch / Switch 2 slot/MAC and Switch 2 wake).
   - Active slot, per-slot mode table, and last-used slot of the opposite mode are stored in the unused trailing 2 bytes (`0x0107d09e`) of stock's 160-byte user-settings struct (`0x0107d000`) and flushed via stock's own settings saver (`0x01030f70`) only when switching or reassigning a slot. Zero flash writes on normal power-on or reconnect.
-- **Stock Switch / Switch 2 & 2.4G modes unchanged:**
-  - Switch / Switch 2 Bluetooth (including Switch 2 wake on the `Right` / slot 0 Switch slot) and the **2.4G** slider position are completely untouched.
+- **250 Hz (`4 ms`) 2.4G D-Input + live IMU polling:**
+  - Raises the 2.4G Switch/IMU radio mode (`RAD_MODE = 0`) SysTick report timer (`0x01018fe4`) from stock **`10 ms` (100 Hz)** to **`4 ms` (250 Hz)** — matching stock 2.4G XInput — while keeping the LSM6DS3/TR-C IMU at its stock **416 Hz** hardware ODR.
+  - When paired with the custom [2.4G receiver firmware](U2BT_DONGLE.md), **D-Input + 6-axis gyro (`2dc8:6012`)** jumps from **100 Hz → ~238.5 Hz** (`4.0 ms` median, 100% fresh IMU samples, ~230 Hz during active rumble), and Switch Pro mode receives fresher underlying radio samples with zero side effects on Switch cadence.
+- **Stock Switch / Switch 2 Bluetooth & 2.4G XInput unchanged:**
+  - Switch / Switch 2 Bluetooth (including Switch 2 wake on the `Right` / slot 0 Switch slot) and 2.4G XInput (`~243 Hz`) remain completely untouched.
 
 ## Usage
 

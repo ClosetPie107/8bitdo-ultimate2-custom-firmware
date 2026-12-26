@@ -155,6 +155,11 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          "mode 3 Bluetooth name"),
         (0x01028CE4, bytes.fromhex("26e0"),
          "mode 3: keep stock LMP/Sniff features (skip BT_ResetFeatures + BT_SetSniff(0,0))"),
+        # 2.4G Switch/IMU radio mode (RAD_MODE = 0): raise SysTick report timer from 10 ms (100 Hz)
+        # to 4 ms (250 Hz), matching XInput/D-Input so patched D-Input gyro streams ~240 Hz with
+        # 100% fresh IMU samples (LSM6DS3/TR-C already runs at 416 Hz ODR).
+        (0x01018FE4, bytes.fromhex("0420"),
+         "2.4G RAD_MODE=0 report timer: 10 ms -> 4 ms (~240 Hz D-Input + live IMU)"),
         *prof.get("extra_hooks", []),
     ]
 

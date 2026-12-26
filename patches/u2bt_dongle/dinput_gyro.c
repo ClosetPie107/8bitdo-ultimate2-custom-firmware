@@ -2,7 +2,7 @@
  * 8BitDo Ultimate 2 Bluetooth 2.4G Receiver (JieLi BR22, stock public v1.03)
  * D-Input 34-byte 6-axis gyro + battery report packer & runtime mode-switch hotkeys.
  *
- * Placed in verified-zero flash cave at 0x1e32000 (540 bytes compiled with pi32v2 clang -Os).
+ * Placed in verified-zero flash cave at 0x1e32000 (compiled with pi32v2 clang -Os).
  */
 
 #include <stdint.h>
@@ -25,10 +25,13 @@
 #define RX_BTN     (*(volatile uint32_t *)(BASE + 0x3d8u))
 #define NVM_MODE   (*(volatile uint16_t *)(BASE + 0xd72u))
 
-/* Unused zeroed BSS gap inside 0x69b0 struct (+0x514..+0x52b) */
+/* Last 3 entries of a 12-word stock list (+0x4f0..+0x51f, count at +0x4e2) that stock fills from
+ * the front and has not been seen to reach. Do NOT extend past +0x51f: stock uses the words at +0x520 and +0x524. */
 #define HK_COMBO   (*(volatile uint32_t *)(BASE + 0x514u))
 #define HK_COUNT   (*(volatile uint32_t *)(BASE + 0x518u))
 #define RMB_TICKS  (*(volatile uint32_t *)(BASE + 0x51cu))
+
+#define T0_TICK_2MS (*(volatile uint32_t *)0x6568u) /* Priority-6 Timer0 tick (0..499) */
 
 typedef void (*orig_pack_fn)(uint32_t btn, uint32_t sticks, uint32_t trig, uint8_t *dst);
 typedef void (*usb_send_fn)(uint32_t usb_id, uint8_t *buf, uint32_t len);
@@ -53,6 +56,26 @@ typedef void (*orig_vendor_out_fn)(uint8_t *payload, uint32_t len);
 #define SEC_BOOT        __attribute__((section(".text.boot"), noinline))
 #endif
 
+/* The hooks below run once per radio report, and the report rate depends on the controller
+ * firmware and mode (100 Hz stock, ~240 Hz patched), so durations use Timer0 (2 ms ticks). */
+#define HK_HOLD_TICKS     1000u  /* 2 s mode-switch hold */
+#define RMB_REFRESH_TICKS 12u    /* 24 ms between rumble re-arms */
+#define RMB_MAX_TICKS     2500u  /* 5 s without a fresh host rumble packet */
+
+/* HK_COUNT and RMB_TICKS each pack a running timer, so no extra RAM is needed:
+ *   bits  0-15  elapsed 2 ms ticks + 1 (whole word 0 = not started)
+ *   bits 16-24  Timer0 value (0..499) at the last update
+ *   bits 25-31  RMB_TICKS only: ticks since the last re-arm (always < RMB_REFRESH_TICKS) */
+#define TMR_ELAPSED(w)   ((w) & 0xffffu)
+#define TMR_LAST(w)      (((w) >> 16) & 0x1ffu)
+#define TMR_REFRESH(w)   ((w) >> 25)
+#define TMR_PACK(e, now) ((e) | ((now) << 16))
+
+/* Ticks from prev to now; Timer0 wraps every 500 ticks (1 s). */
+static inline __attribute__((always_inline)) uint32_t tick_diff(uint32_t now, uint32_t prev) {
+    return now >= prev ? now - prev : now + 500u - prev;
+}
+
 SEC_PACK
 void dinput_pack_hook(uint32_t btn, uint32_t sticks, uint32_t trig, uint8_t *dst) {
     if (USB_MODE != 1u) {
@@ -67,14 +90,24 @@ void dinput_pack_hook(uint32_t btn, uint32_t sticks, uint32_t trig, uint8_t *dst
     }
 
     /* In Switch radio mode (RAD_MODE == 0), the controller times out a single rumble
-     * packet after ~100 ms. Periodically re-arm TX_FLAGS bit 0 (every 4 reports, ~32-50 ms)
-     * while rumble is active (capped at 500 reports without a fresh host packet) so
-     * single-shot D-Input 0x05 rumble stays continuous and matches XInput strength. */
+     * packet after ~100 ms. Re-arm TX_FLAGS bit 0 every ~24 ms while rumble is active (for up
+     * to 5 s without a fresh host packet) so single-shot D-Input 0x05 rumble stays continuous
+     * and matches XInput strength. */
     if ((RUMBLE_L | RUMBLE_R) != 0u) {
-        uint32_t t = RMB_TICKS + 1u;
-        RMB_TICKS = t;
-        if (t <= 500u && (t & 0x03u) == 0u) {
-            TX_FLAGS |= 0x01u;
+        uint32_t w = RMB_TICKS;
+        uint32_t now = T0_TICK_2MS;
+        if (w == 0u) {
+            RMB_TICKS = TMR_PACK(1u, now);
+        } else if (TMR_ELAPSED(w) <= RMB_MAX_TICKS) {
+            uint32_t d = tick_diff(now, TMR_LAST(w));
+            uint32_t t = TMR_ELAPSED(w) + d;
+            uint32_t since = TMR_REFRESH(w) + d;
+            if (since >= RMB_REFRESH_TICKS) {
+                since = 0u;
+                if (t <= RMB_MAX_TICKS)
+                    TX_FLAGS |= 0x01u;
+            }
+            RMB_TICKS = TMR_PACK(t, now) | (since << 25);
         }
     }
 
@@ -147,12 +180,13 @@ SEC_HOTKEY
 void hotkey_hook(uint32_t ev) {
     uint32_t combo = RX_BTN & 0x3039u;
     if (combo == 0x1008u || combo == 0x0018u || combo == 0x0028u || combo == 0x0009u) {
-        if (HK_COMBO == combo) {
-            uint32_t cnt = HK_COUNT;
+        uint32_t cnt = HK_COUNT;   /* 0 = not held, ~0 = already fired, else packed timer */
+        uint32_t now = T0_TICK_2MS;
+        if (HK_COMBO == combo && cnt != 0u) {
             if (cnt != 0xFFFFFFFFu) {
-                cnt += 1u;
-                HK_COUNT = cnt;
-                if (cnt >= 220u) {
+                cnt = TMR_ELAPSED(cnt) + tick_diff(now, TMR_LAST(cnt));
+                HK_COUNT = TMR_PACK(cnt, now);
+                if (cnt > HK_HOLD_TICKS) {
                     HK_COUNT = 0xFFFFFFFFu;
                     uint32_t mode = 0u;           /* SELECT+Y -> Switch */
                     if      (combo == 0x1008u) mode = 1u; /* SELECT+B -> D-Input */
@@ -172,7 +206,7 @@ void hotkey_hook(uint32_t ev) {
             }
         } else {
             HK_COMBO = combo;
-            HK_COUNT = 0u;
+            HK_COUNT = TMR_PACK(1u, now);
         }
     } else {
         HK_COUNT = 0u;
