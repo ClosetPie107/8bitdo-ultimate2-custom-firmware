@@ -64,6 +64,8 @@ PATCH_SECTIONS: list[tuple[str, int, int]] = [
     (".hook_rf_stick_send", 0x05372, 4),
     (".hook_rf_ack", 0x05CAE, 4),
     (".hook_rf_imu_tx", 0x0E4D6, 4),
+    (".hook_rf_imu_poll", 0x0E58C, 4),
+    (".hook_rf_scan", 0x05794, 4),
     (".hook_rf_stick_tx", 0x056BE, 4),
     (".hook_profile_leds", 0x057D4, 4),
     (".elite_stack_top", 0x050D4, 4),

@@ -562,12 +562,22 @@ void s2_24g_init_hook(void) {
 /* Hooked at RAM 0x06be (flash 0x56be, replaces `tjl 0x1360` for type-5 stick/button RF packets).
  * Ring state: head=0x8461d4, tail=0x8461d0, slots=0x847034. Returning 0 takes stock's own
  * queue-full path at 0x06c4, which retries with the latest stick/button state. */
+extern rf_combo_state_t rf_combo_ram;
 int s2_rf_stick_tx_hook(uint32_t type, const void *buf, uint32_t len, uint32_t arg) {
-    if (!s2_rf_stick_may_queue(REG32(0x008461d4u), REG32(0x008461d0u),
+    /* With combined packets IMU data needs no room of its own: let a second stick packet wait. */
+    if (!(rf_combo_ram.cap && REG32(0x008461d4u) - REG32(0x008461d0u) < RF_STICK_QUEUE_LIMIT + 1u) &&
+        !s2_rf_stick_may_queue(REG32(0x008461d4u), REG32(0x008461d0u),
                                (const volatile uint8_t *)0x00847034u)) {
+#ifdef S2_RF_DIAG
+        s2_rf_diag_stick(0);
+#endif
         return 0;
     }
-    return stock_rf_24g_tx(type, buf, len, arg);
+    int queued = stock_rf_24g_tx(type, buf, len, arg);
+#ifdef S2_RF_DIAG
+    s2_rf_diag_stick(queued);
+#endif
+    return queued;
 }
 
 #ifndef S2_BOND_DIAGNOSTICS

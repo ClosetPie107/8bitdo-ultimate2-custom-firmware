@@ -30,6 +30,7 @@ RELOCATED_SECTIONS = {
     ".hook_rf_stick_send": 0x0372,
     ".hook_rf_ack": 0x0CAE,
     ".hook_rf_stick_tx": 0x06BE,
+    ".hook_rf_scan": 0x0794,
     ".hook_profile_leds": 0x07D4,
     ".elite_stack_top": 0x00D4,
 }
@@ -41,6 +42,8 @@ STOCK_HOOK_BYTES = {
     ".hook_rf_stick_send": "00 90 65 9d",  # tjl 0xe40 at RAM 0x0372
     ".hook_rf_ack": "0f 90 f9 98",  # tjl 0xfea4 at RAM 0x0cae
     ".hook_rf_imu_tx": "f2 97 43 9f",  # tjl 0x1360 at 0xe4d6
+    ".hook_rf_imu_poll": "0b 09 8c 02",  # r1 = [0xe5bc]; cmp r4, r1 at 0xe58c
+    ".hook_rf_scan": "fa a3 9b f1",  # r3 = 250 << 6 at RAM 0x0794
     ".hook_usb_init": "03 90 89 9c",
     ".hook_usb_poll": "03 90 8a 9c",
     ".hook_usb_vbus": "03 90 27 9a",
@@ -185,6 +188,8 @@ def main() -> int:
                         help="Xbox BLE mode as Xbox Elite Series 2 with 5.13+ BLE firmware (045e:0b22, 19-byte report)")
     parser.add_argument("--usb-trace", action="store_true",
                         help="switch2: record wired Pro 2 USB setup/bulk activity in RAM (read via c0 7f)")
+    parser.add_argument("--rf-diagnostics", action="store_true",
+                        help="switch2: replace the 2.4G gyro data by stick/IMU timing counters (rf_combo.c); test use only")
     parser.add_argument(
         "--export-patch",
         type=Path,
@@ -193,14 +198,19 @@ def main() -> int:
     args = parser.parse_args()
     if args.variant == "switch1" and args.bond_diagnostics:
         parser.error("--bond-diagnostics is only supported with --variant switch2")
+    if args.rf_diagnostics and (args.variant == "switch1" or args.bond_diagnostics):
+        parser.error("--rf-diagnostics is only supported with a regular --variant switch2 build")
     build = (
-        BUILD / "switch1"
+        BUILD / "rf-diagnostics" if args.rf_diagnostics
+        else BUILD / "switch1"
         if args.variant == "switch1"
         else (BUILD / "bond-diagnostics" if args.bond_diagnostics else BUILD)
     )
     defines = ["-DSW1_MODE"] if args.variant == "switch1" else (["-DS2_BOND_DIAGNOSTICS"] if args.bond_diagnostics else [])
     if args.usb_trace:
         defines.append("-DS2_USB_TRACE")
+    if args.rf_diagnostics:
+        defines.append("-DS2_RF_DIAG")
     if args.xbox_modern:
         args.xbox_series = True
         defines.append("-DELITE_MODERN")
@@ -265,6 +275,7 @@ def main() -> int:
     usb_reserve = 0 if args.bond_diagnostics else (
         (160 if args.usb_trace else 32) if args.variant == "switch2" else 8)
     ld_cmd += ["--defsym", f"wired_usb_ram_reserve={usb_reserve}"]
+    ld_cmd += ["--defsym", f"rf_combo_ram_reserve={36 if args.rf_diagnostics else 24}"]
     # Series HID map RAM buffer (198 B, rounded) below the wired state; the stack starts below it.
     ld_cmd += ["--defsym", f"elite_hidmap_reserve={220 if args.xbox_modern else 200 if args.xbox_series else 0}"]
     for name, addr in STOCK_SYMS.items():

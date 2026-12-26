@@ -16,7 +16,9 @@
 /* ---- controller side model ---- */
 _Alignas(4) uint8_t rf_host_ram[0x2000];
 uint8_t *rf_host_rx;
+uint32_t rf_host_tick;
 rf_combo_state_t rf_combo_ram;
+_Static_assert(sizeof(rf_combo_state_t) <= S2_RF_COMBO_RAM, "link.ld: rf_combo_ram");
 #define MEM(a) (&rf_host_ram[(a) - 0x846000u])
 
 typedef struct { uint8_t type, len, data[18]; } slot_t;
@@ -206,9 +208,118 @@ static uint32_t run(uint32_t ms, uint32_t imu_ms, int loss_pct) {
     return seen;
 }
 
+/* Main loop passes every 0.1 ms, stick frames every frame_us (0 = none); returns polls per second. */
+static uint32_t poll_rate(uint32_t frame_us, uint32_t *max_gap_us, uint32_t *unsynced) {
+    uint32_t last = 0, next = frame_us, polls = 0;
+    *max_gap_us = *unsynced = 0;
+    for (uint32_t us = 0; us < 10000000u; us += 100u) {
+        int frame = frame_us && us >= next;
+        if (frame) { next += frame_us; (*MEM(0x8463fcu))++; }
+        if (!s2_rf_imu_poll_due((us - last) * 16u)) continue;
+        if (us - last > *max_gap_us) *max_gap_us = us - last;
+        *unsynced += !frame;
+        last = us;
+        polls++;
+    }
+    return polls / 10u;
+}
+
+static void test_poll(void) {
+    uint32_t gap, un, r;
+    reset(1);
+    r = poll_rate(1050, &gap, &un);
+    assert(r >= 320 && r <= 334);                       /* no combined packets: stock-link rate */
+    rf_combo_ram.cap = 1;
+    for (uint32_t f = 900; f <= 1200; f += 50) {
+        r = poll_rate(f, &gap, &un);
+        assert(r >= 398 && r <= 401 && gap <= 3 * f + 200u && un <= 1);
+    }
+    r = poll_rate(0, &gap, &un);                        /* stick frames stop: IMU keeps going */
+    assert(r >= 240 && gap <= 4100);
+    assert(s2_rf_imu_poll_due(0xffffffffu) == 1u);
+    printf("PASS: IMU polls follow stick frames at 400 Hz, with a fallback\n");
+}
+
+/* Stick frames every ~1.07 ms with IMU delays, uneven main loop passes: how many frames get scanned? */
+static uint32_t scan_rate(int cap) {
+    reset(1);
+    rf_combo_ram.cap = (uint8_t)cap;
+    uint32_t last = 0, next = 1070, base = 1070, got = 0, frames = 0;
+    uint8_t taken = 0;
+    for (uint32_t us = 0; us < 10000000u; us += rand() % 3 ? 100u : 550u) {
+        while (us >= next) {
+            (*MEM(0x8463fcu))++; frames++; base += 1070;
+            next = base + (rand() % 5 < 2 ? (uint32_t)rand() % 600u : 0u);
+        }
+        uint32_t limit = s2_rf_scan_interval((us - last) * 16u);
+        assert(cap || limit == 16000u);
+        if ((us - last) * 16u <= limit) continue;
+        assert(us - last <= 2100u);
+        last = us;
+        got += *MEM(0x8463fcu) != taken;
+        taken = *MEM(0x8463fcu);
+    }
+    return got * 1000u / frames;
+}
+
+static void test_scan(void) {
+    uint32_t a = scan_rate(0), b = scan_rate(1);
+    printf("scanned stick frames: stock timer %u.%u%%, on arrival %u.%u%%\n", a / 10, a % 10, b / 10, b % 10);
+    assert(b > 970u && b > a + 50u);
+}
+
+#ifdef S2_RF_DIAG
+/* Known traffic in, the same numbers out of the 12 IMU bytes. */
+static void test_diag(void) {
+    reset(1);
+    uint32_t frames = 0, req = 0, due_at = 0, last = 0, refused = 0, seen = 0, fr_us = 0, rep_us = 0, rq_us = 0, rep = 0;
+    uint16_t bytes = 0;
+    uint8_t want[4][2];                     /* per ring slot, when its stick packet was queued */
+    for (uint32_t us = 0; us < 2000000u; us += 50u) {
+        rf_host_tick = us * 16u;
+        if (us % 1050u == 0) { frames++; bytes += 20; (*MEM(0x8463fcu))++; }
+        if (req && us >= due_at) {
+            req = 0; bytes += 18; rep++; rep_us = us;
+            uint8_t d[12] = { 0 };
+            memcpy(MEM(0x8462e4u), &bytes, 2);
+            s2_rf_imu_tx_hook(6, d, 12, 0);
+        }
+        memcpy(MEM(0x8462e4u), &bytes, 2);
+        uint8_t old = rf_combo_ram.frames;
+        if (s2_rf_imu_poll_due((us - last) * 16u)) { last = us; req = 1; due_at = us + 600u; rq_us = us; }
+        if (old != (uint8_t)frames) fr_us = us;
+        if (us % 1000u == 0) {
+            uint8_t d[16];
+            memset(d, 0xee, sizeof(d));
+            int ok = us % 50000u != 0 && s2_rf_stick_may_queue(head, tail, (const uint8_t *)ring) && stock_rf_24g_tx(5, d, 16, 0);
+            s2_rf_diag_stick(ok);
+            refused += !ok;
+            if (ok) { want[(head - 1u) & 3u][0] = (uint8_t)frames; want[(head - 1u) & 3u][1] = (uint8_t)refused; }
+            uint32_t n = n_combo, sent = tail & 3u;
+            exchange(0);
+            if (n_combo == n) continue;
+            const uint8_t *p = dongle_host_imu;
+            assert(p[0] == want[sent][0] && p[1] == want[sent][1]);
+            assert((p[2] | p[3] << 8) == bytes && (p[4] | p[5] << 8) == (uint16_t)fr_us);
+            assert((p[6] | p[7] << 8) == (uint16_t)rep_us && (p[8] | p[9] << 8) == (uint16_t)rq_us);
+            assert(p[10] == (uint8_t)(rep << 4 | (frames & 15u)) && p[11] == 3u);   /* 50 us passes */
+            seen++;
+        }
+    }
+    assert(seen > 1900u && refused >= 40u && rep > 780u);
+    printf("PASS: diagnostic counters arrive unchanged in %u packets\n", seen);
+}
+#endif
+
 int main(void) {
     srand(1);
+#ifdef S2_RF_DIAG
+    test_diag();
+    return 0;
+#endif
     test_wire();
+    test_poll();
+    test_scan();
     printf("PASS: combined packets round-trip and corrupt ones are rejected\n");
 
     /* Stock dongle: exactly the old separate packets. */
@@ -224,6 +335,13 @@ int main(void) {
     assert(n >= 998 && n_imu <= 6 && n_combo >= 990 && n_combo + n_plain >= 2990);
     assert(n_combo + n_plain > old_sticks + 900);
     printf("PASS: patched dongle: %u stick packets, %u of them with IMU\n", n_combo + n_plain, n_combo);
+
+    /* Faster IMU polling (500 Hz here) costs no stick packets either. */
+    reset(1);
+    n = run(3000, 2, 0);
+    assert(n >= 1480 && n_combo + n_plain >= 2980);
+    reset(1);
+    run(3000, 3, 0);
 
     /* Battery level still gets through while the sticks keep moving. */
     for (int b = 1; b < 4; b++) {

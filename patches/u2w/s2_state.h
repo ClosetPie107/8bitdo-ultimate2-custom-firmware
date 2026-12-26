@@ -332,7 +332,12 @@ void s2_save_bond_diagnostics(void);
 int  s2_l2cap_rx_tap(uint16_t conn_h, uint8_t *raw);
 void s2_phy_reset_1m(void);
 uint8_t s2_resolve_phy_update(uint8_t cur_phy, uint8_t central_to_pad, uint8_t pad_to_central);
-/* 2.4G combined stick + IMU packets (rf_combo.c); 20 B reserved in link.ld. */
+#ifdef S2_RF_DIAG
+#define S2_RF_COMBO_RAM 36
+#else
+#define S2_RF_COMBO_RAM 24
+#endif
+/* 2.4G combined stick + IMU packets (rf_combo.c); S2_RF_COMBO_RAM bytes reserved in link.ld. */
 typedef struct {
     uint8_t imu[12];    /* latest IMU sample */
     uint8_t cap;        /* dongle accepts combined packets (from its last ACK) */
@@ -340,8 +345,24 @@ typedef struct {
     uint8_t inflight;   /* combined packet sent, no ACK seen yet */
     uint8_t fails;      /* consecutive unACKed combined packets */
     uint8_t since;      /* combined packets since the last standalone one; 0 = one is due */
+    uint8_t frames;     /* low byte of the stick frame counter at the last poll check */
+    uint16_t late;      /* ticks the last IMU poll was late; keeps the average rate */
+    uint8_t scanned;    /* low byte of the stick frame counter at the last button/stick scan */
+#ifdef S2_RF_DIAG
+    uint16_t t_frame;   /* us: last stick frame, IMU reply, IMU request, main loop pass */
+    uint16_t t_reply;
+    uint16_t t_request;
+    uint16_t t_pass;
+    uint8_t replies;    /* IMU replies from the peer MCU */
+    uint8_t refused;    /* stick packets the RF queue did not take */
+    uint8_t max_pass;   /* longest main loop pass since the last diagnostic packet, 16 us units */
+    uint8_t tag[2];     /* frame counter and refused, at the last queued stick packet */
+#endif
 } rf_combo_state_t;
+void s2_rf_diag_stick(int queued);
 void s2_rf_combo_init(void);
+uint32_t s2_rf_imu_poll_due(uint32_t elapsed);
+uint32_t s2_rf_scan_interval(uint32_t elapsed);
 int  s2_rf_imu_tx_hook(uint32_t type, const uint8_t *imu, uint32_t len, uint32_t arg);
 void *s2_rf_ring_head_hook(void);
 void s2_rf_stick_send_hook(const uint8_t *data, uint32_t len);

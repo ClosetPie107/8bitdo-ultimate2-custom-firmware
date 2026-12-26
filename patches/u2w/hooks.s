@@ -27,6 +27,42 @@ _hook_rf_stick_tx:
     .section .hook_rf_imu_tx, "ax"
     tjl     s2_rf_imu_tx_hook
 
+    .section .hook_rf_scan, "ax"
+    tjl     rf_scan_stub
+
+/* Replaces `r3 = 16000` (1 ms) at RAM 0x794; r0 = ticks since the last scan, which stock then compares
+ * with r3. r0..r2 stay in use. */
+    .section .text.rf_scan, "ax"
+    .align  2
+    .thumb_func
+rf_scan_stub:
+    tpush   {r0, r1, r2, lr}
+    tjl     s2_rf_scan_interval
+    tadd    r3, r0, #0
+    tpop    {r0, r1, r2, pc}
+
+    .section .hook_rf_imu_poll, "ax"
+    tjl     rf_imu_poll_stub
+
+/* Replaces `r1 = poll interval; cmp r4, r1` at 0xe58c (2.4G only; r4 = ticks since the last IMU poll).
+ * Stock skips the poll on `tjls`, so compare the result of s2_rf_imu_poll_due() with 0. Only r1 and the
+ * flags may change. */
+#ifdef SW1_MODE
+    .section .text.rf_imu_poll, "ax"
+#else
+    .section .cave.ext.text, "ax"
+#endif
+    .align  2
+    .thumb_func
+rf_imu_poll_stub:
+    tpush   {r0, r2, r3, lr}
+    tadd    r0, r4, #0
+    tjl     s2_rf_imu_poll_due
+    tadd    r1, r0, #0
+    tpop    {r0, r2, r3}
+    tcmp    r1, #0
+    tpop    {pc}
+
     .section .hook_bt_mac_init, "ax"
     .global _hook_bt_mac_init
 _hook_bt_mac_init:
