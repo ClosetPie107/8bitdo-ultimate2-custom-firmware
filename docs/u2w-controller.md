@@ -176,6 +176,8 @@ done
 python3 patches/u2w/test_csa2.py
 cc -std=gnu99 -Wall -Wextra -Werror -DHOST_TEST patches/u2w/rf_combo.c \
     patches/u2w_dongle/rf_combo_rx.c patches/u2w/test_rf_combo.c -o /tmp/test_rf_combo && /tmp/test_rf_combo
+cc -std=gnu99 -Wall -Wextra -Werror -DHOST_TEST patches/u2w/peer_uart.c \
+    patches/u2w/test_peer_uart.c -o /tmp/test_peer_uart && /tmp/test_peer_uart
 
 # Build a patched image (Xbox Elite 0b05 by default; add --xbox-series or --xbox-modern)
 python3 patches/u2w/build.py --base backups/u2w-stock-v1.10.image.bin --variant switch2

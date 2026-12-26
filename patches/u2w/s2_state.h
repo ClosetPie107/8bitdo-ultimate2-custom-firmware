@@ -363,6 +363,16 @@ void s2_rf_diag_stick(int queued);
 void s2_rf_combo_init(void);
 uint32_t s2_rf_imu_poll_due(uint32_t elapsed);
 uint32_t s2_rf_scan_interval(uint32_t elapsed);
+/* UART to the peer MCU (peer_uart.c); 8 B reserved in link.ld. Positions are byte counts modulo 256. */
+typedef struct {
+    uint8_t sent;       /* bytes sent */
+    uint8_t wrap;       /* value of sent at which the peer's receive buffer wraps */
+    uint8_t suspect;    /* middle of the first message sent after the last stick frame */
+    uint8_t frames;     /* low byte of the stick frame counter at that message */
+    uint16_t rx_mark;   /* bytes received at that message */
+} peer_uart_state_t;
+void s2_peer_uart_init_hook(void);
+void s2_peer_uart_send_hook(const uint8_t *msg, uint32_t len);
 int  s2_rf_imu_tx_hook(uint32_t type, const uint8_t *imu, uint32_t len, uint32_t arg);
 void *s2_rf_ring_head_hook(void);
 void s2_rf_stick_send_hook(const uint8_t *data, uint32_t len);

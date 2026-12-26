@@ -27,6 +27,12 @@ _hook_rf_stick_tx:
     .section .hook_rf_imu_tx, "ax"
     tjl     s2_rf_imu_tx_hook
 
+    .section .hook_peer_uart_init, "ax"
+    tjl     s2_peer_uart_init_hook
+
+    .section .hook_peer_uart_send, "ax"
+    tjl     s2_peer_uart_send_hook
+
     .section .hook_rf_scan, "ax"
     tjl     rf_scan_stub
 

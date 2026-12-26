@@ -44,6 +44,8 @@ STOCK_HOOK_BYTES = {
     ".hook_rf_imu_tx": "f2 97 43 9f",  # tjl 0x1360 at 0xe4d6
     ".hook_rf_imu_poll": "0b 09 8c 02",  # r1 = [0xe5bc]; cmp r4, r1 at 0xe58c
     ".hook_rf_scan": "fa a3 9b f1",  # r3 = 250 << 6 at RAM 0x0794
+    ".hook_peer_uart_init": "02 90 f9 99",  # tjl 0xfce4 at 0xd8ee
+    ".hook_peer_uart_send": "ff 97 2c 9c",  # tjl 0xfd8c at 0x10530
     ".hook_usb_init": "03 90 89 9c",
     ".hook_usb_poll": "03 90 8a 9c",
     ".hook_usb_vbus": "03 90 27 9a",
@@ -99,6 +101,8 @@ STOCK_SYMS = {
     "stock_input_report": 0x0E248,
     "stock_ble_app_loop": 0x0D6A0,
     "stock_24g_init": 0x0FF94,
+    "stock_uart_init": 0x0FCE4,
+    "stock_uart_start": 0x0FD84,
     "stock_profile_led_slot": 0x0DA74,
     "stock_is_non_ble": 0x0EEF8,
     "stock_set_rumble": 0x12220,
@@ -250,9 +254,9 @@ def main() -> int:
     readelf = str(tc32_bin / "tc32-elf-readelf")
 
     sources = (
-        ("csa2.c", "sw1_gatt.c", "sw1_proto.c", "elite.c", "rf_combo.c")
+        ("csa2.c", "sw1_gatt.c", "sw1_proto.c", "elite.c", "rf_combo.c", "peer_uart.c")
         if args.variant == "switch1"
-        else ("csa2.c", "s2_gatt.c", "s2_proto.c", "elite.c", "rf_combo.c")
+        else ("csa2.c", "s2_gatt.c", "s2_proto.c", "elite.c", "rf_combo.c", "peer_uart.c")
     )
     objs: list[str] = []
     for src in sources:

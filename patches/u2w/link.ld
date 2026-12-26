@@ -11,7 +11,8 @@ SECTIONS
      * wired Pro Controller 2 state (S2_USB @ 0x847f40). */
     /* 2.4G combined-packet state (rf_combo_state_t, 24 B; --rf-diagnostics 36 B). Above the HID map so
      * that its address, and with it .cave_ext, is the same for every --xbox choice in dist/. */
-    rf_combo_ram = elite_map_ram - wired_usb_ram_reserve - rf_combo_ram_reserve;
+    rf_combo_ram = elite_map_ram - wired_usb_ram_reserve - 8 - rf_combo_ram_reserve;
+    peer_uart_ram = rf_combo_ram + rf_combo_ram_reserve;    /* peer_uart_state_t, 8 B */
     /* --xbox-series: the 198-byte HID map needs its own buffer (elite_hidmap_reserve=200). */
     elite_hidmap_ram = rf_combo_ram - elite_hidmap_reserve;
     .elite_stack_top 0x000000d4 : { LONG(elite_hidmap_ram) }
@@ -30,6 +31,9 @@ SECTIONS
     .hook_rf_stick_send 0x00000372 : { *(.hook_rf_stick_send) }
     .hook_rf_ack 0x00000cae : { *(.hook_rf_ack) }
     .hook_rf_imu_tx 0x0000e4d6 : { *(.hook_rf_imu_tx) }
+    /* UART to the peer MCU: init at boot, and the only call that starts a transmission. */
+    .hook_peer_uart_init 0x0000d8ee : { *(.hook_peer_uart_init) }
+    .hook_peer_uart_send 0x00010530 : { *(.hook_peer_uart_send) }
     .hook_rf_imu_poll 0x0000e58c : { *(.hook_rf_imu_poll) }
 
     /* In relocated code: 1 ms button/stick scan timer (0x788); scan when a stick frame arrives instead. */
