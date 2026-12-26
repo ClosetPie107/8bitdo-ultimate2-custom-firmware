@@ -14,6 +14,19 @@ _hook_profile_leds:
 _hook_rf_stick_tx:
     tjl     s2_rf_stick_tx_hook
 
+    /* Combined 2.4G stick + IMU packets (rf_combo.c). */
+    .section .hook_rf_ring_head, "ax"
+    tjl     s2_rf_ring_head_hook
+
+    .section .hook_rf_stick_send, "ax"
+    tjl     s2_rf_stick_send_hook
+
+    .section .hook_rf_ack, "ax"
+    tjl     s2_rf_ack_hook
+
+    .section .hook_rf_imu_tx, "ax"
+    tjl     s2_rf_imu_tx_hook
+
     .section .hook_bt_mac_init, "ax"
     .global _hook_bt_mac_init
 _hook_bt_mac_init:

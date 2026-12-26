@@ -174,6 +174,8 @@ for xbox in "-DELITE_SERIES" "-DELITE_SERIES -DELITE_MODERN"; do
       patches/u2w/elite.c patches/u2w/test_elite_xbox.c -o /tmp/test_elite_xbox && /tmp/test_elite_xbox
 done
 python3 patches/u2w/test_csa2.py
+cc -std=gnu99 -Wall -Wextra -Werror -DHOST_TEST patches/u2w/rf_combo.c \
+    patches/u2w_dongle/rf_combo_rx.c patches/u2w/test_rf_combo.c -o /tmp/test_rf_combo && /tmp/test_rf_combo
 
 # Build a patched image (Xbox Elite 0b05 by default; add --xbox-series or --xbox-modern)
 python3 patches/u2w/build.py --base backups/u2w-stock-v1.10.image.bin --variant switch2

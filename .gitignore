@@ -1,5 +1,6 @@
 patches/u2w/build/
 patches/u2bt_dongle/build/
+patches/u2w_dongle/build/
 backups/
 *.bin
 *.dat

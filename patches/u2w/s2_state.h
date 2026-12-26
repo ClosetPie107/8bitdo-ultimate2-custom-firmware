@@ -332,6 +332,20 @@ void s2_save_bond_diagnostics(void);
 int  s2_l2cap_rx_tap(uint16_t conn_h, uint8_t *raw);
 void s2_phy_reset_1m(void);
 uint8_t s2_resolve_phy_update(uint8_t cur_phy, uint8_t central_to_pad, uint8_t pad_to_central);
+/* 2.4G combined stick + IMU packets (rf_combo.c); 20 B reserved in link.ld. */
+typedef struct {
+    uint8_t imu[12];    /* latest IMU sample */
+    uint8_t cap;        /* dongle accepts combined packets (from its last ACK) */
+    uint8_t fresh;      /* imu[] has not been delivered yet */
+    uint8_t inflight;   /* combined packet sent, no ACK seen yet */
+    uint8_t fails;      /* consecutive unACKed combined packets */
+    uint8_t since;      /* combined packets since the last standalone one; 0 = one is due */
+} rf_combo_state_t;
+void s2_rf_combo_init(void);
+int  s2_rf_imu_tx_hook(uint32_t type, const uint8_t *imu, uint32_t len, uint32_t arg);
+void *s2_rf_ring_head_hook(void);
+void s2_rf_stick_send_hook(const uint8_t *data, uint32_t len);
+void s2_rf_ack_hook(uint32_t up);
 int s2_rf_stick_may_queue(uint32_t head, uint32_t tail, const volatile uint8_t *ring);
 uint8_t csa2_select_channel(const uint8_t *chn_map, uint16_t counter, uint16_t chan_id);
 

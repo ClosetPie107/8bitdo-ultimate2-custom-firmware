@@ -26,6 +26,9 @@ from u2w_boot import (  # noqa: E402
 )
 
 RELOCATED_SECTIONS = {
+    ".hook_rf_ring_head": 0x02EE,
+    ".hook_rf_stick_send": 0x0372,
+    ".hook_rf_ack": 0x0CAE,
     ".hook_rf_stick_tx": 0x06BE,
     ".hook_profile_leds": 0x07D4,
     ".elite_stack_top": 0x00D4,
@@ -34,6 +37,10 @@ RELOCATED_SECTIONS = {
 STOCK_HOOK_BYTES = {
     ".elite_stack_top": "00 80 84 00",
     ".hook_rf_stick_tx": "00 90 4f 9e",  # tjl 0x1360 at RAM 0x06be (flash 0x56be)
+    ".hook_rf_ring_head": "01 90 73 98",  # tjl 0x13d8 at RAM 0x02ee
+    ".hook_rf_stick_send": "00 90 65 9d",  # tjl 0xe40 at RAM 0x0372
+    ".hook_rf_ack": "0f 90 f9 98",  # tjl 0xfea4 at RAM 0x0cae
+    ".hook_rf_imu_tx": "f2 97 43 9f",  # tjl 0x1360 at 0xe4d6
     ".hook_usb_init": "03 90 89 9c",
     ".hook_usb_poll": "03 90 8a 9c",
     ".hook_usb_vbus": "03 90 27 9a",
@@ -112,6 +119,11 @@ STOCK_SYMS = {
     "stock_usb_ep4_send": 0x10EF8,
     "stock_uart_request": 0x1045C,
     "stock_rf_24g_tx": 0x01360,
+    "stock_rf_ring_head": 0x013D8,
+    "stock_rf_stick_send": 0x00E40,
+    "stock_rf_stick_build": 0x00DE8,
+    "stock_rf_start": 0x00DB0,
+    "stock_rf_set_link": 0x0FEA4,
     "stock_usb_ctrl_send": 0x13640,
     "stock_usb_setup": 0x1386C,
     "stock_usb_ep6_rx": 0x10C04,
@@ -228,9 +240,9 @@ def main() -> int:
     readelf = str(tc32_bin / "tc32-elf-readelf")
 
     sources = (
-        ("csa2.c", "sw1_gatt.c", "sw1_proto.c", "elite.c")
+        ("csa2.c", "sw1_gatt.c", "sw1_proto.c", "elite.c", "rf_combo.c")
         if args.variant == "switch1"
-        else ("csa2.c", "s2_gatt.c", "s2_proto.c", "elite.c")
+        else ("csa2.c", "s2_gatt.c", "s2_proto.c", "elite.c", "rf_combo.c")
     )
     objs: list[str] = []
     for src in sources:

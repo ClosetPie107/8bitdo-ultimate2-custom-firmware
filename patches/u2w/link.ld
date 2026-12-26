@@ -9,8 +9,11 @@ SECTIONS
     elite_name_ram = elite_map_ram + 124;
     /* switch2 builds (--defsym wired_usb_ram_reserve=32; switch1: 8) also keep RAM below that for the
      * wired Pro Controller 2 state (S2_USB @ 0x847f40). */
+    /* 2.4G combined-packet state (rf_combo_state_t, 20 B). Above the HID map so that its address, and
+     * with it .cave_ext, is the same for every --xbox choice in dist/. */
+    rf_combo_ram = elite_map_ram - wired_usb_ram_reserve - 20;
     /* --xbox-series: the 198-byte HID map needs its own buffer (elite_hidmap_reserve=200). */
-    elite_hidmap_ram = elite_map_ram - wired_usb_ram_reserve - elite_hidmap_reserve;
+    elite_hidmap_ram = rf_combo_ram - elite_hidmap_reserve;
     .elite_stack_top 0x000000d4 : { LONG(elite_hidmap_ram) }
 
     .cave_elite 0x0001c75c : {
@@ -21,6 +24,12 @@ SECTIONS
         . = ALIGN(4);
         *elite.o(.rodata .rodata.*)
     }
+
+    /* In relocated code: 2.4G scheduler and ACK hooks for combined stick + IMU packets. */
+    .hook_rf_ring_head 0x000002ee : { *(.hook_rf_ring_head) }
+    .hook_rf_stick_send 0x00000372 : { *(.hook_rf_stick_send) }
+    .hook_rf_ack 0x00000cae : { *(.hook_rf_ack) }
+    .hook_rf_imu_tx 0x0000e4d6 : { *(.hook_rf_imu_tx) }
 
     /* In relocated code: cap type-5 stick/button RF queue depth so IMU packets aren't starved. */
     . = 0x000006be;

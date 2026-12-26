@@ -319,6 +319,7 @@ void s2_bt_mac_init_hook(uint8_t mac[6], uint8_t len) {
 __attribute__((section(".cave.init")))
 void ble_init_hook(void) {
     stock_ll_init_slave();
+    s2_rf_combo_init();     /* the 2.4G loop runs briefly when the mode switch is flipped, before the reboot */
     if (S2_STOCK_BT) return;
 
     uint8_t *p = (uint8_t *)S2_STATE;
@@ -536,6 +537,7 @@ void s2_ble_app_loop_hook(void) {
 
 /* Hooked at 0xd9ec (replaces `tjl 0xff94` for 2.4G / USB startup). */
 void s2_24g_init_hook(void) {
+    s2_rf_combo_init();
     stock_24g_init();
     /* Home + B = DInput (1), Home + X = XInput (0), Home + Y = Switch (2), Home = last used. */
     static const uint8_t k24gCols[3] = { 4u, 1u, 2u }; /* B > X > Y precedence */
