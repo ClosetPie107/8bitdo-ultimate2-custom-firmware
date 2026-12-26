@@ -224,8 +224,8 @@ def atomic_write_bytes(path: Path, data: bytes, *, mode: int = 0o600) -> None:
         raise
 
 
-def validate_update_metadata(meta: bytes) -> None:
-    """Ensure bootloader update metadata at [0x31000, 0x31034) has no pending staged update."""
+def validate_update_metadata(meta: bytes, start: int = METADATA_START) -> None:
+    """Ensure bootloader update metadata (0x34 bytes read from `start`) has no pending staged update."""
     if len(meta) != METADATA_LEN:
         raise ValueError(f"update metadata length {len(meta)} != {METADATA_LEN}")
     if meta == b"\xff" * METADATA_LEN:
@@ -239,7 +239,7 @@ def validate_update_metadata(meta: bytes) -> None:
     pending = struct.unpack_from("<I", meta, 0x18)[0]
     if pending == PENDING_UPDATE_MAGIC:
         raise ValueError(
-            "a staged firmware update is pending in [0x31000, 0x31034) and would "
+            f"a staged firmware update is pending in [{start:#x}, {start + METADATA_LEN:#x}) and would "
             "overwrite the app on reboot; boot normally once to let it complete first"
         )
     if pending != 0:

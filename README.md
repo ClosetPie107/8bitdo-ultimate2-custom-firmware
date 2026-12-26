@@ -5,6 +5,7 @@ Unofficial open-source custom firmware patches for **8BitDo Ultimate 2** hardwar
 | Hardware Target | Layout / Model | What Gets Flashed | Flasher | Guide |
 | --- | --- | --- | --- | --- |
 | **Ultimate 2 Wireless** (`PID 0x6012`, stock v1.10) | **Xbox** layout (A/B/X/Y) | **Controller** (Telink TLSR8258) | `tools/flash.py` | **This README** (below) |
+| **Ultimate 2 Wireless** (`PID 0x6013`, stock v1.06) | **Xbox** layout (A/B/X/Y) | **2.4G USB Receiver** (Telink) | `tools/u2w_dongle_flash.py` | **[U2W Receiver](#ultimate-2-wireless-24g-usb-receiver-telink-v106)** (below) |
 | **Ultimate 2 Bluetooth** (`PID 0x600f`, stock v2.01) | **Switch** layout (B/A/Y/X) | **Controller** (Yichip YC3121-L) | `tools/u2bt_ctrl_flash.py` | **[U2BT_CONTROLLER.md](U2BT_CONTROLLER.md)** |
 | **Ultimate 2 Bluetooth** (`PID 0x6011`, stock v1.03) | **Switch** layout (B/A/Y/X) | **2.4G USB Receiver** (JieLi BR22) | `tools/u2bt_flash.py` | **[U2BT_DONGLE.md](U2BT_DONGLE.md)** |
 
@@ -181,6 +182,7 @@ for xbox in "-DELITE_SERIES" "-DELITE_SERIES -DELITE_MODERN"; do
       patches/u2w/elite.c patches/u2w/test_elite_xbox.c -o /tmp/test_elite_xbox && /tmp/test_elite_xbox
 done
 python3 patches/u2w/test_csa2.py
+python3 tools/test_u2w_dongle_flash.py
 
 # Build a patched image (Xbox Elite 0b05 identity by default; add --xbox-series for Series X|S or --xbox-modern for Elite 0b22)
 python3 patches/u2w/build.py --base backups/u2w-stock-v1.10.image.bin --variant switch2
@@ -201,6 +203,29 @@ Switch 2 GATT declaration values share UUID bytes with their value attributes.
 Keep those UUID pointers word-aligned for the stock ATT lookup. When changing
 this layout, verify uncached Find Information, Read By Type (`0x2803` and a
 128-bit characteristic UUID), and a direct declaration read on hardware.
+
+## Ultimate 2 Wireless 2.4G USB Receiver (Telink, v1.06)
+
+Stock v1.06 firmware (`PID 0x6013`) on the **Ultimate 2 Wireless 2.4G USB Receiver** calls its Switch Pro USB task every **8 ms (125 Hz)** (`ms_counter += 8`), but gates `0x30` report transmission at `0x0a1f4` (`+0x51f4`) with `last_tx_ms + 10 > ms_counter` (`tadds r1, #10`). Because `ms_counter` steps by `8`, every odd 8 ms tick is skipped, capping Switch mode over the dongle to **62.5 Hz (16 ms)**.
+
+[tools/u2w_dongle_flash.py](tools/u2w_dongle_flash.py) applies a 1-byte code fix (`0x0a` → `0x08`) plus recalculated Telink CRC-32 and byte-sum checksums to unlock **125 Hz (8.0 ms)** Switch Pro polling over the 2.4G dongle (matching a native wired Nintendo Switch Pro Controller):
+
+```bash
+# Turn off the U2W controller so the dongle is in idle 2dc8:6013 mode.
+# 1. Dry-run (read-only; add --stock <v1.06 file> to preview the byte changes):
+python3 tools/u2w_dongle_flash.py
+
+# 2. Flash 125 Hz Switch patch (reads stock from staging slot 0x13000 if no local backup exists,
+#    verifies PID 0x6013 + bootloader SHA-256, updates only 2 sectors, and verifies read-back):
+python3 tools/u2w_dongle_flash.py --execute
+
+# 3. Restore stock v1.06 (62.5 Hz) at any time:
+python3 tools/u2w_dongle_flash.py --restore --execute
+```
+
+Flashing (`--execute`) needs `pip install hidapi`. The tool refuses to write while an official update is staged on the dongle, or when the installed app is not v1.06 (stock or patched); `--force` overrides only the version check, for recovery after an interrupted flash.
+
+After flashing, unplug and replug the dongle. The bootloader (`0x0000..0x4fff`), the intact stock v1.06 staging copy (`0x12000..0x1ce00`, used for automatic bootloader recovery), and pairing records (`0x1e000..0x1ffff`) are never modified.
 
 ## License
 
