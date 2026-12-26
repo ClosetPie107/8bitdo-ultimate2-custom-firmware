@@ -1,0 +1,125 @@
+# Ultimate 2 Bluetooth — Controller Custom Firmware
+
+[← Back to README](../README.md) · Related: [Ultimate 2 Bluetooth 2.4G Receiver](u2bt-dongle.md)
+
+Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, `PID 0x600f`, stock **v2.01**, Yichip `YC3121-L`). Unlocks **Xbox Bluetooth Classic** mode (Xbox One S or Xbox Elite Series 2 with 4 independent paddles), adds **4 universal Bluetooth slots**, and raises **2.4G D-Input + gyro polling to 250 Hz**, while keeping stock Switch / Switch 2 Bluetooth (including Switch 2 wake) and 2.4G XInput intact.
+
+> [!WARNING]
+> - **Supported hardware ONLY:** **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, logical PID `0x600f`, type 97) running **stock firmware v2.01**.
+> - **Do NOT flash** onto the *Ultimate 2 Wireless* (`0x6012`), the *Ultimate 2 Bluetooth 2.4G receiver* (`0x6011`), or any other controller/version. The flasher checks `CMD_IDENTIFY == 0x600f` and requires installed version `201` (v2.01) before erasing anything.
+> - If anything goes wrong, power off (hold **Home** ~15 s if needed), hold **LB + RB** while plugging in USB to enter `2dc8:3208` boot mode, and restore stock v2.01 with `--restore` or 8BitDo's official updater.
+> - No proprietary 8BitDo binaries are distributed; `--fetch` downloads stock public v2.01 directly from 8BitDo's API, verifies its SHA-256, and patches it locally.
+
+## Features
+
+- **Xbox Bluetooth Classic mode (`Xbox Wireless Controller`), chosen at flash time with `--xbox`:**
+  - **`--xbox one-s` (default):** Xbox One S (`045e:02fd`). Broadest compatibility — verified on **Windows** (native XInput), **Linux / Steam Input**, and **iPadOS 15**.
+  - **`--xbox elite`:** Xbox Elite Series 2 (`045e:0b05`). Adds **all 4 independent paddles (`P1 = R4`, `P2 = PR`, `P3 = L4`, `P4 = PL`)** alongside sticks, analog triggers, buttons, and Guide. Verified on **Windows** (native XInput), **Linux / Steam Input**, and **Android**.
+  - Both profiles include **rumble**, a **Windows disconnect fix** (stock's dormant Xbox mode dropped after ~10–15 s), per-slot **Pair button** support, and distinct Bluetooth addresses so switching profiles never collides with host caches.
+- **4 Universal Bluetooth device slots (saved across power cycles & firmware flashes):**
+  - Each D-pad direction (**Up**, **Down**, **Left**, **Right**) is an independent slot with its own mode (**Switch** or **Xbox**), Bluetooth address, and pairing record — pairing PCs or mobile devices never overwrites your Switch / Switch 2 bond.
+  - **Factory defaults:** `Up` = Switch (e.g., PC/Steam gyro), `Down` = Xbox, `Left` = Xbox, `Right` = Switch (preserves Switch 2 wake).
+- **250 Hz 2.4G D-Input + live gyro:**
+  - Raises 2.4G Switch/IMU radio polling from stock **100 Hz** to **250 Hz**. When paired with the [custom U2BT 2.4G receiver firmware](u2bt-dongle.md), D-Input + 6-axis gyro (`2dc8:6012`) runs at **~238.5 Hz** with 100% fresh IMU samples.
+- **Stock Switch / Switch 2 Bluetooth & 2.4G XInput unchanged.**
+
+## Controls & Mode Switching
+
+With the rear slider on **Bluetooth**, power on from off (chords are read during the first 1.5 s):
+
+| Combo | Action |
+| --- | --- |
+| `Home` | Reconnect to the **last-used** slot (defaults to `Right` / Switch) |
+| `Home + Up / Down / Left / Right` | Recall that slot in its saved mode |
+| `Home + D-pad + X` | Assign that slot to **Xbox** (clears old pairing if switching from Switch) |
+| `Home + D-pad + Y` | Assign that slot to **Switch** (clears old pairing if switching from Xbox) |
+| `Home + X` / `Home + Y` | Jump to the last-used Xbox or Switch slot (or reassign active slot if none) |
+| Hold `Pair` (~1–2 s) | Enter pairing mode for the active slot (`Pro Controller` or `Xbox Wireless Controller`) |
+
+> **Tip:** Switch 2 sleep-wake is tied to the **`Right`** slot, so keep your Switch 2 paired on `Right` and use `Up` for a PC/Steam Switch Pro pairing.
+
+## Host Compatibility
+
+| Host | Status | Notes |
+| --- | --- | --- |
+| **Windows** | Verified | Native XInput in both `one-s` and `elite` (paddles untested on Windows) |
+| **Linux / Steam Input** | Verified | Full controls + rumble (`one-s` & `elite`), plus all 4 independent paddles (`P1`–`P4`) in `elite`; auto-reconnects |
+| **iPadOS 15** | Verified (`one-s`) | Connects cleanly with default `--xbox one-s`; `--xbox elite` pairing times out |
+| **Android** | Verified (`elite`) | Full buttons, triggers, sticks, and paddles (`one-s` expected to work identically without paddles) |
+| **Switch / Switch 2** | Verified | Stock Switch mode and Switch 2 wake unaffected |
+| **USB wired (Xbox mode) / macOS / newer iPadOS** | Untested | Wired USB in Xbox mode falls through to wired Switch mode |
+
+## Flashing Instructions
+
+### Prerequisites
+1. Update your controller to **stock v2.01** using 8BitDo's official Ultimate Software / Firmware Updater.
+2. Install **Python 3.10+** and `pip install hidapi`.
+
+### 1. Enter USB Boot Mode
+1. Unplug the controller and turn it **off** (hold **Home** ~3 s until LEDs turn off).
+2. Hold **LB + RB** together and plug the controller into your PC via **USB**.
+3. Release the bumpers. The controller enumerates as `2dc8:3208`.
+
+### 2. Dry-Run First (Read-Only)
+```bash
+python3 tools/u2bt_ctrl_flash.py --fetch
+```
+*(Use `sudo` on Linux if `/dev/hidraw*` requires root.)*
+
+Downloads stock public v2.01 (cached to `backups/u2bt-controller-stock-v2.01.dat`), verifies SHA-256 and device ID (`0x600f`), and saves an owner-only (`0600`) backup of your pairing records to `backups/` without writing anything.
+
+### 3. Flash the Controller
+```bash
+python3 tools/u2bt_ctrl_flash.py --fetch --execute                # Xbox One S (045e:02fd, default)
+python3 tools/u2bt_ctrl_flash.py --fetch --xbox elite --execute   # Xbox Elite Series 2 (045e:0b05, 4 paddles)
+```
+Wait ~1–2 minutes until you see `application and persistent records verified`, `save-info OK`, and `reset sent`. When switching `--xbox` profiles later, remove the old pairing on your host and re-pair so the OS does not cache the old HID descriptor or name.
+
+### 4. Restore Stock Public v2.01
+Enter `LB + RB + USB` boot mode and run:
+```bash
+python3 tools/u2bt_ctrl_flash.py --fetch --restore --execute
+```
+*(Or pass `--base backups/u2bt-controller-stock-v2.01.dat --restore --execute` offline, or use 8BitDo's official Firmware Updater.)*
+
+---
+
+<details>
+<summary><strong>Technical details</strong></summary>
+
+- **Hardware & flash layout:** Yichip `YC3121-L` (ARM Cortex-M0, QFN56, firmware type `97`). Only section 1 (application at `0x01018000`) and bootloader metadata (`0x01017000`, via `save-info`) are written; section 0, bootloader, and persistent pairing records (`0x0107c000–0x01080000`) are never touched and verified unchanged before committing.
+- **Xbox profiles & Windows stability fix:**
+  - `--xbox one-s` (`045e:02fd`): genuine Xbox One S fw 4.8+ Bluetooth Classic HID descriptor (16-byte input report, `X`/`Y`/`Z`/`Rz` sticks, 10-bit `Brake`/`Accelerator` triggers, hat, sparse 15-button layout + `AC Back`, Report 2 `AC Home` Guide, Report 3 rumble).
+  - `--xbox elite` (`045e:0b05`): 231-byte Report 1 HID descriptor for a 39-byte Elite Series 2 Bluetooth input report exposing `P1`–`P4` as both Consumer Assign Selection (SDL/Steam/xpadneo) and Buttons 21–24 (Linux `hid-generic`/Android).
+  - Skips dormant mode 3's `BT_ResetFeatures`/`BT_SetSniff(0, 0)` calls that disabled LMP Sniff and caused Windows disconnects after ~10–15 s.
+- **4-slot storage:** Each slot has its own BD_ADDR and 28-byte pairing record in `0x0107e000` (`Right` → slot 0 with Switch 2 BLE wake, `Up` → slot 1, `Down` → slot 2, `Left` → slot 3; shared 5-entry link-key cache at `0x0107f000` holds all 4 without eviction). Active slot, mode table, and opposite-mode memory are stored in the unused trailing 2 bytes (`0x0107d09e`) of stock's 160-byte user-settings struct (`0x0107d000`) and flushed via stock's settings saver (`0x01030f70`) only on slot changes (zero flash writes on normal boot/reconnect).
+- **250 Hz 2.4G IMU:** Lowers `RAD_MODE = 0` SysTick report timer (`0x01018fe4`) from stock `10 ms` (100 Hz) to `4 ms` (250 Hz), matching stock 2.4G XInput (`~243 Hz`) while keeping the LSM6DS3/TR-C IMU at its stock 416 Hz hardware ODR (`~238.5 Hz`, 4.0 ms median, ~230 Hz during active rumble with the custom dongle).
+- **Patch distribution:** [`dist/u2bt-controller-v2.01-elite.patch.json`](../dist/u2bt-controller-v2.01-elite.patch.json) contains only our compiled ARM Thumb code cave, 231-byte Report 1 descriptor, and replacement hook bytes.
+
+</details>
+
+<details>
+<summary><strong>Building from source (Developers)</strong></summary>
+
+Requires `arm-none-eabi-gcc` / `arm-none-eabi-ld` / `arm-none-eabi-objcopy` / `arm-none-eabi-nm` on `PATH`:
+
+```bash
+# Run host unit tests for the 4-slot state machine & BD_ADDR salting
+cc -std=gnu99 -Wall -Wextra -Werror patches/u2bt_controller/test_u2bt_slots.c -o /tmp/test_u2bt_slots && /tmp/test_u2bt_slots
+
+# Compile patches/u2bt_controller/, regenerate dist/, and verify JSON patch round-trip
+python3 patches/u2bt_controller/build.py \
+    --fetch \
+    --export-patch dist/u2bt-controller-v2.01-elite.patch.json
+```
+
+</details>
+
+<details>
+<summary><strong>Credits &amp; references</strong></summary>
+
+- [aeromodes/8cryptdo](https://github.com/aeromodes/8cryptdo) (v2.0, MIT License) — Yichip firmware cipher parameters used in `tools/u2bt_ctrl_repack.py`
+- [craigmdennis/8bitdo-ultimate-toolkit](https://github.com/craigmdennis/8bitdo-ultimate-toolkit/blob/u2w-xbox-rumble/u2w_xbox/README.md) & [libsdl-org/SDL](https://github.com/libsdl-org/SDL) — Xbox Elite Series 2 (`045e:0b05`) 39-byte Bluetooth HID report layout and paddle mapping
+- Hardware identification: **Yichip `YC3121-L`** (QFN56, ARM Cortex-M0) per [FCC ID `2AOWFULT2N` internal photos](https://fccid.io/2AOWFULT2N) ([YC3121-L datasheet](https://atta.szlcsc.com/upload/public/pdf/source/20211111/30894FF75D776498D9212EBEB2236820.pdf) · [Yichip YC3121 repo](https://github.com/Yichip-Microelectronics/YC3121))
+
+</details>
