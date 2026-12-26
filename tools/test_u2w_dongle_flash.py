@@ -65,12 +65,19 @@ def run(*argv: str) -> tuple[str, str]:
 def main() -> None:
     img = bytearray((i * 7 + (i >> 8)) & 0xFF for i in range(df.IMAGE_SIZE))
     img[df.PATCH_OFF : df.PATCH_OFF + 2] = df.STOCK_INSN
+    for off, (stock_bytes, _) in df.STICK_PATCHES.items():
+        img[off : off + len(stock_bytes)] = stock_bytes
     img[0x08:0x0C] = b"KNLT"
     struct.pack_into("<I", img, 0x18, 0x9D74)
     struct.pack_into("<H", img, 0x1C, df.LOGICAL_PID)
-    stock = bytes(img)
+    stock = df.fix_dongle_checksums(img)
     df.STOCK_IMAGE_SHA256 = df.sha256(stock)
     patched = df.build_125hz_image(stock)
+    assert all(patched[o : o + len(new)] == new for o, (_, new) in df.STICK_PATCHES.items())
+    # What earlier versions of this tool installed: 125 Hz without the stick centre fix
+    old_125hz = bytearray(stock)
+    old_125hz[df.PATCH_OFF : df.PATCH_OFF + 2] = df.PATCH_125HZ_INSN
+    old_125hz = df.fix_dongle_checksums(old_125hz)
     other = bytes([stock[0] ^ 1]) + stock[1:]
 
     pad: FakePad | None = None
@@ -125,6 +132,11 @@ def main() -> None:
             assert not err and pad.writes == 0
             err, _ = run("--restore", "--execute")
             assert not err and pad.read_range(df.APP_START, df.IMAGE_SIZE) == stock
+
+            # The earlier 125 Hz patch is recognized and updated without --force
+            pad = FakePad(make_flash(old_125hz, stock, metadata()))
+            err, _ = run("--execute")
+            assert not err and pad.read_range(df.APP_START, df.IMAGE_SIZE) == patched
 
             # Any other installed app is refused unless --force is given
             pad = FakePad(make_flash(other, stock, metadata()))

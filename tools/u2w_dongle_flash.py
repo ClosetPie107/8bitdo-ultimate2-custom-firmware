@@ -11,6 +11,9 @@ Fixes stock v1.06's Switch Pro USB 0x30 report throttling (62.5 Hz -> 125 Hz):
   - Changing that single byte from `0x0a` (#10) to `0x08` (#8) unlocks exact
     125 Hz (8.000 ms) Switch Pro polling (native wired Pro Controller cadence).
 
+Also fixes the Switch-mode stick centre: stock sends 0xfff - (raw >> 4) = 0x800 at rest, but its
+factory calibration (SPI 0x603d) claims 0x7f0, so hosts see every stick about 0.8% off centre.
+
 Safety:
   - Dry-run by default; pass --execute to write flash.
   - Verifies logical PID 0x6013, pinned bootloader SHA-256, and stock v1.06
@@ -68,6 +71,15 @@ PATCH_OFF = 0x51F4
 STOCK_INSN = bytes((0x0A, 0xB1))  # little-endian 0xb10a: tadds r1, #10
 PATCH_125HZ_INSN = bytes((0x08, 0xB1))  # little-endian 0xb108: tadds r1, #8
 
+# Switch-mode stick data as image offset -> (stock, patched); 12-bit pairs, 0x7f0 -> centre 0x800, range 0x7ff.
+_STOCK, _CENTRE, _RANGE = (bytes.fromhex(h) for h in ("f0077f", "000880", "fff77f"))
+STICK_PATCHES = {
+    # SPI 0x603d: left max, centre, min; right centre, min, max
+    0x8145: (_STOCK * 6, _RANGE + _CENTRE + _RANGE + _CENTRE + _RANGE * 2),
+    0x84D8: (_STOCK * 2, _CENTRE * 2),  # resting sticks in 0x21 subcommand replies
+    0x9D17: (_STOCK * 2, _CENTRE * 2),  # initial 0x30 report
+}
+
 APP_REPORT_OUT = 0x81
 APP_REPORT_IN = 0x02
 
@@ -118,7 +130,25 @@ def build_125hz_image(stock: bytes) -> bytes:
         )
     buf = bytearray(stock)
     buf[PATCH_OFF : PATCH_OFF + 2] = PATCH_125HZ_INSN
+    for off, (old, new) in STICK_PATCHES.items():
+        if buf[off : off + len(old)] != old:
+            raise ValueError(f"unexpected stick data at +{off:#x}: {buf[off : off + len(old)].hex()}")
+        buf[off : off + len(new)] = new
     return fix_dongle_checksums(buf)
+
+
+def without_patches(app: bytes) -> bytes:
+    """Undo everything this tool (or an older version of it) patches, to recognize v1.06."""
+    buf = bytearray(app)
+    if buf[PATCH_OFF : PATCH_OFF + 2] == PATCH_125HZ_INSN:
+        buf[PATCH_OFF : PATCH_OFF + 2] = STOCK_INSN
+    for off, (old, new) in STICK_PATCHES.items():
+        if buf[off : off + len(new)] == new:
+            buf[off : off + len(old)] = old
+    try:
+        return fix_dongle_checksums(buf)
+    except ValueError:
+        return app
 
 
 def load_stock_from_file(path: Path) -> bytes:
@@ -236,7 +266,7 @@ def open_boot_dongle(auto_enter: bool) -> ub.BootPad:
 
 def check_installed_app(app: bytes, stock: bytes, force: bool) -> None:
     """Refuse to replace anything but v1.06 (stock or 125 Hz) unless forced."""
-    if app in (stock, build_125hz_image(stock)):
+    if app == stock or without_patches(app) == stock:
         return
     msg = f"installed app (SHA-256 {sha256(app)}) is not stock or patched v1.06"
     if not force:
