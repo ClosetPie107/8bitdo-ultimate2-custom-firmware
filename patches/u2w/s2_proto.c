@@ -465,7 +465,8 @@ static void s2_get_local_bdaddr(uint8_t out[6]) {
  * Pairing (0x15) & general command dispatcher
  * ========================================================================= */
 
-static void s2_handle_pairing(
+/* Cold path, so it lives in .cave_ext: .cave is nearly full. */
+static S2_EXT_CODE void s2_handle_pairing(
     uint8_t via_vib_cmd,
     uint8_t transport,
     uint8_t sub,
