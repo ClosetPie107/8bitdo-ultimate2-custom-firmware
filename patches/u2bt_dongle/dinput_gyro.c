@@ -6,6 +6,7 @@
  */
 
 #include <stdint.h>
+#include "../u2bt_common/dinput_34b.h"
 
 #ifdef HOST_TEST
 #include "host_test_env.h"
@@ -111,61 +112,15 @@ void dinput_pack_hook(uint32_t btn, uint32_t sticks, uint32_t trig, uint8_t *dst
         }
     }
 
-    uint8_t hat = 8u;
-    uint32_t d = btn & 0x3c0u;
-    if      (d == 0x200u) hat = 0u;
-    else if (d == 0x240u) hat = 1u;
-    else if (d == 0x040u) hat = 2u;
-    else if (d == 0x140u) hat = 3u;
-    else if (d == 0x100u) hat = 4u;
-    else if (d == 0x180u) hat = 5u;
-    else if (d == 0x080u) hat = 6u;
-    else if (d == 0x280u) hat = 7u;
-
-    dst[0] = hat;
-    dst[1] = (uint8_t)(sticks);
-    dst[2] = (uint8_t)(sticks >> 8);
-    dst[3] = (uint8_t)(sticks >> 16);
-    dst[4] = (uint8_t)(sticks >> 24);
-    dst[5] = (uint8_t)(trig);       /* wire data[6] = RT */
-    dst[6] = (uint8_t)(trig >> 8);  /* wire data[7] = LT */
-
-    uint8_t b0 = 0u, b1 = 0u, b2 = 0u;
-    if (btn & 0x00002000u) b0 |= 0x01u; /* A */
-    if (btn & 0x00001000u) b0 |= 0x02u; /* B */
-    if (btn & 0x04000000u) b0 |= 0x04u; /* PR (wire data[8] bit 2) */
-    if (btn & 0x00000010u) b0 |= 0x08u; /* X */
-    if (btn & 0x00000020u) b0 |= 0x10u; /* Y */
-    if (btn & 0x02000000u) b0 |= 0x20u; /* PL (wire data[8] bit 5) */
-    if (btn & 0x00000400u) b0 |= 0x40u; /* LB */
-    if (btn & 0x00000800u) b0 |= 0x80u; /* RB */
-
-    if (btn & 0x00004000u) b1 |= 0x01u; /* LT */
-    if (btn & 0x00008000u) b1 |= 0x02u; /* RT */
-    if (btn & 0x00000008u) b1 |= 0x04u; /* SELECT */
-    if (btn & 0x00000001u) b1 |= 0x08u; /* START */
-    if (btn & 0x00020000u) b1 |= 0x10u; /* HOME */
-    if (btn & 0x00000002u) b1 |= 0x20u; /* L3 */
-    if (btn & 0x00000004u) b1 |= 0x40u; /* R3 */
-
-    if (btn & 0x00200000u) b2 |= 0x01u; /* L4 (wire data[10] bit 0) */
-    if (btn & 0x40000000u) b2 |= 0x02u; /* R4 (wire data[10] bit 1) */
-
-    dst[7]  = b0;
-    dst[8]  = b1;
-    dst[9]  = b2;
-    dst[10] = 0u;
-    dst[11] = 0u;
-    dst[12] = 0u;
-    dst[13] = BATT_BYTE;
-
-    const volatile uint8_t *imu = IMU_PTR;
-    for (uint32_t i = 0; i < 12u; i++) {
-        dst[14u + i] = imu[i];
-    }
-    for (uint32_t i = 26u; i < 33u; i++) {
-        dst[i] = 0u;
-    }
+    dinput_34b_pack_payload(
+        dst,
+        btn,
+        sticks,
+        (uint8_t)(trig),
+        (uint8_t)(trig >> 8),
+        BATT_BYTE,
+        IMU_PTR
+    );
 }
 
 SEC_SEND

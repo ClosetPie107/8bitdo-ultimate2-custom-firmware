@@ -36,6 +36,24 @@ DESC_TAIL = 140                           # stock reports 2/3/4, kept verbatim
 SDP_LEN_FIELDS = (0x0D, 0xD8, 0xDB, 0xE0)
 PNP_OFF = 0x01037CD3 - 0x01037A11         # 09 02 02 09 <pid be>
 
+# Stock mode-1 ("GAMEPAD_J_M") SDP blob (shared by mode 5, so mode 1 uses a cave copy).
+MODE1_SDP_ADDR, MODE1_SDP_LEN = 0x01037CEA, 0x1F6
+MODE1_DESC_OFF, MODE1_DESC_LEN = 0xD8, 116
+MODE1_PNP_OFF = 0x1DF                     # 09 02 02 09 60 0f
+PNP_PID_DINPUT = bytes.fromhex("6012")
+DINPUT_SDP_META_PLACEHOLDER = struct.pack("<II", 0x44495344, MODE1_SDP_LEN)
+
+# Ultimate 2 34-byte D-Input HID Report Descriptor for BT Classic (116 bytes):
+# identical to the 2.4G dongle's RDESC_34B (Report ID 0x01: hat, sticks, triggers,
+# 24 buttons incl. L4/R4/PL/PR, battery, 12-byte 6-axis IMU; Report ID 0x05 rumble),
+# without the USB-only 0x02/0x81 vendor reports.
+RDESC_34B_BT = bytes.fromhex(
+    "05010905a1018501050115002507463b01950175046514093981427501950481"
+    "01150026ff0009300931093209359504750881020502150026ff0009c409c595"
+    "0275088102050919012918150025017501951881020506092015002564750895"
+    "178102050f0970850515002564750895049102c0"
+)
+
 # Report 1, 38 data bytes (39 with report ID 0x01). Byte n here = SDL data[n].
 #  1-8  X Y Z Rz u16 (Z/Rz right stick, as Android and SDL expect)
 #  9-12 Brake (LT), Accelerator (RT): 10 bits + 6 pad each
@@ -226,6 +244,85 @@ def build_sdp(
     return bytes(blob)
 
 
+def _walk_sdp_elem(buf: bytes, pos: int) -> int:
+    """Validate one SDP data element starting at pos and return its end offset."""
+    if pos >= len(buf):
+        raise ValueError(f"SDP element truncated at {pos:#x}")
+    hdr = buf[pos]
+    typ, sz_code = hdr >> 3, hdr & 7
+    pos += 1
+    if sz_code <= 4:
+        n = 1 << sz_code
+    elif sz_code == 5:
+        n = buf[pos]
+        pos += 1
+    elif sz_code == 6:
+        n = int.from_bytes(buf[pos:pos + 2], "big")
+        pos += 2
+    elif sz_code == 7:
+        n = int.from_bytes(buf[pos:pos + 4], "big")
+        pos += 4
+    else:
+        raise ValueError(f"invalid SDP size code {sz_code}")
+    end = pos + n
+    if end > len(buf):
+        raise ValueError(f"SDP element overrun ({end:#x} > {len(buf):#x})")
+    if typ == 6:  # Data Element Sequence
+        p = pos
+        while p < end:
+            p = _walk_sdp_elem(buf, p)
+        if p != end:
+            raise ValueError(f"SDP sequence misaligned ({p:#x} != {end:#x})")
+    return end
+
+
+def build_mode1_sdp(
+    stock_blob: bytes,
+    rdesc: bytes = RDESC_34B_BT,
+    pnp_pid: bytes = PNP_PID_DINPUT,
+) -> bytes:
+    """Rewrite mode-1 SDP HID descriptor (fixing stock's 9-byte length bug) and PnP PID."""
+    if len(stock_blob) != MODE1_SDP_LEN:
+        raise ValueError(f"mode 1 SDP blob length {len(stock_blob):#x} != {MODE1_SDP_LEN:#x}")
+    if len(rdesc) != MODE1_DESC_LEN:
+        raise ValueError(f"mode 1 HID descriptor length {len(rdesc)} != {MODE1_DESC_LEN}")
+    if len(pnp_pid) != 2:
+        raise ValueError(f"PnP PID must be 2 bytes, got {len(pnp_pid)}")
+    blob = bytearray(stock_blob)
+    # Stock mode-1 SDP has a 9-byte overrun bug (35 83 35 81 08 22 25 7d instead of
+    # 35 7a 35 78 08 22 25 74 for the 116-byte HID descriptor at +0xd8..+0x14b).
+    if bytes(blob[0xD0:0xD8]) != bytes.fromhex("358335810822257d"):
+        raise ValueError("unexpected mode 1 SDP HIDDescriptorList header")
+    if bytes(blob[MODE1_DESC_OFF:MODE1_DESC_OFF + 8]) != bytes.fromhex("05010905a1018503"):
+        raise ValueError("mode 1 HID descriptor not found in stock SDP blob")
+    if bytes(blob[MODE1_PNP_OFF:MODE1_PNP_OFF + 6]) != bytes.fromhex("09020209600f"):
+        raise ValueError("mode 1 SDP PnP product ID not found")
+
+    blob[0xD0:0xD8] = bytes.fromhex("357a357808222574")
+    blob[MODE1_DESC_OFF:MODE1_DESC_OFF + MODE1_DESC_LEN] = rdesc
+    blob[MODE1_PNP_OFF + 4:MODE1_PNP_OFF + 6] = pnp_pid
+
+    # Strict SDP structure check: both HID and PnP records must parse cleanly to exact ends.
+    out = bytes(blob)
+    if _walk_sdp_elem(out, 0x0D) != 0x17E:
+        raise ValueError("mode 1 HID SDP record did not terminate at 0x17e")
+    if _walk_sdp_elem(out, 0x18B) != MODE1_SDP_LEN:
+        raise ValueError("mode 1 PnP SDP record did not terminate at end of blob")
+    return out
+
+
+def patch_dinput_sdp_meta(cave: bytearray, meta_off: int, dinput_sdp_addr: int) -> None:
+    """Write the runtime cave address of the mode-1 SDP blob into dinput_sdp_meta[0]."""
+    if meta_off < 0 or meta_off + 8 > len(cave):
+        raise ValueError(f"dinput_sdp_meta offset {meta_off:#x} out of cave bounds")
+    if bytes(cave[meta_off:meta_off + 8]) != DINPUT_SDP_META_PLACEHOLDER:
+        raise ValueError(
+            f"unexpected dinput_sdp_meta placeholder at cave+{meta_off:#x}: "
+            f"{bytes(cave[meta_off:meta_off + 8]).hex()}"
+        )
+    cave[meta_off:meta_off + 4] = struct.pack("<I", dinput_sdp_addr)
+
+
 def apply_patch_bytes(
     app: bytearray,
     addr: int,
@@ -316,7 +413,7 @@ def apply_patch_file(
             expected_len=expected_len, old=old,
         )
 
-    cave = bytes.fromhex(active["cave_hex"])
+    cave = bytearray.fromhex(active["cave_hex"])
     report1 = bytes.fromhex(active["report1_hex"])
     pnp_pid = bytes.fromhex(active.get("pnp_pid", PNP_PID_ELITE.hex()))
     report2_ac_home = bool(active.get("report2_ac_home", False))
@@ -328,9 +425,24 @@ def apply_patch_file(
         report2_ac_home=report2_ac_home,
     )
     delta = len(sdp) - SDP_LEN
-    cave_padded = cave + b"\xff" * (-len(cave) % 4)
-    sdp_addr = CAVE + len(cave_padded)
-    cave_full = cave_padded + sdp
+    cave_pad_len = -len(cave) % 4
+    sdp_addr = CAVE + len(cave) + cave_pad_len
+    sdp_padded = sdp + b"\xff" * (-len(sdp) % 4)
+
+    if "dinput_sdp_meta_off" in active:
+        dinput_rdesc = bytes.fromhex(active.get("dinput_rdesc_hex", RDESC_34B_BT.hex()))
+        dinput_pid = bytes.fromhex(active.get("dinput_pnp_pid", PNP_PID_DINPUT.hex()))
+        m1_o = MODE1_SDP_ADDR - BASE
+        dinput_sdp = build_mode1_sdp(
+            bytes(stock_app[m1_o:m1_o + MODE1_SDP_LEN]),
+            rdesc=dinput_rdesc,
+            pnp_pid=dinput_pid,
+        )
+        dinput_sdp_addr = sdp_addr + len(sdp_padded)
+        patch_dinput_sdp_meta(cave, int(active["dinput_sdp_meta_off"]), dinput_sdp_addr)
+        cave_full = bytes(cave) + b"\xff" * cave_pad_len + sdp_padded + dinput_sdp
+    else:
+        cave_full = bytes(cave) + b"\xff" * cave_pad_len + sdp
 
     apply_patch_bytes(
         app, SDP_PTR_LIT, struct.pack("<I", sdp_addr),

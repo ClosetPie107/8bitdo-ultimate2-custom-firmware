@@ -3,21 +3,22 @@
     .thumb
     .text
 /* Called by a BL placed over `movs r4, #0; b.n 0x0101f25e` at 0x0101f250
- * in the stock selector (the "slider at Bluetooth" branch). Sets r4 to 3
- * while the Elite flag holds its magic, else 0, and resumes at 0x0101f25e.
- * r0/r1 are dead there (0x0101f25e reloads r0). */
+ * in the stock selector (the "slider at Bluetooth" branch). Reads the
+ * magic-tagged BT mode word at 0x00029400 (0xB7000000 | mode, where mode
+ * is 0 = Switch, 1 = D-Input, 3 = Xbox), sets r4 accordingly (defaulting
+ * to 0 if uninitialized/invalid), and resumes at 0x0101f25e.
+ * r0 is dead at 0x0101f25e (reloaded immediately). */
     .global elite_bt_mode
     .thumb_func
 elite_bt_mode:
     ldr  r4, =0x00029400
     ldr  r4, [r4]
-    ldr  r0, =0xE117E002
-    cmp  r4, r0
-    bne  1f
-    movs r4, #3
-    b    2f
-1:  movs r4, #0
-2:  mov  r0, lr
+    ldr  r0, =0xB7000000
+    eors r4, r0
+    cmp  r4, #3
+    bls  1f
+    movs r4, #0
+1:  mov  r0, lr
     adds r0, #10            /* lr = 0x0101f255 -> 0x0101f25f */
     bx   r0
     .ltorg

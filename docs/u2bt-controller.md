@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md) · Related: [Ultimate 2 Bluetooth 2.4G Receiver](u2bt-dongle.md)
 
-Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, `PID 0x600f`, stock **v2.01**, Yichip `YC3121-L`). Unlocks **Xbox Bluetooth Classic** mode (Xbox One S or Xbox Elite Series 2 with 4 independent paddles), adds **4 universal Bluetooth slots**, and raises **2.4G D-Input + gyro polling to 250 Hz**, while keeping stock Switch / Switch 2 Bluetooth (including Switch 2 wake) and 2.4G XInput intact.
+Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, `PID 0x600f`, stock **v2.01**, Yichip `YC3121-L`). Unlocks **D-Input Bluetooth Classic** mode (Ultimate 2 34-byte report `2dc8:6012` with **6-axis gyro**, **rumble**, and all **4 extra buttons `L4`/`R4`/`PL`/`PR`**) and **Xbox Bluetooth Classic** mode (Xbox One S or Xbox Elite Series 2 with 4 independent paddles), adds **4 universal Bluetooth slots**, and raises **2.4G D-Input + gyro polling to 250 Hz**, while keeping stock Switch / Switch 2 Bluetooth (including Switch 2 wake) and 2.4G XInput intact.
 
 > [!WARNING]
 > - **Supported hardware ONLY:** **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, logical PID `0x600f`, type 97) running **stock firmware v2.01**.
@@ -12,13 +12,16 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Cont
 
 ## Features
 
+- **D-Input Bluetooth Classic mode (`8BitDo Ultimate 2 Controller`, `2dc8:6012`):**
+  - Uses the same Ultimate 2 34-byte D-Input report (`Report ID 0x01`) as the [custom U2BT 2.4G receiver firmware](u2bt-dongle.md) and Ultimate 2 Wireless: sticks, analog/digital triggers, **24 buttons including `L4`/`R4`/`PL`/`PR`**, battery, **live 6-axis gyro + accelerometer**, and continuous PWM **`Report ID 0x05` rumble**.
+  - Advertises PnP `2dc8:6012` (USB-IF source) so Steam Input, SDL (`SDL_hidapi_8bitdo.c`), and Linux `60-steam-input.rules` expose native gyro, rumble, and extra buttons directly over Bluetooth without the 2.4G receiver.
 - **Xbox Bluetooth Classic mode (`Xbox Wireless Controller`), chosen at flash time with `--xbox`:**
   - **`--xbox one-s` (default):** Xbox One S (`045e:02fd`). Broadest compatibility — verified on **Windows** (native XInput), **Linux / Steam Input**, and **iPadOS 15**.
   - **`--xbox elite`:** Xbox Elite Series 2 (`045e:0b05`). Adds **all 4 independent paddles (`P1 = R4`, `P2 = PR`, `P3 = L4`, `P4 = PL`)** alongside sticks, analog triggers, buttons, and Guide. Verified on **Windows** (native XInput), **Linux / Steam Input**, and **Android**.
   - Both profiles include **rumble**, a **Windows disconnect fix** (stock's dormant Xbox mode dropped after ~10–15 s), per-slot **Pair button** support, and distinct Bluetooth addresses so switching profiles never collides with host caches.
 - **4 Universal Bluetooth device slots (saved across power cycles & firmware flashes):**
-  - Each D-pad direction (**Up**, **Down**, **Left**, **Right**) is an independent slot with its own mode (**Switch** or **Xbox**), Bluetooth address, and pairing record — pairing PCs or mobile devices never overwrites your Switch / Switch 2 bond.
-  - **Factory defaults:** `Up` = Switch (e.g., PC/Steam gyro), `Down` = Xbox, `Left` = Xbox, `Right` = Switch (preserves Switch 2 wake).
+  - Each D-pad direction (**Up**, **Down**, **Left**, **Right**) is an independent slot with its own mode (**D-Input**, **Switch**, or **Xbox**), Bluetooth address, and pairing record — pairing PCs or mobile devices never overwrites your Switch / Switch 2 bond.
+  - **Factory defaults:** `Up` = D-Input (`2dc8:6012` gyro + paddles), `Down` = Switch, `Left` = Xbox, `Right` = Switch (preserves Switch 2 wake). Existing v2 4-slot configs migrate losslessly without disturbing existing pairings.
 - **250 Hz 2.4G D-Input + live gyro:**
   - Raises 2.4G Switch/IMU radio polling from stock **100 Hz** to **250 Hz**. When paired with the [custom U2BT 2.4G receiver firmware](u2bt-dongle.md), D-Input + 6-axis gyro (`2dc8:6012`) runs at **~238.5 Hz** with 100% fresh IMU samples.
 - **Stock Switch / Switch 2 Bluetooth & 2.4G XInput unchanged.**
@@ -31,10 +34,11 @@ With the rear slider on **Bluetooth**, power on from off (chords are read during
 | --- | --- |
 | `Home` | Reconnect to the **last-used** slot (defaults to `Right` / Switch) |
 | `Home + Up / Down / Left / Right` | Recall that slot in its saved mode |
-| `Home + D-pad + X` | Assign that slot to **Xbox** (clears old pairing if switching from Switch) |
-| `Home + D-pad + Y` | Assign that slot to **Switch** (clears old pairing if switching from Xbox) |
-| `Home + X` / `Home + Y` | Jump to the last-used Xbox or Switch slot (or reassign active slot if none) |
-| Hold `Pair` (~1–2 s) | Enter pairing mode for the active slot (`Pro Controller` or `Xbox Wireless Controller`) |
+| `Home + D-pad + B` | Assign that slot to **D-Input** (`2dc8:6012` gyro + paddles; clears old pairing if mode changed) |
+| `Home + D-pad + X` | Assign that slot to **Xbox** (clears old pairing if mode changed) |
+| `Home + D-pad + Y` | Assign that slot to **Switch** (clears old pairing if mode changed) |
+| `Home + B` / `Home + X` / `Home + Y` | Jump to a D-Input, Xbox, or Switch slot (or reassign active slot if none) |
+| Hold `Pair` (~1–2 s) | Enter pairing mode for the active slot (`8BitDo Ultimate 2 Controller`, `Pro Controller`, or `Xbox Wireless Controller`) |
 
 > **Tip:** Switch 2 sleep-wake is tied to the **`Right`** slot, so keep your Switch 2 paired on `Right` and use `Up` for a PC/Steam Switch Pro pairing.
 
@@ -47,7 +51,7 @@ With the rear slider on **Bluetooth**, power on from off (chords are read during
 | **iPadOS 15** | Verified (`one-s`) | Connects cleanly with default `--xbox one-s`; `--xbox elite` pairing times out |
 | **Android** | Verified (`elite`) | Full buttons, triggers, sticks, and paddles (`one-s` expected to work identically without paddles) |
 | **Switch / Switch 2** | Verified | Stock Switch mode and Switch 2 wake unaffected |
-| **USB wired (Xbox mode) / macOS / newer iPadOS** | Untested | Wired USB in Xbox mode falls through to wired Switch mode |
+| **USB wired (Xbox / D-Input slot) / macOS / newer iPadOS** | Untested | Wired USB in an Xbox slot falls through to wired Switch mode; wired USB in a D-Input slot enumerates as stock USB D-Input (`2dc8:600f`, no gyro) |
 
 ## Flashing Instructions
 
@@ -88,11 +92,12 @@ python3 tools/u2bt_ctrl_flash.py --fetch --restore --execute
 <summary><strong>Technical details</strong></summary>
 
 - **Hardware & flash layout:** Yichip `YC3121-L` (ARM Cortex-M0, QFN56, firmware type `97`). Only section 1 (application at `0x01018000`) and bootloader metadata (`0x01017000`, via `save-info`) are written; section 0, bootloader, and persistent pairing records (`0x0107c000–0x01080000`) are never touched and verified unchanged before committing.
+- **D-Input Bluetooth Classic (`2dc8:6012`):** Revives stock's dormant mode 1 (`GAMEPAD_J_M`) with a cave copy of its 502-byte SDP blob (fixing stock's 9-byte `HIDDescriptorList` length overrun while leaving `0x01037cea` untouched for 2.4G mode 5), embeds the 116-byte Ultimate 2 34-byte report descriptor (`Report ID 0x01` + `0x05` rumble, PnP `2dc8:6012` USB-IF source), packs inputs via the shared [`patches/u2bt_common/dinput_34b.h`](../patches/u2bt_common/dinput_34b.h) packer + live 6-axis IMU (`0x0101f460`) + hair-trigger microswitch snap, handles `Report ID 0x05` rumble on both Interrupt OUT (`0xa2`) and Control `SET_REPORT` (`0x52`) via `0x0102f248`, skips `BT_ResetFeatures`/`BT_SetSniff(1, 24)`, and disables stock's hidden `R + B + USB` test-mode branch (`0x0102a61e`).
 - **Xbox profiles & Windows stability fix:**
-  - `--xbox one-s` (`045e:02fd`): genuine Xbox One S fw 4.8+ Bluetooth Classic HID descriptor (16-byte input report, `X`/`Y`/`Z`/`Rz` sticks, 10-bit `Brake`/`Accelerator` triggers, hat, sparse 15-button layout + `AC Back`, Report 2 `AC Home` Guide, Report 3 rumble).
+  - `--xbox one-s` (`045e:02fd`): genuine Xbox One S fw 4.8+ Bluetooth Classic HID descriptor (16-byte input report, `X`/`Y`/`Z`/`Rz` sticks, 10-bit `Brake`/`Accelerator` triggers with hair-trigger snap, hat, sparse 15-button layout + `AC Back`, Report 2 `AC Home` Guide, Report 3 rumble).
   - `--xbox elite` (`045e:0b05`): 231-byte Report 1 HID descriptor for a 39-byte Elite Series 2 Bluetooth input report exposing `P1`–`P4` as both Consumer Assign Selection (SDL/Steam/xpadneo) and Buttons 21–24 (Linux `hid-generic`/Android).
   - Skips dormant mode 3's `BT_ResetFeatures`/`BT_SetSniff(0, 0)` calls that disabled LMP Sniff and caused Windows disconnects after ~10–15 s.
-- **4-slot storage:** Each slot has its own BD_ADDR and 28-byte pairing record in `0x0107e000` (`Right` → slot 0 with Switch 2 BLE wake, `Up` → slot 1, `Down` → slot 2, `Left` → slot 3; shared 5-entry link-key cache at `0x0107f000` holds all 4 without eviction). Active slot, mode table, and opposite-mode memory are stored in the unused trailing 2 bytes (`0x0107d09e`) of stock's 160-byte user-settings struct (`0x0107d000`) and flushed via stock's settings saver (`0x01030f70`) only on slot changes (zero flash writes on normal boot/reconnect).
+- **4-slot storage:** Each slot has its own BD_ADDR and 28-byte pairing record in `0x0107e000` (`Right` → slot 0 with Switch 2 BLE wake, `Up` → slot 1, `Down` → slot 2, `Left` → slot 3; shared 5-entry link-key cache at `0x0107f000` holds all 4 without eviction). Active slot and 4 × 2-bit per-slot modes (Switch / D-Input / Xbox) are stored in the unused trailing 2 bytes (`0x0107d09e`, v3 magic `0xD800` with lossless v2 `0xE5xx` and v1 `0xE258` migration) of stock's 160-byte user-settings struct (`0x0107d000`) and flushed via stock's settings saver (`0x01030f70`) only on slot changes (zero flash writes on normal boot/reconnect).
 - **250 Hz 2.4G IMU:** Lowers `RAD_MODE = 0` SysTick report timer (`0x01018fe4`) from stock `10 ms` (100 Hz) to `4 ms` (250 Hz), matching stock 2.4G XInput (`~243 Hz`) while keeping the LSM6DS3/TR-C IMU at its stock 416 Hz hardware ODR (`~238.5 Hz`, 4.0 ms median, ~230 Hz during active rumble with the custom dongle).
 - **Patch distribution:** [`dist/u2bt-controller-v2.01-elite.patch.json`](../dist/u2bt-controller-v2.01-elite.patch.json) contains only our compiled ARM Thumb code cave, 231-byte Report 1 descriptor, and replacement hook bytes.
 

@@ -1,32 +1,31 @@
-/* Xbox Bluetooth Classic personality (Xbox One S 045e:02fd when compiled with
- * -DXBOX_ONE_S, or Elite Series 2 045e:0b05) + 4 universal Bluetooth device
- * slots for the 8BitDo Ultimate 2 Bluetooth controller (type 97, stock v2.01).
+/* Multi-mode Bluetooth Classic personalities (Switch, D-Input + 6-axis gyro
+ * 2dc8:6012, and Xbox One S 045e:02fd / Elite Series 2 045e:0b05) + 4 universal
+ * Bluetooth device slots for the 8BitDo Ultimate 2 Bluetooth controller
+ * (type 97, stock v2.01).
  *
- * The stock image already carries a dormant mode 3 ("XINPUT_M"): its own
- * BD_ADDR derivation, an Xbox One S SDP record, an input builder, a Guide
- * report and a rumble handler. It is never selected. This patch:
- *   - provides 4 universal Bluetooth slots bound to the D-pad directions:
- *       logical slot 0 = Up    -> flash slot 1 (default: Switch)
- *       logical slot 1 = Down  -> flash slot 2 (default: Xbox)
- *       logical slot 2 = Left  -> flash slot 3 (default: Xbox, preserves stock mode-3 slot/MAC)
- *       logical slot 3 = Right -> flash slot 0 (default: Switch, preserves Switch/Switch 2 wake)
- *   - persists the active slot, each slot's mode (Switch vs. Xbox), and the
- *     other mode's last-used slot in the unused trailing 2 bytes (+0x9e..+0x9f,
- *     RAM 0x000250f6, flash 0x0107d09e) of the stock 160-byte user-settings
- *     struct at 0x0107d000, flushed by stock's own 0x01030f70 before reboot;
- *   - gives every (slot, mode) pair a distinct local BD_ADDR (keeping Right/Switch
- *     and Left/Xbox identical to their prior BD_ADDRs), isolates each slot's
- *     28-byte pairing record in 0x0107e000, and gates Switch 2 BLE wake
- *     (0x0107e0e8) strictly to flash slot 0 (Right) so pairing PCs on other
- *     Switch slots never clobbers or falsely triggers Switch 2 wake;
- *   - selects mode 3 instead of mode 0 in the Bluetooth slider position while
- *     the active slot is Xbox (hooks.S, inside the stock selector 0x0101f230);
- *   - replaces the mode-3 input builder with either the 17-byte Xbox One S
- *     layout (-DXBOX_ONE_S: 16 data bytes, no paddles) or the 39-byte Elite
- *     Series 2 layout (default: paddles at bytes 17/18).
- * The SDP record, PnP ID and Bluetooth name are patched by the build script.
+ * The stock image carries two dormant Bluetooth Classic modes alongside Switch
+ * (mode 0):
+ *   - mode 1 ("GAMEPAD_J_M"): legacy D-Input report 3 (13 bytes, broken SDP
+ *     length) + Report 5 rumble. Upgraded here to the Ultimate 2 34-byte
+ *     D-Input report (Report ID 0x01, 24 buttons incl. L4/R4/PL/PR, battery,
+ *     12-byte 6-axis IMU) with PnP 2dc8:6012, fixed SDP, and continuous PWM
+ *     Report 5 rumble on both Interrupt OUT (0xa2) and Control SET_REPORT (0x52).
+ *   - mode 3 ("XINPUT_M"): Xbox One S / Elite Series 2 with 16-byte or 39-byte
+ *     report + Windows LMP/Sniff stability fix.
+ *
+ * 4 universal Bluetooth slots bound to the D-pad directions:
+ *   logical slot 0 = Up    -> flash slot 1 (default: D-Input)
+ *   logical slot 1 = Down  -> flash slot 2 (default: Switch)
+ *   logical slot 2 = Left  -> flash slot 3 (default: Xbox, preserves stock mode-3 slot/MAC)
+ *   logical slot 3 = Right -> flash slot 0 (default: Switch, preserves Switch/Switch 2 wake)
+ *
+ * Persisted in the unused trailing 2 bytes (+0x9e..+0x9f, RAM 0x000250f6,
+ * flash 0x0107d09e) of the stock 160-byte user-settings struct at 0x0107d000,
+ * flushed by stock's own 0x01030f70 before reboot. Existing v2 (0xE5xx) and
+ * v1 (0xE258) tags migrate seamlessly without disturbing existing pairings.
  */
 #include <stdint.h>
+#include "../u2bt_common/dinput_34b.h"
 
 /* Stock button word bits (from the D-Input report-3 builder 0x01022bb4). */
 #define B_PLUS   (1u << 0)
@@ -52,16 +51,24 @@
 #define B_PR     (1u << 26)
 #define B_R4     (1u << 30)
 
-/* 4-slot state encoding stored in 16 bits at flash 0x0107d09e (RAM 0x000250f6):
- *   [15:8] magic      = 0xE5 (v2 4-slot tag)
- *   [7:4]  slot_modes = bit i is 1 for Xbox, 0 for Switch (i = 0:Up, 1:Down, 2:Left, 3:Right)
- *   [3:2]  active     = active logical slot (0..3)
- *   [1:0]  other      = last-used logical slot of the opposite mode (0..3)
+#define B_MODE_BTNS (B_B | B_X | B_Y)
+
+/* Per-slot 2-bit mode values (stored in v3 16-bit state word). */
+#define SLOT_MODE_SW     0u   /* Switch / Switch 2 (CURRENT_MODE = 0, chord Y) */
+#define SLOT_MODE_DINPUT 1u   /* D-Input + gyro    (CURRENT_MODE = 1, chord B) */
+#define SLOT_MODE_XBOX   2u   /* Xbox One S / El2  (CURRENT_MODE = 3, chord X) */
+
+/* v3 4-slot, 3-mode state encoding in 16 bits at flash 0x0107d09e (RAM 0x000250f6):
+ *   [15:10] magic      = 0xD800 (6-bit tag: 0b110110, mask 0xFC00)
+ *   [9:2]   slot_modes = 4 x 2-bit modes (bits [2*i+3 : 2*i+2] for slot i)
+ *   [1:0]   active     = active logical slot (0:Up, 1:Down, 2:Left, 3:Right)
  *
- * Factory default: Up=Switch(0), Down=Xbox(1), Left=Xbox(1), Right=Switch(0)
- *   -> slot_modes = 0b0110 (0x6), active = 3 (Right), other = 2 (Left). */
-#define BT_STATE_MAGIC_MASK  0xFF00u
-#define BT_STATE_MAGIC       0xE500u
+ * Factory default: Up=D-Input(1), Down=Switch(0), Left=Xbox(2), Right=Switch(0),
+ *   active = 3 (Right) -> modes_8b = 0x21. */
+#define BT_STATE_V3_MASK     0xFC00u
+#define BT_STATE_V3_MAGIC    0xD800u
+#define BT_STATE_V2_MASK     0xFF00u
+#define BT_STATE_V2_MAGIC    0xE500u  /* v2 4-slot Switch/Xbox tag -> lossless migrate */
 #define BT_LEGACY_XBOX_TAG   0xE258u  /* v1 single-mode tag -> migrate to Left (Xbox) */
 
 #define SLOT_UP     0u
@@ -69,29 +76,61 @@
 #define SLOT_LEFT   2u
 #define SLOT_RIGHT  3u
 
-#define DEFAULT_SLOT_MODES   0x6u     /* Up=Sw, Down=Xbox, Left=Xbox, Right=Sw */
-#define BT_STATE_PACK(modes, act, oth) \
-    ((uint16_t)(BT_STATE_MAGIC | (((uint16_t)(modes) & 0xFu) << 4) | \
-                (((uint16_t)(act) & 0x3u) << 2) | ((uint16_t)(oth) & 0x3u)))
-#define BT_STATE_DEFAULT      BT_STATE_PACK(DEFAULT_SLOT_MODES, SLOT_RIGHT, SLOT_LEFT)
-#define BT_STATE_MIGRATE_XBOX BT_STATE_PACK(DEFAULT_SLOT_MODES, SLOT_LEFT, SLOT_RIGHT)
+#define MODES_PACK(m0, m1, m2, m3) \
+    ((uint8_t)(((m0) & 3u) | (((m1) & 3u) << 2) | (((m2) & 3u) << 4) | (((m3) & 3u) << 6)))
+#define DEFAULT_SLOT_MODES \
+    MODES_PACK(SLOT_MODE_DINPUT, SLOT_MODE_SW, SLOT_MODE_XBOX, SLOT_MODE_SW)
+
+#define BT_STATE_PACK(modes8, act) \
+    ((uint16_t)(BT_STATE_V3_MAGIC | (((uint16_t)(modes8) & 0xFFu) << 2) | ((uint16_t)(act) & 0x3u)))
+#define BT_STATE_DEFAULT      BT_STATE_PACK(DEFAULT_SLOT_MODES, SLOT_RIGHT)
+#define BT_STATE_MIGRATE_XBOX BT_STATE_PACK(DEFAULT_SLOT_MODES, SLOT_LEFT)
 
 /* Logical slot -> 28-byte flash slot index in 0x0107e000 (slot 5 is 2.4G dongle). */
 static const uint8_t SLOT_TO_FLASH[4] = { 1u, 2u, 3u, 0u };
 
-static inline uint8_t state_modes(uint16_t st)  { return (uint8_t)((st >> 4) & 0xFu); }
-static inline uint8_t state_active(uint16_t st) { return (uint8_t)((st >> 2) & 0x3u); }
-static inline uint8_t state_other(uint16_t st)  { return (uint8_t)(st & 0x3u); }
-static inline int slot_is_xbox(uint16_t st, uint8_t slot) {
-    return (state_modes(st) >> (slot & 3u)) & 1u;
+static inline uint8_t state_modes(uint16_t st)  { return (uint8_t)((st >> 2) & 0xFFu); }
+static inline uint8_t state_active(uint16_t st) { return (uint8_t)(st & 0x3u); }
+static inline uint8_t slot_mode(uint16_t st, uint8_t slot) {
+    uint8_t m = (uint8_t)((state_modes(st) >> ((slot & 3u) * 2u)) & 3u);
+    return (m > SLOT_MODE_XBOX) ? SLOT_MODE_SW : m;
+}
+static inline uint8_t slot_mode_to_bt_mode(uint8_t sm) {
+    if (sm == SLOT_MODE_DINPUT) return 1u;
+    if (sm == SLOT_MODE_XBOX)   return 3u;
+    return 0u;
+}
+static inline uint8_t state_bt_mode(uint16_t st) {
+    return slot_mode_to_bt_mode(slot_mode(st, state_active(st)));
 }
 static inline uint8_t state_flash_slot(uint16_t st) {
     return SLOT_TO_FLASH[state_active(st)];
 }
+static inline uint8_t modes_set(uint8_t modes8, uint8_t slot, uint8_t m) {
+    uint8_t shift = (uint8_t)((slot & 3u) * 2u);
+    return (uint8_t)((modes8 & ~(3u << shift)) | ((m & 3u) << shift));
+}
 
 static uint16_t bt_decode_state(uint16_t raw_tag) {
-    if ((raw_tag & BT_STATE_MAGIC_MASK) == BT_STATE_MAGIC)
-        return raw_tag;
+    if ((raw_tag & BT_STATE_V3_MASK) == BT_STATE_V3_MAGIC) {
+        uint8_t modes = state_modes(raw_tag);
+        for (uint8_t i = 0u; i < 4u; ++i) {
+            if (((modes >> (i * 2u)) & 3u) > SLOT_MODE_XBOX)
+                modes = modes_set(modes, i, SLOT_MODE_SW);
+        }
+        return BT_STATE_PACK(modes, state_active(raw_tag));
+    }
+    if ((raw_tag & BT_STATE_V2_MASK) == BT_STATE_V2_MAGIC) {
+        /* Lossless v2 -> v3 migration: preserve every slot's Switch/Xbox mode & active slot. */
+        uint8_t v2_modes = (uint8_t)((raw_tag >> 4) & 0xFu);
+        uint8_t v2_act   = (uint8_t)((raw_tag >> 2) & 0x3u);
+        uint8_t modes = 0u;
+        for (uint8_t i = 0u; i < 4u; ++i) {
+            uint8_t m = ((v2_modes >> i) & 1u) ? SLOT_MODE_XBOX : SLOT_MODE_SW;
+            modes = modes_set(modes, i, m);
+        }
+        return BT_STATE_PACK(modes, v2_act);
+    }
     if (raw_tag == BT_LEGACY_XBOX_TAG)
         return BT_STATE_MIGRATE_XBOX;
     return BT_STATE_DEFAULT;
@@ -107,72 +146,70 @@ static int bt_dpad_to_slot(uint32_t dpad) {
     }
 }
 
+static int bt_btn_to_mode(uint32_t bxy) {
+    switch (bxy & B_MODE_BTNS) {
+    case B_Y: return (int)SLOT_MODE_SW;
+    case B_B: return (int)SLOT_MODE_DINPUT;
+    case B_X: return (int)SLOT_MODE_XBOX;
+    default:  return -1;
+    }
+}
+
 /* Pure state transition for a boot-window chord (unit-tested on host).
  *   dpad: single cardinal bit (B_UP/B_DOWN/B_LEFT/B_RIGHT) or 0.
- *   xy:   single face button bit (B_X for Xbox, B_Y for Switch) or 0.
+ *   bxy:  single mode button bit (B_Y Switch, B_B D-Input, B_X Xbox) or 0.
  * Writes the flash slot index to wipe (0..3) into *clear_fslot_out if a slot's
  * mode changed, or -1 if no pairing needs clearing.
- * Returns the updated 0xE5xx state word (equal to `st` if no-op). */
-static uint16_t bt_apply_chord(uint16_t st, uint32_t dpad, uint32_t xy, int *clear_fslot_out) {
+ * Returns the updated v3 0xD8xx..0xDBxx state word (equal to `st` if no-op). */
+static uint16_t bt_apply_chord(uint16_t st, uint32_t dpad, uint32_t bxy, int *clear_fslot_out) {
     *clear_fslot_out = -1;
     int req_slot = bt_dpad_to_slot(dpad);
-    int req_mode = -1;
-    if ((xy & (B_X | B_Y)) == B_X)      req_mode = 1;
-    else if ((xy & (B_X | B_Y)) == B_Y) req_mode = 0;
+    int req_mode = bt_btn_to_mode(bxy);
 
     if (req_slot < 0 && req_mode < 0)
         return st;
 
     uint8_t modes = state_modes(st);
     uint8_t cur   = state_active(st);
-    uint8_t oth   = state_other(st);
-    int cur_mode  = (modes >> cur) & 1;
+    uint8_t cur_mode = slot_mode(st, cur);
 
     if (req_slot >= 0) {
         uint8_t s = (uint8_t)req_slot;
-        int old_mode = (modes >> s) & 1;
-        int new_mode = (req_mode >= 0) ? req_mode : old_mode;
+        uint8_t old_mode = slot_mode(st, s);
+        uint8_t new_mode = (req_mode >= 0) ? (uint8_t)req_mode : old_mode;
 
         if (new_mode != old_mode) {
-            modes ^= (uint8_t)(1u << s);
+            modes = modes_set(modes, s, new_mode);
             *clear_fslot_out = (int)SLOT_TO_FLASH[s];
         } else if (s == cur) {
             return st;
         }
-        if (new_mode != cur_mode && s != cur)
-            oth = cur;
-        return BT_STATE_PACK(modes, s, oth);
+        return BT_STATE_PACK(modes, s);
     }
 
-    /* Mode button only (X or Y, no D-pad). */
-    if (req_mode == cur_mode)
+    /* Mode button only (B, X, or Y without D-pad). */
+    if ((uint8_t)req_mode == cur_mode)
         return st;
 
-    int target = -1;
-    if (((modes >> oth) & 1) == req_mode) {
-        target = (int)oth;
-    } else {
-        /* Preference order matches factory defaults:
-         * Xbox -> Left, Down, Up, Right; Switch -> Right, Up, Down, Left. */
-        static const uint8_t PREF_XBOX[4] = { SLOT_LEFT, SLOT_DOWN, SLOT_UP, SLOT_RIGHT };
-        static const uint8_t PREF_SW[4]   = { SLOT_RIGHT, SLOT_UP, SLOT_DOWN, SLOT_LEFT };
-        const uint8_t *pref = req_mode ? PREF_XBOX : PREF_SW;
-        for (unsigned i = 0; i < 4u; ++i) {
-            if (((modes >> pref[i]) & 1) == req_mode) {
-                target = (int)pref[i];
-                break;
-            }
-        }
-    }
-
-    if (target >= 0) {
-        return BT_STATE_PACK(modes, (uint8_t)target, cur);
+    /* Preference order matches factory defaults:
+     *   Switch  (0) -> Right, Down, Up, Left
+     *   D-Input (1) -> Up, Down, Left, Right
+     *   Xbox    (2) -> Left, Down, Up, Right */
+    static const uint8_t PREF[3][4] = {
+        { SLOT_RIGHT, SLOT_DOWN, SLOT_UP,   SLOT_LEFT  },
+        { SLOT_UP,    SLOT_DOWN, SLOT_LEFT, SLOT_RIGHT },
+        { SLOT_LEFT,  SLOT_DOWN, SLOT_UP,   SLOT_RIGHT },
+    };
+    const uint8_t *pref = PREF[req_mode];
+    for (unsigned i = 0u; i < 4u; ++i) {
+        if (slot_mode(st, pref[i]) == (uint8_t)req_mode)
+            return BT_STATE_PACK(modes, pref[i]);
     }
 
     /* No slot currently has req_mode: reassign active slot. */
-    modes ^= (uint8_t)(1u << cur);
+    modes = modes_set(modes, cur, (uint8_t)req_mode);
     *clear_fslot_out = (int)SLOT_TO_FLASH[cur];
-    return BT_STATE_PACK(modes, cur, oth);
+    return BT_STATE_PACK(modes, cur);
 }
 
 /* Mix active flash slot into the low 3 bytes of the 6-byte little-endian
@@ -180,6 +217,16 @@ static uint16_t bt_apply_chord(uint16_t st, uint32_t dpad, uint32_t xy, int *cle
  * Leaves Right/Switch (fslot 0, mode 0) and Left/Xbox (fslot 3, mode 3)
  * unchanged so existing pairings stay valid across upgrades. */
 static void bt_salt_bdaddr(uint8_t *buf, int mode, uint8_t fslot) {
+    if (mode == 1) {
+        /* STOCK_GET_BDADDR leaves mode 1 un-salted (base chip MAC); apply a
+         * nonzero per-slot salt so all 4 D-Input slots stay distinct from
+         * Switch (0), Xbox (3), and 2.4G (5). */
+        uint8_t s = (uint8_t)((fslot & 3u) + 1u);
+        buf[0] ^= (uint8_t)(s * 0x25u);
+        buf[1] ^= (uint8_t)(s * 0x29u);
+        buf[2] ^= (uint8_t)(0xA0u | (uint8_t)(s << 3));
+        return;
+    }
     if (mode != 0 && mode != 3)
         return;
     uint8_t s = (mode == 0) ? (fslot & 3u) : (uint8_t)(3u - (fslot & 3u));
@@ -195,9 +242,16 @@ static void bt_salt_bdaddr(uint8_t *buf, int mode, uint8_t fslot) {
 /* Stock v2.01 functions (Thumb addresses, bit 0 set). */
 #define STOCK_SELECT             ((int (*)(int))0x0101f231)       /* slider -> mode, debounced */
 #define STOCK_POSITIONAL         ((int (*)(void))0x0102654d)      /* A/B X/Y swap flag */
-#define STOCK_CFG_WORD           ((uint32_t (*)(void))0x0101fab9) /* bit 14: digital triggers */
+#define STOCK_CFG_WORD           ((uint32_t (*)(void))0x0101fab9) /* bits 14/15: digital triggers */
 #define STOCK_GPIO_IN            ((int (*)(int, uint32_t))0x0101e249)
 #define STOCK_GET_BDADDR         ((void (*)(uint8_t *, int))0x0101f059)
+#define STOCK_BATT_PCT           ((uint8_t (*)(void))0x0101efb5)
+#define STOCK_IS_CHARGING        ((int (*)(void))0x01026af7)
+#define STOCK_IMU_READ           ((int (*)(void *))0x0101f461)    /* 12-byte 6-axis raw IMU */
+#define STOCK_SET_SDP            ((int (*)(const void *, uint32_t))0x0101ad05)
+#define STOCK_MODE15_HID_RX      ((void (*)(uint8_t *, uint16_t, uint32_t))0x0101d4bd)
+#define STOCK_CTRL_HID_RX        ((void (*)(uint8_t *, uint16_t, uint32_t))0x01024da9)
+#define STOCK_MOTOR_DIRECT       ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t))0x0102f249)
 #define STOCK_FLASH_READ         ((int (*)(uint32_t, void *, uint32_t))0x01032a41)
 #define STOCK_WRITE_PAIRING_SLOT ((int (*)(const void *, int))0x010290ed)
 #define STOCK_READ_SW2_WAKE      ((int (*)(void *))0x0101fb31)
@@ -220,15 +274,15 @@ static void bt_salt_bdaddr(uint8_t *buf, int mode, uint8_t fslot) {
 
 /* Patch RAM above the stock ZI end (0x29344), far below the stack top 0x2ff00.
  * Not initialized by the C runtime; elite_boot_select sets it on every boot. */
-#define ELITE_FLAG    (*(volatile uint32_t *)0x00029400u)
-#define ELITE_MAGIC   0xE117E002u
+#define BT_MODE_VAR   (*(volatile uint32_t *)0x00029400u)         /* 0xB7000000 | mode (0/1/3) */
+#define BT_MODE_MAGIC 0xB7000000u
 #define CHORD_STATE   (*(volatile uint32_t *)0x00029404u)         /* 0 idle, 1 open, 2 done */
 #define CHORD_T0      (*(volatile uint32_t *)0x00029408u)
 #define CHORD_ARM_T   (*(volatile uint32_t *)0x0002940cu)
 #define PENDING       (*(volatile uint32_t *)0x00029410u)         /* survives soft reboot */
-#define PEND_PREFIX   0x50530000u                                 /* "PS" + 16-bit 0xE5xx state */
-#define BT_STATE      (*(volatile uint32_t *)0x00029414u)         /* active 0xE5xx state word */
-#define CHORD_SEEN    (*(volatile uint32_t *)0x00029418u)         /* latched dpad|xy bits */
+#define PEND_PREFIX   0x50530000u                                 /* "PS" + 16-bit v3 state */
+#define BT_STATE      (*(volatile uint32_t *)0x00029414u)         /* active v3 state word */
+#define CHORD_SEEN    (*(volatile uint32_t *)0x00029418u)         /* latched dpad|bxy bits */
 #define FORCE_REBOOT  (*(volatile uint32_t *)0x0002941cu)         /* force stock save+reboot */
 
 #define CHORD_WINDOW_MS 1500u
@@ -283,18 +337,18 @@ int elite_boot_select(int n) {
         st = read_saved_state();
 
     BT_STATE = (uint32_t)st;
-    ELITE_FLAG = slot_is_xbox(st, state_active(st)) ? ELITE_MAGIC : 0u;
+    BT_MODE_VAR = BT_MODE_MAGIC | (uint32_t)state_bt_mode(st);
     return STOCK_SELECT(n);
 }
 
 /* Replaces STOCK_SELECT(10) in the main loop (0x01023cb8). During the first
  * 1.5 s after start-up with the slider at Bluetooth, recognizes U2W-style
  * universal slot chords:
- *   - D-pad only         : recall that slot in its saved mode
- *   - D-pad + X / Y      : assign that slot to Xbox (X) or Switch (Y)
- *   - X / Y (no D-pad)   : jump to last-used slot of that mode (or reassign)
+ *   - D-pad only           : recall that slot in its saved mode
+ *   - D-pad + B / X / Y    : assign that slot to D-Input (B), Xbox (X), or Switch (Y)
+ *   - B / X / Y (no D-pad) : jump to a slot of that mode (or reassign active slot)
  * Waits up to 120 ms after the first button appears (or commits immediately
- * once both D-pad and X/Y are seen) so two-button chords register reliably. */
+ * once both D-pad and B/X/Y are seen) so two-button chords register reliably. */
 int elite_tick_select(int n) {
     if (FORCE_REBOOT)
         return (int)(CURRENT_MODE ^ 3u);
@@ -312,20 +366,20 @@ int elite_tick_select(int n) {
         } else {
             uint32_t btns = BUTTONS;
             uint32_t dpad = btns & B_DPAD;
-            uint32_t xy   = btns & (B_X | B_Y);
+            uint32_t bxy  = btns & B_MODE_BTNS;
             int dpad_ok = (bt_dpad_to_slot(dpad) >= 0);
-            int xy_ok   = (xy == B_X || xy == B_Y);
+            int bxy_ok  = (bt_btn_to_mode(bxy) >= 0);
 
             int commit = 0;
-            if (dpad_ok || xy_ok) {
+            if (dpad_ok || bxy_ok) {
                 uint32_t seen = CHORD_SEEN;
                 if (seen == 0u)
                     CHORD_ARM_T = NOW_TICKS;
                 if (dpad_ok) seen = (seen & ~B_DPAD) | dpad;
-                if (xy_ok)   seen = (seen & ~(B_X | B_Y)) | xy;
+                if (bxy_ok)  seen = (seen & ~B_MODE_BTNS) | bxy;
                 CHORD_SEEN = seen;
 
-                if (((seen & B_DPAD) && (seen & (B_X | B_Y))) ||
+                if (((seen & B_DPAD) && (seen & B_MODE_BTNS)) ||
                     (NOW_TICKS - CHORD_ARM_T > STOCK_MS_TO_TICKS(CHORD_SETTLE_MS))) {
                     commit = 1;
                 }
@@ -341,15 +395,14 @@ int elite_tick_select(int n) {
                 uint16_t old_st = cur_state();
                 int clear_fslot = -1;
                 uint16_t new_st = bt_apply_chord(old_st, seen & B_DPAD,
-                                                 seen & (B_X | B_Y), &clear_fslot);
+                                                 seen & B_MODE_BTNS, &clear_fslot);
                 CHORD_STATE = 2u;
                 if (new_st != old_st) {
                     BT_STATE = (uint32_t)new_st;
                     BT_MODE_TAG_RAM = new_st;
                     SETTINGS_DIRTY = 1u;
                     PENDING = PEND_PREFIX | (uint32_t)new_st;
-                    ELITE_FLAG = slot_is_xbox(new_st, state_active(new_st))
-                                 ? ELITE_MAGIC : 0u;
+                    BT_MODE_VAR = BT_MODE_MAGIC | (uint32_t)state_bt_mode(new_st);
                     if (clear_fslot >= 0)
                         clear_pairing_slot((uint8_t)clear_fslot);
                     FORCE_REBOOT = 1u;
@@ -371,7 +424,7 @@ void elite_get_bdaddr(uint8_t *buf, int mode) {
 
 /* Replaces STOCK_WRITE_PAIRING_SLOT call at 0x0101a594 (BT pairing save). */
 int elite_write_pairing_slot(const void *data, int slot) {
-    if (SLIDER_AT_BT() && (slot == 0 || slot == 3))
+    if (SLIDER_AT_BT() && (slot == 0 || slot == 1 || slot == 3))
         slot = (int)active_flash_slot();
     return STOCK_WRITE_PAIRING_SLOT(data, slot);
 }
@@ -401,8 +454,7 @@ int elite_read_wakeup_slot(uint32_t addr, uint8_t *buf, uint32_t len) {
 }
 
 /* Gate Switch 2 BLE wake record (0x0107e0e8) strictly to flash slot 0 (Right)
- * so other Switch slots (e.g. Up for PC gyro) never overwrite, clear, or
- * spuriously trigger Switch 2 wake. */
+ * so other Switch slots never overwrite, clear, or spuriously trigger Switch 2 wake. */
 int elite_read_sw2_wake(void *buf) {
     if (SLIDER_AT_BT() && active_flash_slot() != 0u)
         return 0;
@@ -426,6 +478,75 @@ void elite_save_sw2_wake(const void *a, const void *b, uint32_t c) {
         return;
     STOCK_SAVE_SW2_WAKE(a, b, c);
 }
+
+/* ============================================================================
+ * Mode 1: D-Input + 6-axis gyro + rumble over Bluetooth Classic (2dc8:6012)
+ * ============================================================================ */
+
+/* Patched by build.py / apply_patch_file() with the cave address of the Mode 1
+ * SDP blob (fixed 0x1f6 bytes, leaving stock 0x01037cea untouched for Mode 5).
+ * Lives in .rodata (since link.ld discards .data) and is read through a
+ * volatile pointer so GCC cannot constant-fold the placeholder address. */
+const uint32_t dinput_sdp_meta[2] __attribute__((used)) = { 0x44495344u, 0x000001F6u };
+
+/* Replaces BT_SetSDP_SERVICE call at 0x01028c8a (Mode 1 only). */
+int dinput_set_sdp(const void *stock_sdp, uint32_t stock_len) {
+    (void)stock_sdp;
+    (void)stock_len;
+    const volatile uint32_t *meta = dinput_sdp_meta;
+    return STOCK_SET_SDP((const void *)meta[0], meta[1]);
+}
+
+/* Replaces stock Mode 1 builder call 0x01022bb4 at 0x01026fda (BT Mode 1 only).
+ * out[0..1] = HIDP header 0xa1 0x01; out[2..34] = 33-byte Ultimate 2 payload
+ * (35 bytes total on wire; 34-byte HID report with Report ID 0x01). */
+void dinput_bt_build(uint32_t b, uint32_t sticks, uint32_t trig, uint8_t *out) {
+    out[0] = 0xA1u;
+    out[1] = DINPUT_34B_REPORT_ID;
+
+    uint8_t rt = (uint8_t)trig;
+    uint8_t lt = (uint8_t)(trig >> 8);
+    uint32_t cfg = STOCK_CFG_WORD();
+    if (cfg & (1u << 14)) lt = (b & B_ZL) ? 255u : 0u;
+    if (cfg & (1u << 15)) rt = (b & B_ZR) ? 255u : 0u;
+
+    uint8_t batt = STOCK_BATT_PCT();
+    if (STOCK_IS_CHARGING())
+        batt |= 0x80u;
+
+    dinput_34b_pack_payload(out + 2, b, sticks, rt, lt, batt, (const volatile uint8_t *)0);
+    STOCK_IMU_READ(out + 16); /* dst[14..25]: 12-byte raw 6-axis IMU */
+}
+
+/* Replaces STOCK_MODE15_HID_RX (0x0101d4bc) call at 0x01024f44 (Interrupt channel).
+ * Handles D-Input Report ID 0x05 rumble over BT Interrupt OUT (0xa2 0x05 L R)
+ * directly via 0x0102f248 (full 0..255 range without stock's 2.5x clipping). */
+void dinput_hid_rx(uint8_t *data, uint16_t len, uint32_t chan) {
+    if (chan == 2u && CURRENT_MODE == 1u && len >= 4u &&
+        data[0] == 0xA2u && data[1] == 0x05u) {
+        STOCK_MOTOR_DIRECT(data[2], data[3], 40u, 3u);
+        return;
+    }
+    STOCK_MODE15_HID_RX(data, len, chan);
+}
+
+/* Replaces STOCK_CTRL_HID_RX (0x01024da8) call at 0x0101a3b8 (Control channel).
+ * Handles D-Input Report ID 0x05 rumble sent via BT Control SET_REPORT
+ * (0x52 0x05 L R), then always calls stock so HIDP HANDSHAKE_SUCCESSFUL is sent. */
+void dinput_ctrl_rx(uint8_t *data, uint16_t len, uint32_t chan) {
+    if (chan == 2u && CURRENT_MODE == 1u && len >= 4u &&
+        data[0] == 0x52u && data[1] == 0x05u) {
+        STOCK_MOTOR_DIRECT(data[2], data[3], 40u, 3u);
+    }
+    STOCK_CTRL_HID_RX(data, len, chan);
+}
+
+const char dinput_bt_name[] = "8BitDo Ultimate 2 Controller";
+const char *dinput_name(void) { return dinput_bt_name; }
+
+/* ============================================================================
+ * Mode 3: Xbox Bluetooth Classic (One S 045e:02fd / Elite Series 2 045e:0b05)
+ * ============================================================================ */
 
 static uint8_t axis_hi(uint8_t v, uint8_t *lo) {
     /* Same 8 -> 16 bit expansion as the stock mode-3 builder. */
@@ -456,10 +577,15 @@ int elite_build(uint32_t b, uint32_t sticks, uint32_t trig, uint8_t *out) {
     for (unsigned i = 0; i < 4u; ++i)
         d[2 + 2 * i] = axis_hi((uint8_t)(sticks >> (8 * i)), &d[1 + 2 * i]);
 
-    uint16_t lt = trig10((uint8_t)(trig >> 8)), rt = trig10((uint8_t)trig);
+    uint8_t raw_lt = (uint8_t)(trig >> 8), raw_rt = (uint8_t)trig;
+    uint16_t lt = trig10(raw_lt), rt = trig10(raw_rt);
     if (STOCK_CFG_WORD() & (1u << 14)) {
         lt = (b & B_ZL) ? 1023u : 0u;
         rt = (b & B_ZR) ? 1023u : 0u;
+    } else {
+        /* Hair-trigger (tactile microswitch) zeroes the Hall ADC byte while asserting B_ZL/B_ZR. */
+        if ((b & B_ZL) && raw_lt < 31u) lt = 1023u;
+        if ((b & B_ZR) && raw_rt < 31u) rt = 1023u;
     }
     d[9] = (uint8_t)lt;  d[10] = (uint8_t)(lt >> 8);
     d[11] = (uint8_t)rt; d[12] = (uint8_t)(rt >> 8);
