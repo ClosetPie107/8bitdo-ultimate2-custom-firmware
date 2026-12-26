@@ -60,6 +60,7 @@ CAVE_FLASH_END = 0x0D000
 
 # Authoritative Telink patch section layout shared by patches/build.py and apply_patch_file().
 PATCH_SECTIONS: list[tuple[str, int, int]] = [
+    (".hook_rf_stick_tx", 0x056BE, 4),
     (".hook_profile_leds", 0x057D4, 4),
     (".elite_stack_top", 0x050D4, 4),
     (".cave", CAVE_FLASH_START, CAVE_FLASH_END - CAVE_FLASH_START),
@@ -84,6 +85,7 @@ PATCH_SECTIONS: list[tuple[str, int, int]] = [
     (".hook_start_pairing", 0x0E174, 4),
     (".hook_batt_refresh", 0x0E1D0, 4),
     (".hook_elite_notify", 0x0E460, 4),
+    (".imu_poll_interval", 0x0E5BC, 4),
     (".hook_pair_mac_inc", 0x0FAB0, 4),
     (".hook_usb_out", 0x13B0E, 4),
     (".hook_usb_cfg_desc", 0x13700, 4),
