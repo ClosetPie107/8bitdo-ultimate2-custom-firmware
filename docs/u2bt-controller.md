@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md) · Related: [Ultimate 2 Bluetooth 2.4G Receiver](u2bt-dongle.md)
 
-Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, `PID 0x600f`, stock **v2.01**, Yichip `YC3121-L`). It adds **D-Input and Xbox modes over Bluetooth**, **4 Bluetooth slots**, **choosing the USB mode while plugging in**, and **faster wired and 2.4G modes with gyro**. Stock Switch and Switch 2 Bluetooth (including waking the Switch 2) and 2.4G XInput keep working as before.
+Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, `PID 0x600f`, stock **v2.01**, Yichip `YC3121-L`). It adds **D-Input over Bluetooth and USB** (stock has no D-Input mode), **Xbox over Bluetooth**, **4 Bluetooth slots**, **choosing the USB mode while plugging in**, and **faster wired XInput and 2.4G gyro**. Stock Switch and Switch 2 Bluetooth (including waking the Switch 2) and 2.4G XInput keep working as before.
 
 > [!WARNING]
 > - **Supported hardware ONLY:** **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, logical PID `0x600f`, type 97) running **stock firmware v2.01**.
@@ -12,8 +12,8 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Cont
 
 ## Features
 
-- **D-Input over Bluetooth**
-  - Gyro, rumble and all 4 extra buttons (`L4`, `R4`, `PL`, `PR`) in Steam, without the 2.4G receiver.
+- **D-Input over Bluetooth and USB**
+  - Gyro, rumble and all 4 extra buttons (`L4`, `R4`, `PL`, `PR`) in Steam, without the 2.4G receiver. Stock has no D-Input mode.
 - **Xbox over Bluetooth**, chosen when flashing with `--xbox`
   - **`one-s` (default):** Xbox One S. Works in the most places, including XInput on Windows, Linux and iPadOS 15.
   - **`elite`:** Xbox Elite Series 2 with **4 separate paddles** (`P1` = `R4`, `P2` = `PR`, `P3` = `L4`, `P4` = `PL`). Works on Windows, Linux and Android.
@@ -22,9 +22,8 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Cont
   - Defaults: `Up` = D-Input, `Down` = Switch, `Left` = Xbox, `Right` = Switch (this one can wake a Switch 2).
 - **Choose the USB mode while plugging in**
   - Hold `B` for D-Input, `X` for XInput or `Y` for Switch Pro. The controller remembers your choice.
-  - Wired D-Input now has gyro, rumble and all 4 extra buttons.
-- **Faster wired modes:** D-Input and XInput run at 3 ms per report.
-- **Faster 2.4G gyro:** 250 Hz instead of 100 Hz in D-Input, together with the [custom receiver firmware](u2bt-dongle.md).
+- **Faster wired XInput:** a report every 3 ms instead of 4 ms. Wired D-Input runs at 3 ms too.
+- **Faster 2.4G gyro:** 250 Hz instead of 100 Hz. D-Input over 2.4G needs the [custom receiver firmware](u2bt-dongle.md).
 
 ### Measured Speed
 
@@ -139,7 +138,7 @@ python3 tools/u2bt_ctrl_flash.py --fetch --restore --execute
   - Stores the mode in 2 unused bytes at `0x0107d09c` (RAM `0x000250f4`, magic `0xA500 | mode`), written via `0x01030f70` only when it changes.
   - Only turns analog triggers into digital `ZL`/`ZR` for the wired mode that needs it (`0x0102898e` → `wired_want_digital_triggers`), so XInput keeps the full 0–255 range in both rear-switch positions. Stops rumble on unplug.
 - **Wired D-Input (`USB_MODE == 1`, 3 ms):**
-  - Patches the USB PID at `0x01036853` (`600f` → `6012`) and the stock 136-byte HID report descriptor in place (`0x01036af3`: ID `0x03` → `0x01`, `0x01036b4c`: count `1` → `23`), keeping the `0x02`/`0x81` vendor reports.
+  - Patches the USB PID at `0x01036853` (`600f` → `6012`) and stock's unused 136-byte HID report descriptor in place (`0x01036af3`: ID `0x03` → `0x01`, `0x01036b4c`: count `1` → `23`), keeping the `0x02`/`0x81` vendor reports.
   - Reuses `dinput_bt_build()` at `0x0102724e` with length `12` → `34` (`0x01027252`), and handles `Report ID 0x05` rumble on EP2 OUT (`0x0102e616` → `wired_dinput_out`).
   - Sets SysTick to 3 ms on enumeration (`0x010244f4` → `wired_dinput_enum`). Nominally 333 Hz, ~301 Hz measured with 100% fresh IMU.
 - **Wired XInput (`USB_MODE == 3`, 3 ms):**
