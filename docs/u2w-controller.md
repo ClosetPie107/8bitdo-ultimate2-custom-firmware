@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md) · Related: [Ultimate 2 Wireless 2.4G Receiver](u2w-dongle.md)
 
-Unofficial open-source firmware patches for the **8BitDo Ultimate 2 Wireless Controller** (Xbox layout, `PID 0x6012`, stock **v1.10**, Telink TLSR8258). Adds native **Nintendo Switch 2 BLE**, **Xbox BLE** (with optional separate paddles), **wired USB Nintendo Switch modes**, **4 universal Bluetooth slots**, **333 Hz IMU polling**, and a **Linux / Steam Input Bluetooth fix**, while keeping stock 8BitDo Bluetooth, 2.4G dongle, and USB modes intact.
+Unofficial open-source firmware patches for the **8BitDo Ultimate 2 Wireless Controller** (Xbox layout, `PID 0x6012`, stock **v1.10**). They add **Switch 2 Bluetooth**, **Xbox Bluetooth** (optionally with separate paddles), **wired Switch modes**, **4 Bluetooth slots**, **1000 Hz wired D-Input** and **faster gyro**, and fix **stick freezes** and **Steam Input over Bluetooth on Linux**. Stock 8BitDo Bluetooth, 2.4G and USB modes keep working.
 
 > [!WARNING]
 > - **Supported hardware ONLY:** **8BitDo Ultimate 2 Wireless** (Xbox layout, logical PID `0x6012`) running **stock firmware v1.10**.
@@ -11,40 +11,50 @@ Unofficial open-source firmware patches for the **8BitDo Ultimate 2 Wireless Con
 
 ## Features
 
-- **Native Nintendo Switch 2 BLE Pro Controller:**
-  - 200 Hz (5 ms) BLE 5.0 connection with pairing, bond persistence, and **wake Switch 2 from sleep** with Home.
-  - **6-axis gyro & accelerometer**, streaming **HD Rumble 2** + system UI vibration presets, and battery/profile LED reporting.
-  - **Rear paddles → GL / GR** and **Square (Map) → Capture**.
-- **Wired USB Nintendo Switch modes:**
-  - **Switch 2 build (default):** wired **Pro Controller 2** (`057e:2069`) with cable pairing (bond carries over to Bluetooth), HD rumble, and 6-axis motion.
-  - **Switch 1 build (`--variant switch1`):** wired **Switch 1 Pro Controller** (`057e:2009`) with rumble and 6-axis IMU (verified on Switch 1, Switch 2, and Linux `hid-nintendo`/Steam).
-  - Remembers your last wired mode and **auto-detects Switch consoles** on a plain plug-in.
-- **Xbox BLE mode (`Xbox Wireless Controller`), chosen at flash time with `--xbox`:**
-  - **`--xbox series` (default):** Xbox Series X|S (`045e:0b13`). Broadest compatibility — native **Windows XInput** over Bluetooth (Xbox app / Game Pass), rumble, battery, and **Square → Share**, plus standard Xbox support on macOS/iOS/iPadOS, Linux, and Steam. No paddle fields (map paddles on-controller via `Paddle + Button + Square`).
-  - **`--xbox elite`:** Xbox Elite Series 2 (`045e:0b22`). Native **Windows XInput** + **all 4 independent paddles (`P1`–`P4`)** in **Linux Steam** (out of the box) and **Windows Steam** (requires Steam's *Xbox Extended Feature Support* driver under *Steam → Settings → Controller*).
-  - **`--xbox elite-legacy`:** Xbox Elite Series 2 (`045e:0b05`). **All 4 independent paddles (`P1`–`P4`)** and rumble on **macOS / iOS / iPadOS / tvOS** (Apple GameController) and **Linux Steam** (with the `udev` rule below), plus raw 6-axis IMU in the report tail. Generic HID only on Windows (use `elite` on Windows).
-  - *Note:* Holding a rear paddle and pressing **Square** clears that paddle's on-controller mapping (stock behavior), so avoid pressing Share/Capture while holding a paddle.
-- **4 Universal Bluetooth device slots (persisted across power cycles):**
-  - Each D-pad direction (**Up**, **Down**, **Left**, **Right**) stores its own **BLE mode**, **MAC address**, and **pairing bond** (you can even pair multiple Switch 2 consoles).
-  - **Factory defaults:** `Up` = Stock 8BitDo, `Down` = Stock 8BitDo, `Left` = Xbox, `Right` = Switch 2.
-- **333 Hz IMU polling (up from stock 133.3 Hz):**
-  - Raises IMU polling over 2.4G and wired USB to 333 Hz and prevents fast stick movement from starving gyro packets over 2.4G.
-- **Linux / Steam Input Bluetooth fix:**
-  - Fixes stock v1.10's invalid BLE PnP ID so Linux exposes `2dc8:6012` and Steam grants native gyro + all 4 extra buttons (`L4`, `R4`, `PL`, `PR`) over Bluetooth.
-- **Optional Switch 1 Pro BLE variant (`--variant switch1`):**
-  - Replaces the Switch 2 BLE mode with **Switch 1 Pro Controller BLE HOGP (`057e:2009`)** for macOS/Linux/PC hosts, and makes wired Hold `Y` a USB Switch 1 Pro Controller. *(PC apps like Steam, SDL, and Chromium may disable the IMU via subcommand `0x40` until another app re-enables it.)*
+- **Switch 2 over Bluetooth**
+  - Works as a Pro Controller 2 with gyro, HD Rumble 2 and battery level, at 200 Hz.
+  - Reconnects by itself and **wakes the Switch 2 from sleep** with Home.
+  - Rear paddles act as **GL / GR**, and **Square (Map)** as **Capture**.
+- **Wired Switch modes**
+  - Default build: **Pro Controller 2**. Pairing over the cable also pairs Bluetooth.
+  - `--variant switch1` build: **Switch 1 Pro Controller**, for Switch 1, Switch 2 and Linux.
+  - Remembers your last wired mode and detects a Switch when you just plug it in.
+- **Xbox over Bluetooth**, chosen when flashing with `--xbox`
+  - **`series` (default):** Xbox Series X|S. Works in the most places, including XInput on Windows (Xbox app / Game Pass). **Square** is **Share**. Paddles are not separate buttons, but you can still map them on the controller with `Paddle + Button + Square`.
+  - **`elite`:** Xbox Elite Series 2 with XInput on Windows and **4 separate paddles** in Steam. On Windows this needs Steam's *Xbox Extended Feature Support* driver (*Steam → Settings → Controller*).
+  - **`elite-legacy`:** Xbox Elite Series 2 with **4 separate paddles** on **macOS, iOS, iPadOS and tvOS**, and in Steam on Linux (needs the `udev` rule below). No XInput on Windows, so use `elite` there.
+- **4 Bluetooth slots**
+  - Each D-pad direction remembers its own mode and pairing, so you can switch between devices, even several Switch 2 consoles.
+  - Defaults: `Up` and `Down` = 8BitDo, `Left` = Xbox, `Right` = Switch 2.
+- **1000 Hz wired D-Input** (stock: 250 Hz), with gyro, rumble and all 4 extra buttons. Also fixes a bug that could lose rumble commands, including "stop".
+- **Faster gyro:** 333 Hz instead of 133 Hz over 2.4G and USB. It is **400 Hz** in wired D-Input, and over 2.4G with the optional [faster receiver patch](u2w-dongle.md#optional-faster-24g-d-input).
+- **Stick freeze fix:** a bug in the controller's stick chip could stop both sticks for about 17 ms now and then. This firmware works around it.
+- **Steam Input over Bluetooth on Linux:** Steam now recognises the controller in 8BitDo mode, with gyro and all 4 extra buttons (`L4`, `R4`, `PL`, `PR`).
+- **Switch 1 mode over Bluetooth for PC and Mac** (`--variant switch1`): replaces the Switch 2 mode with a Switch 1 Pro Controller for macOS, Linux and other PCs. If gyro does not work there, another app such as Steam may have turned it off.
 
 > [!NOTE]
-> **Why Switch 2 Bluetooth only (no Switch 1 Bluetooth)?**
-> The Ultimate 2 Wireless uses a **Telink TLSR8258**, which supports **BLE only** (no Bluetooth Classic BR/EDR). Switch 1 requires Bluetooth Classic, whereas Switch 2 uses BLE. For Switch 1, use the **2.4G receiver** (`Home + Y`, see [u2w-dongle.md](u2w-dongle.md)) or wired USB with `--variant switch1`.
+> **Bluetooth does not work with a Switch 1.** The console needs Bluetooth Classic, and this controller only supports Bluetooth LE. Use the **2.4G receiver** (`Home + Y`, see [u2w-dongle.md](u2w-dongle.md)) or a cable with `--variant switch1` instead.
+
+### Measured Speed
+
+On Linux, while moving both sticks. Your adapter and distance to the receiver affect the wireless numbers.
+
+| Connection | Reports per second | New stick positions per second | New gyro data per second |
+| --- | --- | --- | --- |
+| Wired D-Input | 991 | ~790 | ~400 |
+| 2.4G D-Input | 1000 | ~650 | ~325 |
+| 2.4G D-Input, faster receiver patch | 1000 | 785–860 | ~400 |
+| Bluetooth, 8BitDo mode | ~117 | ~117 | ~117 |
+| Bluetooth, Xbox `series` | ~120 | ~120 | – |
+| Bluetooth, Switch 1 mode | ~115 | ~115 | ~115 |
 
 ## Recommended Bluetooth Mode by Host
 
 | Host | Recommended | Notes |
 | --- | --- | --- |
-| **Windows** | Xbox (`--xbox series` or `elite`) | Native XInput (Game Pass / non-Steam games) + rumble. Use `elite` + Steam's *Xbox Extended Feature Support* driver for P1–P4 paddles in Steam. Stock 8BitDo mode also works in Steam for gyro + 4 extra buttons (not XInput). |
-| **Linux / Steam Deck** | Stock 8BitDo, or Xbox (`--xbox elite`) | Stock mode gives Steam Input gyro + all 4 extra buttons. `--xbox elite` gives P1–P4 paddles using Steam's built-in `udev` rules. `--xbox elite-legacy` also exposes P1–P4 after installing [`tools/udev/61-u2w-xbox-elite.rules`](../tools/udev/61-u2w-xbox-elite.rules). |
-| **macOS / iOS / iPadOS / tvOS** | Xbox (`--xbox elite-legacy`) | P1–P4 paddles + rumble via Apple GameController. (`series` works as a standard Xbox controller without paddles; `elite` is untested on Apple platforms. On iPadOS 15 paddles work in apps like Steam Link, though not listed in Settings.) |
+| **Windows** | Xbox (`--xbox series` or `elite`) | XInput and rumble, also outside Steam (Xbox app / Game Pass). For separate paddles in Steam, use `elite` with Steam's *Xbox Extended Feature Support* driver. 8BitDo mode also works in Steam, with gyro and 4 extra buttons, but has no XInput. |
+| **Linux / Steam Deck** | Stock 8BitDo, or Xbox (`--xbox elite`) | 8BitDo mode has gyro and all 4 extra buttons in Steam. `elite` has separate paddles without extra setup; `elite-legacy` needs the `udev` rule below. |
+| **macOS / iOS / iPadOS / tvOS** | Xbox (`--xbox elite-legacy`) | Separate paddles and rumble. `series` also works, without separate paddles; `elite` is untested. On iPadOS 15 the paddles work in apps like Steam Link, but are not listed in Settings. |
 | **Switch 2** | Switch 2 mode | Default on `Right` slot. |
 
 Linux `udev` rule (only needed for `--xbox elite-legacy`):
@@ -64,8 +74,11 @@ Then reconnect the controller and restart Steam.
 | --- | --- |
 | `Home` | Reconnect to the **last-used** slot |
 | `Home + Up / Down / Left / Right` | Recall that slot in its saved BLE mode |
-| `D-pad + B / X / Y + Home` | Assign that slot's mode (`B` = Stock 8BitDo, `X` = Xbox, `Y` = Switch 2); changing mode resets its MAC & bond for clean pairing |
-| `Home + B / X / Y` | Jump to the last-used slot of that mode (or reassign active slot if none) |
+| `D-pad + B / X / Y + Home` | Assign that slot's mode (`B` = Stock 8BitDo, `X` = Xbox, `Y` = Switch 2); changing the mode erases that slot's pairing |
+| `Home + B / X / Y` | Jump to the last-used slot of that mode (if there is none, the current slot changes to it) |
+| Hold `Pair` | Pair the current slot with a new device |
+
+> Holding a rear paddle and pressing **Square** clears that paddle's mapping on the controller (as in stock), so avoid taking a screenshot while holding a paddle.
 
 ### 2.4G Dongle (rear switch on **2.4G**, from off)
 
@@ -84,8 +97,8 @@ The controller remembers the last wired mode you selected (defaults to XInput). 
 | --- | --- |
 | *(none)* | Last-used wired mode. If XInput is saved, waits ~1 s for a PC XInput driver; if none responds, alternates to wired Switch mode so plugging into a Switch just works. *(On hosts without XInput like macOS, pick D-Input `B` once to avoid reconnect probing.)* |
 | `X` | XInput (`2dc8:310b`, stock) |
-| `B` | D-Input (`2dc8:6012`, 1000 Hz with 6-axis gyro, `L4`/`R4`/`PL`/`PR`, and rumble) |
-| `Y` | Wired Nintendo Switch (**Pro Controller 2** on default build; **Switch 1 Pro** on `--variant switch1`). On Switch 2, cable pairing stores the bond in your last-used Switch 2 Bluetooth slot so unplugging reconnects wirelessly. |
+| `B` | D-Input (`2dc8:6012`, 1000 Hz, with gyro, rumble and `L4`/`R4`/`PL`/`PR`) |
+| `Y` | Wired Nintendo Switch (**Pro Controller 2**, or **Switch 1 Pro** with `--variant switch1`). With the default build, plugging into a Switch 2 also pairs your last-used Switch 2 Bluetooth slot, so it reconnects wirelessly when you unplug. |
 
 ## Flashing Instructions
 
@@ -104,7 +117,7 @@ python3 tools/flash.py
 ```
 *(Use `sudo` on Linux if `/dev/hidraw*` requires root.)*
 
-Verifies the device is a U2W (`0x6012`) running stock v1.10, saves a local backup to `backups/u2w-stock-v1.10.image.bin`, verifies the patch in memory, and prints which sectors would change without writing anything.
+Checks that this is the right controller with stock v1.10, saves a backup to `backups/u2w-stock-v1.10.image.bin`, and shows what would change. Nothing is written to the controller. **Keep the backup:** you need it to upgrade later.
 
 ### 3. Flash the Controller
 ```bash
@@ -115,22 +128,28 @@ python3 tools/flash.py --variant switch1 --execute      # Switch 1 Pro BLE & wir
 ```
 Wait ~15–25 seconds until you see `SUCCESS: ... sector(s) flashed and verified`.
 
-> **Switching `--xbox` profiles later:** Re-flash with the new choice and **remove + re-pair** the Xbox slot on your host so the OS drops cached descriptors/names. On macOS, reassign the slot (`D-pad + X + Home`) if apps still show an older cached name. On Linux, if the first connection after pairing shows `0000:0000`, power-cycle the controller once.
-
 ### 4. Power-Cycle & Pair
 1. Unplug USB and slide the rear switch to **BT**.
-2. Power on into your target slot and hold **Pair**:
-   - **Switch 2:** `Home + Right` (or `Home + Y`) → open **Controllers → Change Grip/Order** on Switch 2. *(Upgrading from a pre-slots build requires a one-time re-pair.)*
-   - **Stock 8BitDo (PC / Steam Deck):** `Home + Up` or `Home + Down` (or `Home + B`).
-   - **Xbox BLE:** `Home + Left` (or `Home + X`) → pair `Xbox Wireless Controller`.
+2. Power on into the slot you want and hold **Pair**:
+   - **Switch 2:** `Home + Right` (or `Home + Y`) → open **Controllers → Change Grip/Order** on the Switch 2.
+   - **8BitDo (PC / Steam Deck):** `Home + Up` or `Home + Down` (or `Home + B`).
+   - **Xbox:** `Home + Left` (or `Home + X`) → pair `Xbox Wireless Controller`.
 
-## Upgrading or Restoring Stock v1.10
+> **Linux:** right after pairing, the controller can show up without a product ID (`0000:0000`), and Steam does not recognise it. Turn it off and on once.
+
+## Upgrading, Changing Options or Restoring Stock
+
+Put the controller in USB boot mode first, as above.
 
 - **Upgrade to a newer patch** (when already running custom firmware):
   ```bash
   python3 tools/flash.py --base backups/u2w-stock-v1.10.image.bin --execute
   ```
-  Always use `tools/` and `dist/` from the same checkout.
+  - Add the same `--xbox` and `--variant` options as before, otherwise you get the defaults.
+  - Always use `tools/` and `dist/` from the same checkout.
+  - Your pairings are kept. Only when you come from an old version without Bluetooth slots, pair the Switch 2 once more.
+- **Change the `--xbox` option:** run the upgrade command with the new option, then remove the Xbox pairing on your device and pair again. If macOS still shows the old name, reassign the slot (`D-pad + X + Home`).
+- **Change between `switch1` and `switch2`:** the Switch slots are shared. If you pair a slot in Switch 1 mode, a Switch 2 that was paired to that slot has to be paired again later. Use a different slot to avoid that.
 - **Restore exact stock v1.10:**
   ```bash
   python3 tools/flash.py --restore backups/u2w-stock-v1.10.image.bin --execute
@@ -147,14 +166,17 @@ Wait ~15–25 seconds until you see `SUCCESS: ... sector(s) flashed and verified
 <summary><strong>Technical details</strong></summary>
 
 - **Switch 2 BLE:** BLE 5.0 CSA #2 channel selection, 2M PHY, 5 ms (200 Hz) interval, `0x15` pairing handshake + LTK encryption with dual-sector flash bond persistence (`0x2b000` / `0x2c000`), native 40-byte `0x09` motion packing with fixed-point quaternion integration, HD Rumble 2 (handle `0x0012`), and UI vibration presets (`0x0A/02`).
+- **Switch 1 Bluetooth (`--variant switch1`):** BLE HID over GATT as `057e:2009`, with `0x3F` simple reports, `0x30` full reports with IMU, and `0x21` subcommand replies. PC software such as Steam, SDL and Chromium can turn the IMU off (subcommand `0x40`) or go back to simple reports (`0x03`), until another app changes it again. Switch 1 slots use a different Bluetooth address than Switch 2 slots, so hosts do not reuse a cached GATT table.
+- **Bluetooth slots:** Pairing or changing a slot's mode gives that slot a new Bluetooth address. That is why a console paired to a slot no longer finds it after you pair the slot again with the other `--variant`.
 - **Wired USB:** Switch 2 build enumerates as `057e:2069` (30-byte compact motion at 250 Hz); Switch 1 build enumerates as `057e:2009` (USB handshake + `0x30` full reports); D-Input (`2dc8:6012`) sends 34-byte reports with Report ID `0x05` rumble at 1000 Hz. Auto-detection alternates XInput (~1 s) and Switch (~3 s) up to 10 times before settling on XInput.
-- **333 Hz IMU & 2.4G RF fix:** Lowers the Telink `UART cmd 0x17` IMU poll interval (`0xe5bc` and wired USB) from `120,000` ticks (7.5 ms / 133.3 Hz) to `48,000` ticks (3.0 ms / 333 Hz), which stays below the ODR the CH32X035 peer MCU already sets on either sensor (400 Hz on BMI160, 800 Hz on ICM-42670-type parts; no peer MCU flash needed). Caps `type 5` stick/button packets in the shared 4-slot 2.4G RF TX ring buffer (`0x06be` / `0x1360`) to 2 queued entries while always admitting one packet so buttons still get through on a weak link. Measured over 1000 Hz 2.4G D-Input in a 25 s line-of-sight stress test (continuous stick swirling + 100 Hz rumble): `~325 Hz` fresh IMU (`p50 = 3.0 ms`, `p99 = 5.0 ms`, 2 gaps > 10 ms, max 16 ms) alongside `~635 Hz` sticks.
+- **333 Hz IMU & 2.4G radio queue:** Lowers the Telink `UART cmd 0x17` IMU poll interval (`0xe5bc` and wired USB) from `120,000` ticks (7.5 ms / 133.3 Hz) to `48,000` ticks (3.0 ms / 333 Hz), which stays below the ODR the CH32X035 peer MCU already sets on either sensor (400 Hz on BMI160, 800 Hz on ICM-42670-type parts; no peer MCU flash needed). Caps `type 5` stick/button packets in the shared 4-slot 2.4G RF TX ring buffer (`0x06be` / `0x1360`) to 2 queued entries while always admitting one packet so buttons still get through on a weak link. Measured in 2.4G D-Input for 25 s with both sticks moving and 100 Hz rumble: ~325 IMU and ~635 stick updates/s, 2 gaps over 10 ms, longest 16 ms.
+- **400 Hz IMU over 2.4G:** When the receiver supports combined stick + IMU packets ([details](u2w-dongle.md)), the controller polls the IMU every 2.5 ms and sends each sample along with a stick packet ([`rf_combo.c`](../patches/u2w/rf_combo.c)). With any other receiver it keeps sending separate packets at 333 Hz.
 - **1000 Hz wired D-Input:** Lowers the EP4 IN `bInterval` in the stock D-Input configuration descriptor (`0x1be3d`) from 4 to 1 ms, and polls the IMU at 400 Hz in this mode. Also moves the USB buffers of EP4 IN and EP5 OUT apart (`0x00` / `0x40` instead of `0x50` / `0x70`), because each 34-byte report overwrote the first 2 bytes of a rumble command that was still waiting. XInput gets the stock layout back on the next attach.
-- **Stick freeze workaround:** The stock stick chip (CH32X035) sometimes misreads its 256-byte receive buffer when it wraps and answers old requests again, which stops both sticks for ~17 ms. The patch pads one IMU request shortly before each wrap, so the chip is busy while it happens ([`peer_uart.c`](../patches/u2w/peer_uart.c)). No freezes in 5 minutes of wired D-Input (up to 6 before).
-- **Bluetooth send queue limit:** In stock 8BitDo, Xbox and Switch 1 mode, a new input report is skipped while two or more packets still wait to be sent, so old reports do not pile up and arrive late.
+- **Stick freeze workaround:** The stock stick chip (CH32X035) sometimes misreads its 256-byte receive buffer when it wraps and answers old requests again, which stops both sticks for ~17 ms. Shortly before each wrap, the patch pads one IMU request with zero bytes, so the chip is busy and does not look at the buffer while it wraps ([`peer_uart.c`](../patches/u2w/peer_uart.c)). It starts from a wrap position measured on one controller, and corrects it after a freeze if it is different on yours. Measured in wired D-Input: no freezes in 5 minutes, against up to 6 with earlier versions of this firmware (stock was not measured).
+- **Bluetooth send queue limit:** In stock 8BitDo, Xbox and Switch 1 mode, a new input report is skipped while two or more packets still wait to be sent, so old reports do not pile up and arrive late. One waiting packet is allowed, because hosts such as macOS only acknowledge it at the next connection event.
 - **Linux BLE PnP ID fix:** Changes stock v1.10's invalid BLE PnP ID Vendor Source byte from `0x12` → `0x02` so BlueZ exposes `2dc8:6012` to `60-steam-input.rules`.
 - **Xbox BLE report formats:** `--xbox series` uses a 16-byte Xbox Series X|S (`045e:0b13`) descriptor based on ESP32-BLE-CompositeHID. `--xbox elite` (`045e:0b22`, fw 5.13+) matches the genuine Elite 2 report map (sticks, `Brake`/`Accelerator` triggers, sparse buttons, profile byte, paddle nibble). `--xbox elite-legacy` (`045e:0b05`) uses the 39-byte `8bitdo-ultimate-toolkit` report format with Apple Core Haptics quadratic / SDL linear rumble scaling and live 6-axis IMU in raw report `bytes 23–34`.
-- **Flashing safety & layout:** Verifies stock v1.10 (`SHA-256 43d8cd22...`), keeps the RISC-V peer image byte-identical, checks Telink CRC-32 + checksum, writes header sector `0x5000` last, and verifies every sector on read-back. Restoring replaces `[0x5000, 0x28800)` (including `.cave_tail` at `0x286b0`) while leaving bond/mode sectors (`0x2b000`/`0x2c000`) untouched.
+- **Flashing safety & layout:** Verifies stock v1.10 (`SHA-256 43d8cd22...`), keeps the RISC-V peer image byte-identical, checks Telink CRC-32 + checksum, writes header sector `0x5000` last, and verifies every sector on read-back. Restoring replaces `[0x5000, 0x29000)` (including `.cave_tail` at `0x286b0` and `.cave_ext` at `0x28800`) while leaving bond/mode sectors (`0x2b000`/`0x2c000`) untouched.
 - **Hardware ID notes:** Radio MCU is **Telink TLSR8258** (QFN48, per [FCC ID `2AOWF-24GULT2` internal photos](https://fccid.io/2AOWF24GULT2/Internal-Photos/Internal-Photos-8068309)). Peer MCU is **WCH CH32X035** (stock v1.09/v1.10 handle UART4 at `0x40004c00` on IRQ 43, matching [CH32X035 SDK](https://github.com/openwch/ch32x035/blob/main/EVT/EXAM/SRC/Peripheral/inc/ch32x035.h) vs. IRQ 61/66 on [CH32V20x](https://github.com/openwch/ch32v20x/blob/main/EVT/EXAM/SRC/Peripheral/inc/ch32v20x.h); also confirmed on hardware by [Biase-d](https://gist.github.com/barraIhsan/783a82bcf32bed896c85d27dbb8018a5?permalink_comment_id=6490288)).
 
 </details>
@@ -197,6 +219,8 @@ python3 patches/u2w/export_dist.py --base backups/u2w-stock-v1.10.image.bin \
     --variant switch1 --out dist/u2w-v1.10-switch1.patch.json
 ```
 
+> **Space:** the `switch2` build has only 32 bytes left in `.cave`, and the `--usb-trace` debug build is currently 20 bytes too big to build.
+
 > **GATT alignment note:** Switch 2 GATT declaration values share UUID bytes with their value attributes. Keep those UUID pointers word-aligned for the stock ATT lookup. When changing this layout, verify uncached Find Information, Read By Type (`0x2803` and a 128-bit characteristic UUID), and a direct declaration read on hardware.
 
 </details>
@@ -207,7 +231,8 @@ python3 patches/u2w/export_dist.py --base backups/u2w-stock-v1.10.image.bin \
 ### 8BitDo Firmware, Bootloader & Flashing
 - [craigmdennis/8bitdo-ultimate-toolkit](https://github.com/craigmdennis/8bitdo-ultimate-toolkit/blob/u2w-xbox-rumble/u2w_xbox/README.md) — Xbox Elite Series 2 (`045e:0b05`) BLE identity, 39-byte HID report layout, paddle mapping, and Core Haptics / SDL rumble scaling
 - [Mystfit/ESP32-BLE-CompositeHID](https://github.com/Mystfit/ESP32-BLE-CompositeHID) — Xbox Series X|S (`045e:0b13`) BLE HID descriptor and 16-byte report; [WikDra/esp32-hid-gamepad-bridge](https://github.com/WikDra/esp32-hid-gamepad-bridge) & [lemmingDev/ESP32-BLE-Gamepad](https://github.com/lemmingDev/ESP32-BLE-Gamepad) — Windows `xinputhid` BLE PID allowlist (`0b13`, `0b20`–`0b27`)
-- [sibwase/8BitDo-U2W-Enhanced](https://github.com/sibwase/8BitDo-U2W-Enhanced) (PR #6 by Sultan Mahmudov) — Switch 1 Pro Controller BLE HOGP (`057e:2009`) emulation adapted as `--variant switch1`
+- [sibwase/8BitDo-U2W-Enhanced](https://github.com/sibwase/8BitDo-U2W-Enhanced) (PR #6 by Sultan Mahmudov) — Switch 1 Pro Controller BLE HOGP (`057e:2009`) emulation adapted as `--variant switch1`; also the wired Switch 1 reply queue (PR #11) and the Bluetooth send queue limit (PR #23)
+- [Strykar](https://github.com/Strykar) (PR #20 by Avinash H. Duduskar) — security fix for Switch 2 pairing over Bluetooth
 - [Crazyawk/8bitdo-ultimate2c-macos-rumble](https://github.com/Crazyawk/8bitdo-ultimate2c-macos-rumble) — Telink `0x3208` boot-mode backup and flashing protocol
 - [ascendedent/8bitdo-Linux-Software](https://github.com/ascendedent/8bitdo-Linux-Software) — Ultimate 2 protocol framing, device IDs, and firmware notes
 - [crackheadakira/8BitDoRetroKeyboardFlasher](https://github.com/crackheadakira/8BitDoRetroKeyboardFlasher) — 8BitDo Telink HID flashing precedent
