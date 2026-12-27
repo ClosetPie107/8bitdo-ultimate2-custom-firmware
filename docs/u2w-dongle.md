@@ -38,10 +38,10 @@ python3 tools/u2w_dongle_flash.py --rf-patch dist/u2w-dongle-v1.06-combined-rf.p
 ```
 Flash this instead of the command above; it includes the other fixes too. It only makes a difference with the current [custom controller firmware](u2w-controller.md). With stock or older controller firmware, the receiver works as usual.
 
-| D-Input, both sticks moving | Standard patch | Faster patch |
-| --- | --- | --- |
-| New stick positions per second | ~650 | 785–860 |
-| New gyro data per second | ~325 | ~400 |
+| D-Input, both sticks moving | Stock controller | Standard patch | Faster patch |
+| --- | --- | --- | --- |
+| New stick positions per second | ~837 | ~650 | 785–860 |
+| New gyro data per second | ~117 | ~325 | ~400 |
 
 To go back, run the standard command again.
 

@@ -29,15 +29,18 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Cont
 
 On Linux. Your Bluetooth adapter and distance affect the wireless numbers.
 
-| Connection | Reports per second |
-| --- | --- |
-| Wired D-Input | ~301 |
-| Wired XInput | ~283 |
-| Wired Switch Pro | 125 |
-| 2.4G D-Input, custom receiver firmware | ~238 |
-| Bluetooth, D-Input and Xbox | ~132 |
+| Connection | Reports per second | New gyro data per second | Stock |
+| --- | --- | --- | --- |
+| Wired D-Input | ~301 | ~301 | not in stock |
+| Wired XInput | ~283 | – | 250 *(4 ms, nominal)* |
+| Wired Switch Pro | ~107 | ~107 | ~107 *(unchanged)* |
+| 2.4G D-Input, custom receiver firmware | ~238 | ~238 | not in stock *(100 with custom receiver)* |
+| 2.4G XInput | ~243 | – | ~243 |
+| 2.4G Switch Pro, custom receiver firmware | 125 | 125 | 83 |
+| Bluetooth, D-Input | ~132 | ~132 | not in stock |
+| Bluetooth, Xbox | ~132 | – | not in stock |
 
-In the D-Input modes, every report has new gyro data. On Linux, Bluetooth drops to about 90 reports per second while a game sends rumble commands non-stop, and recovers within half a second.
+In the D-Input modes, every report has new gyro data; in Switch Pro mode, each report's three motion slots form a sliding window with one new sample per report. On Linux, Bluetooth drops to about 90 reports per second while a game sends rumble commands non-stop, and recovers within half a second.
 
 ## Controls & Mode Switching
 
