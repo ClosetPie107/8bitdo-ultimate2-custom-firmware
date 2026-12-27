@@ -278,12 +278,77 @@ static void test_shared_dinput_34b_packer(void) {
     assert(wire[7] == 120u && wire[8] == 150u && (wire[10] & 0x03u) == 0x03u);
 }
 
+static void test_wired_mode_switching_and_persistence(void) {
+    uint16_t tag = 0x0000u;
+    uint8_t probe = 0u;
+
+    /* Blank / uninitialized / corrupt tags default to XInput (3) with Switch auto-probe (5). */
+    assert(wired_decode_mode(0x0000u) == WIRED_MODE_XINPUT);
+    assert(wired_decode_mode(0xFFFFu) == WIRED_MODE_XINPUT);
+    assert(wired_decode_mode(0xA502u) == WIRED_MODE_XINPUT);
+    assert(wired_decode_mode(0xA505u) == WIRED_MODE_XINPUT);
+
+    /* Plain plug-in on fresh flash: XInput + auto-probe, does NOT dirty flash tag. */
+    assert(wired_select_mode(0x0000u, 0u, &tag, &probe) == WIRED_MODE_XINPUT);
+    assert(tag == 0x0000u && probe == 5u);
+
+    /* Hold B -> D-Input (1), no auto-probe (1), persists 0xA501. */
+    assert(wired_select_mode(0x0000u, B_B, &tag, &probe) == WIRED_MODE_DINPUT);
+    assert(tag == 0xA501u && probe == 1u);
+
+    /* Subsequent plain plug-in remembers D-Input without rewriting flash. */
+    uint16_t saved = tag;
+    assert(wired_select_mode(saved, 0u, &tag, &probe) == WIRED_MODE_DINPUT);
+    assert(tag == saved && probe == 1u);
+
+    /* Unrelated buttons (e.g. LB+RB, Home, D-pad) do NOT alter saved wired mode. */
+    assert(wired_select_mode(saved, B_L | B_R | B_HOME | B_UP, &tag, &probe) == WIRED_MODE_DINPUT);
+    assert(tag == saved && probe == 1u);
+
+    /* Ambiguous multi-face-button holds (B+X, B+Y, X+Y) keep saved mode safely. */
+    assert(wired_select_mode(saved, B_B | B_X, &tag, &probe) == WIRED_MODE_DINPUT);
+    assert(tag == saved && probe == 1u);
+    assert(wired_select_mode(saved, B_X | B_Y, &tag, &probe) == WIRED_MODE_DINPUT);
+    assert(tag == saved && probe == 1u);
+
+    /* Hold Y -> Switch Pro (0), no auto-probe (0), persists 0xA500. */
+    assert(wired_select_mode(saved, B_Y, &tag, &probe) == WIRED_MODE_SW);
+    assert(tag == 0xA500u && probe == 0u);
+    saved = tag;
+    assert(wired_select_mode(saved, 0u, &tag, &probe) == WIRED_MODE_SW);
+    assert(tag == saved && probe == 0u);
+
+    /* Hold X -> XInput (3), re-enables Switch auto-probe (5), persists 0xA503. */
+    assert(wired_select_mode(saved, B_X, &tag, &probe) == WIRED_MODE_XINPUT);
+    assert(tag == 0xA503u && probe == 5u);
+    saved = tag;
+    assert(wired_select_mode(saved, 0u, &tag, &probe) == WIRED_MODE_XINPUT);
+    assert(tag == saved && probe == 5u);
+
+    /* Analog->digital ZL/ZR synthesis gate: wired XInput must NOT synthesize
+     * B_ZL/B_ZR from analog travel even when rear slider is in BT Switch/D-Input! */
+    assert(wired_trigger_digital_enable(1, WIRED_MODE_XINPUT, 0u, 0u, 0u) == 0);
+    assert(wired_trigger_digital_enable(1, WIRED_MODE_XINPUT, 1u, 0u, 0u) == 0);
+    assert(wired_trigger_digital_enable(1, WIRED_MODE_XINPUT, 3u, 0u, 0u) == 0);
+    assert(wired_trigger_digital_enable(1, WIRED_MODE_XINPUT, 5u, 0u, 0u) == 0);
+    /* Wired Switch & wired D-Input DO synthesize digital ZL/ZR regardless of slider. */
+    assert(wired_trigger_digital_enable(1, WIRED_MODE_SW,     5u, 0u, 3u) == 1);
+    assert(wired_trigger_digital_enable(1, WIRED_MODE_DINPUT, 5u, 0u, 3u) == 1);
+    /* Wireless modes preserve exact stock behavior. */
+    assert(wired_trigger_digital_enable(0, WIRED_MODE_XINPUT, 0u, 2u, 0u) == 1);
+    assert(wired_trigger_digital_enable(0, WIRED_MODE_XINPUT, 1u, 2u, 0u) == 1);
+    assert(wired_trigger_digital_enable(0, WIRED_MODE_XINPUT, 3u, 2u, 0u) == 0);
+    assert(wired_trigger_digital_enable(0, WIRED_MODE_XINPUT, 5u, 2u, 0u) == 1);
+    assert(wired_trigger_digital_enable(0, WIRED_MODE_XINPUT, 5u, 2u, 3u) == 0);
+}
+
 int main(void) {
     test_defaults_and_migration();
     test_recall_and_mode_jump();
     test_reassign_and_all_same_mode();
     test_bdaddr_uniqueness_and_preservation();
     test_shared_dinput_34b_packer();
-    printf("u2bt 4-slot + D-Input BT unit tests: ALL PASSED\n");
+    test_wired_mode_switching_and_persistence();
+    printf("u2bt 4-slot + D-Input BT + wired USB unit tests: ALL PASSED\n");
     return 0;
 }

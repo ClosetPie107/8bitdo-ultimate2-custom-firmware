@@ -54,6 +54,12 @@ RDESC_34B_BT = bytes.fromhex(
     "178102050f0970850515002564750895049102c0"
 )
 
+# 136-byte wired USB D-Input HID Report Descriptor (RDESC_34B_BT + stock 0x02/0x81
+# vendor reports, identical in layout and length to stock 0x01036aec & dongle RDESC_34B).
+RDESC_34B_USB = RDESC_34B_BT[:-1] + bytes.fromhex(
+    "850209027508953f8103858109037508953f9183c0"
+)
+
 # Report 1, 38 data bytes (39 with report ID 0x01). Byte n here = SDL data[n].
 #  1-8  X Y Z Rz u16 (Z/Rz right stick, as Android and SDL expect)
 #  9-12 Brake (LT), Accelerator (RT): 10 bits + 6 pad each

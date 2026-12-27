@@ -110,6 +110,9 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
               "elite_clear_sw2_wake", "elite_save_sw2_wake",
               "dinput_sdp_meta", "dinput_set_sdp", "dinput_bt_build",
               "dinput_hid_rx", "dinput_ctrl_rx", "dinput_name",
+              "wired_usb_connect", "wired_usb_unplug",
+              "wired_dinput_enum", "wired_dinput_out",
+              "wired_want_digital_triggers",
               "elite_build", "elite_name"):
         print(f"  {s} = {syms[s]:#010x}")
 
@@ -170,6 +173,29 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          "mode 1 Report 0x05 rumble on BT Control SET_REPORT (0x52 0x05)"),
         (0x0102A61E, bytes.fromhex("21e0"),
          "mode 1 boot: skip hidden R+B+USB factory test-mode check"),
+        # Wired USB mode switching (Hold B=D-Input / X=XInput / Y=Switch + saved mode)
+        # and upgraded 333 Hz (3 ms) wired D-Input + 6-axis gyro + rumble (2dc8:6012)
+        (0x010242C6, thumb_bl(0x010242C6, syms["wired_usb_connect"]),
+         "USB connect: Hold B/X/Y wired mode switch + remembered wired mode"),
+        (0x01024322, thumb_bl(0x01024322, syms["wired_usb_unplug"]),
+         "USB unplug: clear wired latch + stop rumble motors"),
+        (0x010244F4, thumb_bl(0x010244F4, syms["wired_dinput_enum"]),
+         "wired D-Input enum: raise SysTick to 3 ms (333 Hz)"),
+        (0x0102724E, thumb_bl(0x0102724E, syms["dinput_bt_build"]),
+         "wired D-Input: 34-byte report + live 6-axis IMU + hair-trigger snap"),
+        (0x01027252, bytes((34, 0x21)),
+         "wired D-Input report length 12 -> 34 (0x01 + 33 payload bytes)"),
+        (0x0102E616, thumb_bl(0x0102E616, syms["wired_dinput_out"]),
+         "wired D-Input EP2 OUT: Report 0x05 rumble (keep 0x81 vendor intact)"),
+        (0x0102898E, thumb_bl(0x0102898E, syms["wired_want_digital_triggers"])
+         + bytes.fromhex("002822d012e0"),
+         "trigger scan: gate analog->digital ZL/ZR on USB_MODE while wired"),
+        (0x01036853, bytes.fromhex("1260"),
+         "wired D-Input USB PID 0x600f -> 0x6012"),
+        (0x01036AF3, bytes.fromhex("01"),
+         "wired D-Input USB HID descriptor: Report ID 0x03 -> 0x01"),
+        (0x01036B4C, bytes.fromhex("17"),
+         "wired D-Input USB HID descriptor: 1 -> 23 byte battery+IMU block (136 B)"),
         # Mode 3 (Xbox Bluetooth Classic)
         (0x01027074, thumb_bl(0x01027074, syms["elite_build"]),
          "mode 3 input builder"),
@@ -189,6 +215,11 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
 
     for addr, new, what in hook_specs:
         cp.apply_patch_bytes(app, addr, new, what, expected_len=len(new))
+
+    # Sanity-check the in-place patched 136-byte wired USB D-Input HID report descriptor.
+    usb_rdesc_off = 0x01036AEC - cp.BASE
+    if bytes(app[usb_rdesc_off:usb_rdesc_off + 136]) != cp.RDESC_34B_USB:
+        sys.exit("patched wired USB D-Input report descriptor does not match RDESC_34B_USB")
 
     o = cp.SDP_ADDR - cp.BASE
     sdp = cp.build_sdp(

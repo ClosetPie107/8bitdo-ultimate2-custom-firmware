@@ -19,10 +19,11 @@
  *   logical slot 2 = Left  -> flash slot 3 (default: Xbox, preserves stock mode-3 slot/MAC)
  *   logical slot 3 = Right -> flash slot 0 (default: Switch, preserves Switch/Switch 2 wake)
  *
- * Persisted in the unused trailing 2 bytes (+0x9e..+0x9f, RAM 0x000250f6,
- * flash 0x0107d09e) of the stock 160-byte user-settings struct at 0x0107d000,
- * flushed by stock's own 0x01030f70 before reboot. Existing v2 (0xE5xx) and
- * v1 (0xE258) tags migrate seamlessly without disturbing existing pairings.
+ * Persisted in the unused trailing 4 bytes (+0x9c..+0x9f, RAM 0x000250f4..f7,
+ * flash 0x0107d09c..9f) of the stock 160-byte user-settings struct at 0x0107d000,
+ * flushed by stock's own 0x01030f70:
+ *   +0x9c..+0x9d (RAM 0x000250f4): remembered wired USB mode (0xA500/0xA501/0xA503)
+ *   +0x9e..+0x9f (RAM 0x000250f6): v3 4-slot BT state (migrates v2 0xE5xx / v1 0xE258)
  */
 #include <stdint.h>
 #include "../u2bt_common/dinput_34b.h"
@@ -237,6 +238,70 @@ static void bt_salt_bdaddr(uint8_t *buf, int mode, uint8_t fslot) {
     buf[2] ^= (uint8_t)(s << (mode == 0 ? 2u : 4u));
 }
 
+/* ============================================================================
+ * Wired USB mode switching & persistence (Hold B/X/Y while plugging in USB)
+ *   Hold B -> D-Input + 6-axis gyro + rumble (2dc8:6012, 333 Hz / 3 ms)
+ *   Hold X -> XInput (2dc8:310b, 250 Hz / 4 ms, with Switch auto-probe)
+ *   Hold Y -> Switch Pro (057e:2009, 125 Hz / 8 ms, immediate)
+ *   None   -> remembered last wired mode (defaults to XInput + Switch auto-probe)
+ * ============================================================================ */
+#define WIRED_TAG_MASK    0xFF00u
+#define WIRED_TAG_MAGIC   0xA500u
+#define WIRED_MODE_SW     0u
+#define WIRED_MODE_DINPUT 1u
+#define WIRED_MODE_XINPUT 3u
+#define WIRED_TAG_PACK(m) ((uint16_t)(WIRED_TAG_MAGIC | ((uint16_t)(m) & 0xFFu)))
+
+static uint8_t wired_decode_mode(uint16_t raw_tag) {
+    if ((raw_tag & WIRED_TAG_MASK) == WIRED_TAG_MAGIC) {
+        uint8_t m = (uint8_t)(raw_tag & 0xFFu);
+        if (m == WIRED_MODE_SW || m == WIRED_MODE_DINPUT || m == WIRED_MODE_XINPUT)
+            return m;
+    }
+    return WIRED_MODE_XINPUT;
+}
+
+static int wired_btn_to_mode(uint32_t btns) {
+    switch (btns & B_MODE_BTNS) {
+    case B_B: return (int)WIRED_MODE_DINPUT;
+    case B_X: return (int)WIRED_MODE_XINPUT;
+    case B_Y: return (int)WIRED_MODE_SW;
+    default:  return -1;
+    }
+}
+
+static uint8_t wired_select_mode(uint16_t saved_tag, uint32_t btns,
+                                 uint16_t *new_tag_out, uint8_t *probe_out) {
+    int req = wired_btn_to_mode(btns);
+    uint8_t mode;
+    if (req >= 0) {
+        mode = (uint8_t)req;
+        *new_tag_out = WIRED_TAG_PACK(mode);
+    } else {
+        mode = wired_decode_mode(saved_tag);
+        *new_tag_out = saved_tag;
+    }
+    /* Stock auto-probes XInput (1 s) <-> Switch (3 s) when 0x000201bf == 5;
+     * explicit Switch (0) or D-Input (1) disables auto-probe. */
+    *probe_out = (mode == WIRED_MODE_XINPUT) ? 5u : mode;
+    return mode;
+}
+
+/* Decide whether analog trigger > 85 should synthesize digital B_ZL/B_ZR.
+ * Stock checked CURRENT_MODE before USB_MODE, which caused wired XInput (3)
+ * launched from a BT Switch/D-Input slot (CURRENT_MODE 0/1) to synthesize
+ * B_ZL/B_ZR at ~33% travel and snap XInput triggers to 255 early. */
+static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
+                                        uint8_t cur_mode, uint8_t bt_conn, uint8_t rad_mode) {
+    if (usb_active)
+        return (usb_mode == WIRED_MODE_SW || usb_mode == WIRED_MODE_DINPUT);
+    if (cur_mode == 0u || cur_mode == 1u)
+        return 1;
+    if (bt_conn == 2u && cur_mode == 5u && rad_mode == 0u)
+        return 1;
+    return 0;
+}
+
 #ifndef HOST_TEST
 
 /* Stock v2.01 functions (Thumb addresses, bit 0 set). */
@@ -260,17 +325,33 @@ static void bt_salt_bdaddr(uint8_t *buf, int mode, uint8_t fslot) {
 #define STOCK_SAVE_SW2_WAKE      ((void (*)(const void *, const void *, uint32_t))0x01029a99)
 #define STOCK_MS_TO_TICKS        ((uint32_t (*)(uint32_t))0x010301e1)
 #define STOCK_REBOOT_MODE        ((void (*)(int))0x0101c069)
+#define STOCK_RAW_BTNS           ((uint32_t (*)(void))0x01028755)
+#define STOCK_SET_USB_MODE       ((void (*)(uint8_t))0x0102a79d)
+#define STOCK_GET_USB_MODE       ((uint8_t (*)(void))0x0101fb0d)
+#define STOCK_USB_ENUMERATED     ((uint8_t (*)(void))0x0101fb01)
+#define STOCK_USB_ACTIVE         ((int (*)(void))0x01026ac1)
+#define STOCK_GET_RAD_MODE       ((uint8_t (*)(void))0x0101fb75)
+#define STOCK_SET_PROBE_MODE     ((void (*)(uint8_t))0x0102a369)
+#define STOCK_USB_CONNECT        ((int (*)(void))0x0102445d)
+#define STOCK_USB_CONNECTED      ((void (*)(void))0x01024239)
+#define STOCK_USB_UNPLUG_RESET   ((void (*)(void))0x0102e51d)
+#define STOCK_SET_SYSTICK_MS     ((void (*)(uint32_t))0x0101fd89)
+#define STOCK_SAVE_SETTINGS      ((void (*)(void))0x01030f71)
+#define STOCK_VENDOR_OUT         ((void (*)(uint32_t, uint32_t, uint8_t *, uint32_t))0x0102e929)
 
 /* Stock RAM. */
-#define BUTTONS          (*(volatile uint32_t *)0x0002016cu)
-#define CURRENT_MODE     (*(volatile uint8_t  *)0x000201beu)
-#define NOW_TICKS        (*(volatile uint32_t *)0x00020200u)      /* stock tick (0x0101faa0) */
-#define SETTINGS_DIRTY   (*(volatile uint8_t  *)0x00020218u)
-#define LAST_BTNS        (*(volatile uint32_t *)0x00020268u)      /* guide-change tracking */
-#define BT_MODE_TAG_RAM  (*(volatile uint16_t *)0x000250f6u)      /* +0x9e in 160B settings */
+#define BUTTONS           (*(volatile uint32_t *)0x0002016cu)
+#define BT_CONN_STATE     (*(volatile uint8_t  *)0x0002018au)
+#define CURRENT_MODE      (*(volatile uint8_t  *)0x000201beu)
+#define NOW_TICKS         (*(volatile uint32_t *)0x00020200u)      /* stock tick (0x0101faa0) */
+#define SETTINGS_DIRTY    (*(volatile uint8_t  *)0x00020218u)
+#define LAST_BTNS         (*(volatile uint32_t *)0x00020268u)      /* guide-change tracking */
+#define WIRED_MODE_TAG_RAM (*(volatile uint16_t *)0x000250f4u)     /* +0x9c in 160B settings */
+#define BT_MODE_TAG_RAM   (*(volatile uint16_t *)0x000250f6u)      /* +0x9e in 160B settings */
 
 #define BT_MODE_FLASH_WORD 0x0107d09cu                            /* upper 16 bits = 0x0107d09e */
 #define SLIDER_AT_BT()     (!STOCK_GPIO_IN(2, 0x200))
+#define USB_VBUS_RAW()     (STOCK_GPIO_IN(0, 2) != 0)
 
 /* Patch RAM above the stock ZI end (0x29344), far below the stack top 0x2ff00.
  * Not initialized by the C runtime; elite_boot_select sets it on every boot. */
@@ -284,6 +365,7 @@ static void bt_salt_bdaddr(uint8_t *buf, int mode, uint8_t fslot) {
 #define BT_STATE      (*(volatile uint32_t *)0x00029414u)         /* active v3 state word */
 #define CHORD_SEEN    (*(volatile uint32_t *)0x00029418u)         /* latched dpad|bxy bits */
 #define FORCE_REBOOT  (*(volatile uint32_t *)0x0002941cu)         /* force stock save+reboot */
+#define WIRED_LATCHED (*(volatile uint32_t *)0x00029420u)         /* 1 once USB mode latched */
 
 #define CHORD_WINDOW_MS 1500u
 #define CHORD_SETTLE_MS 120u
@@ -329,6 +411,7 @@ int elite_boot_select(int n) {
     CHORD_ARM_T = 0u;
     CHORD_SEEN = 0u;
     FORCE_REBOOT = 0u;
+    WIRED_LATCHED = 0u;
 
     uint16_t st;
     if ((pend & 0xFFFF0000u) == PEND_PREFIX)
@@ -353,6 +436,10 @@ int elite_tick_select(int n) {
     if (FORCE_REBOOT)
         return (int)(CURRENT_MODE ^ 3u);
 
+    int usb_vbus = USB_VBUS_RAW();
+    if (!usb_vbus)
+        WIRED_LATCHED = 0u;
+
     uint32_t st_fsm = CHORD_STATE;
     if (st_fsm == 0u) {
         CHORD_T0 = NOW_TICKS;
@@ -361,7 +448,9 @@ int elite_tick_select(int n) {
         CHORD_STATE = st_fsm = 1u;
     }
     if (st_fsm == 1u) {
-        if (!SLIDER_AT_BT()) {
+        /* Suppress BT slot chords while USB VBUS is present so Hold B/X/Y + USB
+         * selects wired mode without triggering a BT slot switch or reboot. */
+        if (!SLIDER_AT_BT() || usb_vbus || WIRED_LATCHED) {
             CHORD_STATE = 2u;
         } else {
             uint32_t btns = BUTTONS;
@@ -543,6 +632,74 @@ void dinput_ctrl_rx(uint8_t *data, uint16_t len, uint32_t chan) {
 
 const char dinput_bt_name[] = "8BitDo Ultimate 2 Controller";
 const char *dinput_name(void) { return dinput_bt_name; }
+
+/* ============================================================================
+ * Wired USB mode switching, persistence & 333 Hz D-Input (2dc8:6012)
+ * ============================================================================ */
+
+/* Replaces STOCK_USB_CONNECT (0x0102445c) call at 0x010242c6 (the sole caller).
+ * Runs in the main loop after settings_load (0x01024b98) and before USB pull-up:
+ * latches Hold B (D-Input) / X (XInput) / Y (Switch) or restores the remembered
+ * wired mode from 0x0107d09c (RAM 0x000250f4). Re-enumerations during stock's
+ * XInput <-> Switch auto-probe keep WIRED_LATCHED == 1 and pass straight through. */
+int wired_usb_connect(void) {
+    if (!WIRED_LATCHED) {
+        WIRED_LATCHED = 1u;
+        uint32_t btns = STOCK_RAW_BTNS();
+        uint16_t saved_tag = WIRED_MODE_TAG_RAM;
+        uint16_t new_tag = saved_tag;
+        uint8_t probe = 5u;
+        uint8_t mode = wired_select_mode(saved_tag, btns, &new_tag, &probe);
+        STOCK_SET_USB_MODE(mode);
+        STOCK_SET_PROBE_MODE(probe);
+        if (new_tag != saved_tag) {
+            WIRED_MODE_TAG_RAM = new_tag;
+            SETTINGS_DIRTY = 1u;
+            STOCK_SAVE_SETTINGS();
+        }
+    }
+    return STOCK_USB_CONNECT();
+}
+
+/* Replaces STOCK_USB_UNPLUG_RESET (0x0102e51c) call at 0x01024322. */
+void wired_usb_unplug(void) {
+    WIRED_LATCHED = 0u;
+    STOCK_MOTOR_DIRECT(0u, 0u, 40u, 3u);
+    STOCK_USB_UNPLUG_RESET();
+}
+
+/* Replaces STOCK_USB_CONNECTED (0x01024238) call at 0x010244f4 (USB_MODE == 1
+ * enumeration after host fetches the 136-byte HID report descriptor). Raises
+ * SysTick from 10 ms (100 Hz) to 3 ms (333 Hz) for wired D-Input + live IMU. */
+void wired_dinput_enum(void) {
+    STOCK_USB_CONNECTED();
+    STOCK_SET_SYSTICK_MS(3u);
+}
+
+/* Replaces 0x0102898e..0x010289bd in stock button/trigger scan (0x01028754):
+ * gate analog->digital ZL/ZR synthesis on USB_MODE while wired so wired XInput
+ * launched from a BT Switch/D-Input slot keeps full 0..255 analog travel. */
+int wired_want_digital_triggers(void) {
+    int usb_active = (STOCK_USB_ACTIVE() && STOCK_USB_ENUMERATED()) ? 1 : 0;
+    return wired_trigger_digital_enable(
+        usb_active,
+        STOCK_GET_USB_MODE(),
+        CURRENT_MODE,
+        BT_CONN_STATE,
+        STOCK_GET_RAD_MODE()
+    );
+}
+
+/* Replaces STOCK_VENDOR_OUT (0x0102e928) call at 0x0102e616 (USB EP2 OUT in
+ * USB_MODE == 1). Stock passed buf+1 (stripping Report ID); intercept Report ID
+ * 0x05 rumble while forwarding 0x81 vendor/Ultimate Software packets unchanged. */
+void wired_dinput_out(uint32_t dev_id, uint32_t flag, uint8_t *payload, uint32_t len) {
+    if (STOCK_GET_USB_MODE() == WIRED_MODE_DINPUT && len >= 3u && payload[-1] == 0x05u) {
+        STOCK_MOTOR_DIRECT(payload[0], payload[1], 40u, 3u);
+        return;
+    }
+    STOCK_VENDOR_OUT(dev_id, flag, payload, len);
+}
 
 /* ============================================================================
  * Mode 3: Xbox Bluetooth Classic (One S 045e:02fd / Elite Series 2 045e:0b05)
