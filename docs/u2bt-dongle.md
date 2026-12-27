@@ -14,8 +14,7 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth 2.4G
 
 - **D-Input mode** (not available in stock): gyro, rumble and all 4 extra buttons (`L4`, `R4`, `PL`, `PR`), recognised by Steam Input right away. Gyro runs at **~238 Hz** with the [custom controller firmware](u2bt-controller.md), or 100 Hz with a stock controller.
 - **125 Hz Switch Pro mode** (stock: 83 Hz), the same as a wired Switch Pro Controller.
-- **Switch modes while connected**, with a button combo. The receiver remembers your choice.
-- **More reliable mode switching:** fixes a stock USB bug that could freeze the receiver for about 4 seconds, or make the PC lose it, when switching modes.
+- **Switch modes while connected**, with a button combo. The receiver remembers your choice. Stock has no way to choose a mode: it picks XInput or Switch Pro by itself.
 
 All of this works with a stock Ultimate 2 Bluetooth controller too.
 
@@ -67,7 +66,7 @@ python3 tools/u2bt_flash.py --fetch --restore --execute
 - **Hardware & flash safety:** JieLi BR22-family SoC (`pi32v2`, firmware type `98`, `JL-BR22`/`br22xx` SDK strings). Only the application region (`>= 0x4000`) is written; `uboot.boot` and `isd_config.ini` are untouched, and JLFS/BANKCB/app CRCs plus the first-4K CRC are verified before rebooting. [`dist/u2bt-dongle-v1.03-dinput-gyro.patch.json`](../dist/u2bt-dongle-v1.03-dinput-gyro.patch.json) contains our compiled `pi32v2` sections and HID descriptor.
 - **D-Input 34-byte report & rumble:** Replaces stock v1.03's unused 145-byte D-Input HID descriptor with a 136-byte Ultimate 2 descriptor preserving stock `0x02`/`0x81` vendor report IDs (`Report ID 0x01`, 34 bytes: hat, sticks, analog/hair-trigger snapped triggers, 24 buttons, battery, 12-byte 6-axis IMU via the shared [`patches/u2bt_common/dinput_34b.h`](../patches/u2bt_common/dinput_34b.h) packer). Automatically sends `[a1 a5 dd 00]` to start IMU streaming and forwards `Report ID 0x05` rumble with keep-alive refresh.
 - **125 Hz Switch Pro fix:** Lowers `sys_hi_timer` Switch Pro report interval (`0x1e008b4`) from `12 ms` (83.33 Hz, alternating 8/16 ms) to `8 ms` (125.00 Hz) and lowers `EP 1 IN` `bInterval` (`0x1e11496`) from `8` → `4` (4 ms USB polling) to eliminate USB SOF drift slips.
-- **USB interrupt-IN deadlock fix (`usb_g_intr_write` @ `0x1e02384`):** Stock v1.03 calls `usb_g_intr_write()` from Priority-3 `sys_hi_timer` (IRQ 5) using a Priority-1 `jiffies` timeout while blocking Priority-3 USB ISR (IRQ 9), and never clears `usb_configured` on re-enumeration. With runtime mode switching active, switching modes while connected (especially XInput → Switch) could hang until a ~4 s watchdog reset or fail `SET_CONFIGURATION #1` (`-110`). The replacement gates IN writes on `USB_CON0` bit 2 and `USB_STATE_CONFIGURED` (`4`), and replaces the Priority-1 timeout with Priority-6 Timer0 (`2 ms`) plus per-endpoint non-blocking backoff that recovers as soon as the host polls.
+- **USB interrupt-IN deadlock fix (`usb_g_intr_write` @ `0x1e02384`):** Stock v1.03 calls `usb_g_intr_write()` from Priority-3 `sys_hi_timer` (IRQ 5) using a Priority-1 `jiffies` timeout while blocking Priority-3 USB ISR (IRQ 9), and never clears `usb_configured` on re-enumeration. Stock does not expose this because it cannot switch modes while connected. With runtime mode switching active, switching modes (especially XInput → Switch) could hang until a ~4 s watchdog reset or fail `SET_CONFIGURATION #1` (`-110`). The replacement gates IN writes on `USB_CON0` bit 2 and `USB_STATE_CONFIGURED` (`4`), and replaces the Priority-1 timeout with Priority-6 Timer0 (`2 ms`) plus per-endpoint non-blocking backoff that recovers as soon as the host polls.
 
 </details>
 

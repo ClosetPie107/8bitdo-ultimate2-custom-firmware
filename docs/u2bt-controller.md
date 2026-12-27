@@ -17,10 +17,10 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Cont
 - **Xbox over Bluetooth**, chosen when flashing with `--xbox`
   - **`one-s` (default):** Xbox One S. Works in the most places, including XInput on Windows, Linux and iPadOS 15.
   - **`elite`:** Xbox Elite Series 2 with **4 separate paddles** (`P1` = `R4`, `P2` = `PR`, `P3` = `L4`, `P4` = `PL`). Works on Windows, Linux and Android.
-- **4 Bluetooth slots**
+- **4 Bluetooth slots** (stock only has Switch mode over Bluetooth)
   - Each D-pad direction remembers its own mode and pairing, so pairing a PC or phone never replaces your Switch pairing.
   - Defaults: `Up` = D-Input, `Down` = Switch, `Left` = Xbox, `Right` = Switch (this one can wake a Switch 2).
-- **Choose the USB mode while plugging in**
+- **Choose the USB mode while plugging in** (stock picks XInput or Switch Pro by itself)
   - Hold `B` for D-Input, `X` for XInput or `Y` for Switch Pro. The controller remembers your choice.
 - **Faster wired XInput:** a report every 3 ms instead of 4 ms. Wired D-Input runs at 3 ms too.
 - **Faster 2.4G gyro:** 250 Hz instead of 100 Hz. D-Input over 2.4G needs the [custom receiver firmware](u2bt-dongle.md).

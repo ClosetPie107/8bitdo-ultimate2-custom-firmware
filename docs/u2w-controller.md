@@ -23,7 +23,7 @@ Unofficial open-source firmware patches for the **8BitDo Ultimate 2 Wireless Con
   - **`series` (default):** Xbox Series X|S. Works in the most places, including XInput on Windows (Xbox app / Game Pass). **Square** is **Share**. Paddles are not separate buttons, but you can still map them on the controller with `Paddle + Button + Square`.
   - **`elite`:** Xbox Elite Series 2 with XInput on Windows and **4 separate paddles** in Steam. On Windows this needs Steam's *Xbox Extended Feature Support* driver (*Steam → Settings → Controller*).
   - **`elite-legacy`:** Xbox Elite Series 2 with **4 separate paddles** on **macOS, iOS, iPadOS and tvOS**, and in Steam on Linux (needs the `udev` rule below). No XInput on Windows, so use `elite` there.
-- **4 Bluetooth slots**
+- **4 Bluetooth slots** (stock only has 8BitDo mode over Bluetooth)
   - Each D-pad direction remembers its own mode and pairing, so you can switch between devices, even several Switch 2 consoles.
   - Defaults: `Up` and `Down` = 8BitDo, `Left` = Xbox, `Right` = Switch 2.
 - **Wired D-Input at 1000 Hz** (hold `B` while plugging in), with gyro, rumble and all 4 extra buttons. Stock only has XInput over USB.
@@ -81,6 +81,8 @@ Then reconnect the controller and restart Steam.
 > Holding a rear paddle and pressing **Square** clears that paddle's mapping on the controller (as in stock), so avoid taking a screenshot while holding a paddle.
 
 ### 2.4G Dongle (rear switch on **2.4G**, from off)
+
+Stock has the same three modes, but does not remember your choice.
 
 | Combo | Mode (remembered across power cycles) |
 | --- | --- |
