@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md) · Related: [Ultimate 2 Bluetooth Controller](u2bt-controller.md)
 
-Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth 2.4G USB Receiver** (`PID 0x6011`, stock **v1.03**, JieLi BR22). Adds **D-Input with 6-axis gyro, rumble, and all 4 extra buttons (`L4`/`R4`/`PL`/`PR`)**, **125 Hz Switch Pro polling**, **runtime mode switching**, and a **USB mode-switch stability fix**.
+Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth 2.4G USB Receiver** (`PID 0x6011`, stock **v1.03**, JieLi BR22). It adds **D-Input with gyro, rumble and all 4 extra buttons**, **125 Hz Switch Pro mode** and **switching modes while you play**.
 
 > [!WARNING]
 > - **Supported hardware ONLY:** **8BitDo Ultimate 2 Bluetooth 2.4G USB Receiver** (logical PID `0x6011`, type 98, JieLi BR22).
@@ -12,27 +12,25 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth 2.4G
 
 ## Features
 
-- **D-Input with 6-axis gyro, rumble & all 4 extra buttons:**
-  - Replaces stock v1.03's legacy 15-button D-Input mode with the Ultimate 2 34-byte report (sticks, triggers, 24 buttons including `L4`/`R4`/`PL`/`PR`, battery, and 6-axis IMU).
-  - Defaults D-Input USB PID to **`2dc8:6012`** so Steam Input and Linux `60-steam-input.rules` immediately expose full gyro, rumble, and paddles (pass `--pid 0x6011` to keep the stock PID).
-  - Automatically starts IMU streaming in D-Input mode (**100 Hz** with a stock U2BT controller, or **~238.5 Hz** with the [custom U2BT controller firmware](u2bt-controller.md)) and keeps rumble at full strength alongside gyro.
-- **125 Hz (8 ms) Switch Pro polling:**
-  - Upgrades Switch Pro (`057e:2009`) polling from stock **83.3 Hz** to a steady **125 Hz (8.0 ms)** matching a wired Switch Pro Controller.
-- **Runtime mode switching:**
-  - Switch between D-Input Gyro, XInput, Switch Pro, and Default on the fly; your selection is saved in receiver flash across controller restarts and dongle unplugs.
-- **USB mode-switch stability fix:**
-  - Fixes a stock USB interrupt-IN deadlock that could freeze the receiver for ~4 s or fail USB re-enumeration when switching modes while connected.
+- **Full D-Input mode:** gyro, rumble and all 4 extra buttons (`L4`, `R4`, `PL`, `PR`), recognised by Steam Input right away. Gyro runs at **~238 Hz** with the [custom controller firmware](u2bt-controller.md), or 100 Hz with a stock controller.
+- **125 Hz Switch Pro mode** (stock: 83 Hz), the same as a wired Switch Pro Controller.
+- **Switch modes while connected**, with a button combo. The receiver remembers your choice.
+- **More reliable mode switching:** fixes a stock USB bug that could freeze the receiver for about 4 seconds, or make the PC lose it, when switching modes.
 
-## Controls (Runtime Mode Switching)
+All of this works with a stock Ultimate 2 Bluetooth controller too.
+
+## Controls (Switching Modes)
 
 Hold for **2 seconds** while connected over 2.4G:
 
-| Combo | Mode (persisted in receiver flash) |
+| Combo | Mode (remembered) |
 | --- | --- |
-| `SELECT + B` | **D-Input Gyro** (`2dc8:6012`) |
-| `SELECT + X` | **XInput** (`2dc8:310b` active / `2dc8:3109` idle) |
+| `SELECT + B` | **D-Input** with gyro (`2dc8:6012`) |
+| `SELECT + X` | **XInput** (`2dc8:310b`, or `2dc8:3109` when the controller is off) |
 | `SELECT + Y` | **Switch Pro** (`057e:2009`) |
-| `SELECT + START` | **Default** (restores stock automatic XInput/Switch boot behavior) |
+| `SELECT + START` | **Default** (automatic XInput / Switch, as in stock) |
+
+> **Why not `Home` + button, as over Bluetooth?** Over 2.4G, the receiver decides the mode, not the controller. It only sees your buttons once the controller is connected. This also means you can switch without turning the controller off.
 
 ## Flashing Instructions
 
@@ -42,13 +40,13 @@ Requires **Python 3.10+** and `pip install hidapi`. Plug in your **Ultimate 2 Bl
 ```bash
 python3 tools/u2bt_flash.py --fetch
 ```
-Downloads stock public v1.03 (cached to `backups/u2bt-dongle-stock-v1.03.dat`), verifies SHA-256 and CRCs, and checks visible receiver interfaces without writing anything.
+Downloads stock v1.03 from 8BitDo, checks it, and looks for your receiver. Nothing is written to the receiver.
 
 ### 2. Flash the Receiver
 ```bash
 python3 tools/u2bt_flash.py --fetch --execute
 ```
-Automatically reboots the receiver into `2dc8:3208` boot mode, verifies `PID 0x6011`, updates only the application region, verifies checksums, and resets back to app mode. *(If the controller is off afterward, the receiver may briefly enumerate as XInput before settling into `2dc8:3109` idle.)*
+The receiver restarts into boot mode by itself, gets flashed and checked, and restarts again. To upgrade later, run the same command again.
 
 ### 3. Restore Stock Public v1.03
 ```bash

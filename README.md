@@ -9,7 +9,7 @@ Unofficial open-source firmware patches for all four **8BitDo Ultimate 2** hardw
 | --- | --- | --- | --- | --- |
 | **Ultimate 2 Wireless Controller** (`0x6012`) | Xbox (A/B/X/Y) | v1.10 | Switch 2 BLE + wired Switch, Xbox BLE (Series / Elite paddles), 4 BT slots, 333 Hz IMU, Linux Steam Input fix | **[docs/u2w-controller.md](docs/u2w-controller.md)** |
 | **Ultimate 2 Wireless 2.4G Receiver** (`0x6013`) | Xbox (A/B/X/Y) | v1.06 | Unlocks 125 Hz Switch Pro polling over 2.4G (up from 62.5 Hz) | **[docs/u2w-dongle.md](docs/u2w-dongle.md)** |
-| **Ultimate 2 Bluetooth Controller** (`0x600f`) | Switch (B/A/Y/X) | v2.01 | 133 Hz D-Input BT Classic (`2dc8:6012` gyro, rumble & paddles), wired USB mode switching (3 ms D-Input gyro / XInput / Switch), 133 Hz Xbox BT Classic (One S / Elite paddles), 4 BT slots, 250 Hz 2.4G D-Input + gyro | **[docs/u2bt-controller.md](docs/u2bt-controller.md)** |
+| **Ultimate 2 Bluetooth Controller** (`0x600f`) | Switch (B/A/Y/X) | v2.01 | D-Input over Bluetooth (gyro, rumble, extra buttons), Xbox Bluetooth (One S / Elite paddles), 4 Bluetooth slots, USB mode choice (D-Input / XInput / Switch), faster wired modes and 2.4G gyro | **[docs/u2bt-controller.md](docs/u2bt-controller.md)** |
 | **Ultimate 2 Bluetooth 2.4G Receiver** (`0x6011`) | Switch (B/A/Y/X) | v1.03 | D-Input with 6-axis gyro, rumble & paddles (`2dc8:6012`), 125 Hz Switch Pro, runtime mode switching | **[docs/u2bt-dongle.md](docs/u2bt-dongle.md)** |
 
 > [!WARNING]
