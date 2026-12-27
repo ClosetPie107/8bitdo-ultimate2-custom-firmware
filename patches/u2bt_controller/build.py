@@ -161,8 +161,8 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          "mode 1 Bluetooth name"),
         (0x01028C8A, thumb_bl(0x01028C8A, syms["dinput_set_sdp"]),
          "mode 1 SDP blob in cave (leaves stock 0x01037cea untouched for mode 5)"),
-        (0x01028CA0, bytes.fromhex("48e0"),
-         "mode 1: skip BT_SetSniff(1, 24) (match mode 0 / mode 3 defaults)"),
+        (0x01028CA0, bytes.fromhex("0c21"),
+         "mode 1: BT_SetSniff(1, 12) (7.5 ms / 133.3 Hz; keep LMP features intact)"),
         (0x01026FDA, thumb_bl(0x01026FDA, syms["dinput_bt_build"]),
          "mode 1 34-byte D-Input + 6-axis IMU builder"),
         (0x01026FE6, bytes((35, 0x22)),
@@ -212,8 +212,10 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          f"mode 3 report length 17 -> {rlen}"),
         (0x01028CB6, thumb_bl(0x01028CB6, syms["elite_name"]),
          "mode 3 Bluetooth name"),
-        (0x01028CE4, bytes.fromhex("26e0"),
-         "mode 3: keep stock LMP/Sniff features (skip BT_ResetFeatures + BT_SetSniff(0,0))"),
+        (0x01028CE4, bytes.fromhex("02e0"),
+         "mode 3: keep stock LMP features (skip BT_ResetFeatures for Windows stability)"),
+        (0x01028CEC, bytes.fromhex("0c210120"),
+         "mode 3: BT_SetSniff(1, 12) (7.5 ms / 133.3 Hz)"),
         # 2.4G Switch/IMU radio mode (RAD_MODE = 0): raise SysTick report timer from 10 ms (100 Hz)
         # to 4 ms (250 Hz), matching XInput/D-Input so patched D-Input gyro streams ~240 Hz with
         # 100% fresh IMU samples (LSM6DS3/TR-C already runs at 416 Hz ODR).
