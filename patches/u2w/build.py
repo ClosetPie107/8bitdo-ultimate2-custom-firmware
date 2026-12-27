@@ -69,6 +69,7 @@ STOCK_HOOK_BYTES = {
     ".elite_rumble_ptr": "35 d5 00 00",
     ".elite_map_ptr": "d8 b4 01 00",
     ".elite_map_len": "71 00 00 00",
+    ".wired_dinput_rate": "04",  # bInterval of `07 05 84 03 40 00 04` at 0x1be37
 }
 
 STOCK_SYMS = {
@@ -222,6 +223,7 @@ def main() -> int:
         defines.append("-DELITE_SERIES")
     wired_dinput_secs = {
         ".hook_usb_init", ".hook_usb_poll", ".hook_usb_vbus", ".hook_usb_out", ".wired_dinput_desc",
+        ".wired_dinput_rate",
     }
     wired_switch_secs = {
         ".hook_usb_cfg_desc", ".hook_usb_dev_desc", ".hook_usb_str_mfr",

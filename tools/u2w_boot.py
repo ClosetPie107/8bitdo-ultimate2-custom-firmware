@@ -114,6 +114,7 @@ PATCH_SECTIONS: list[tuple[str, int, int]] = [
     (".elite_map_len", 0x1B92C, 4),
     (".elite_map_ptr", 0x1B934, 4),
     (".wired_dinput_desc", 0x1BC8C, 145),
+    (".wired_dinput_rate", 0x1BE3D, 1),
     (".cave_elite", 0x1C75C, 0x300),
     (".cave_tail", 0x286B0, 0x150),
     (".cave_ext", APP_END, TAIL_SIZE),

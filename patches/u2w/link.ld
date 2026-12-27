@@ -152,6 +152,8 @@ SECTIONS
     .elite_map_len 0x0001b92c : { KEEP(*(.elite_map_len)) }
     .elite_map_ptr 0x0001b934 : { LONG(elite_hidmap_reserve ? elite_hidmap_ram : elite_map_ram) }
     .wired_dinput_desc 0x0001bc8c : { *(.wired_dinput_desc) }
+    /* Wired D-Input EP4 IN bInterval in the stock configuration descriptor: 4 -> 1 ms (1000 Hz). */
+    .wired_dinput_rate 0x0001be3d : { *(.wired_dinput_rate) }
 
     /* In-payload zero padding after the peer image and its checksum (0x286b0..0x28800). */
     .cave_tail 0x000286b0 : { *(.cave.tail.data) }

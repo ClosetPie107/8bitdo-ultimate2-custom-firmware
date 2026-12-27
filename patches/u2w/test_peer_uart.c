@@ -154,11 +154,12 @@ static uint32_t run(int fix, uint32_t seconds, uint32_t phase, uint32_t imu_us, 
 int main(void) {
     srand(1);
     static const struct { const char *name; uint32_t imu_us; int sync; } mode[] = {
-        { "400 Hz, after a stick frame", 2500, 1 }, { "333 Hz timer", 3000, 0 }, { "133 Hz timer", 7500, 0 },
+        { "400 Hz, after a stick frame", 2500, 1 }, { "400 Hz timer", 2500, 0 }, { "333 Hz timer", 3000, 0 },
+        { "133 Hz timer", 7500, 0 },
     };
-    for (uint32_t c = 0; c < 6; c++) {
-        uint32_t m = c % 3u;
-        zero_time = c < 3 ? 1u : 0u;
+    for (uint32_t c = 0; c < 8; c++) {
+        uint32_t m = c % 4u;
+        zero_time = c < 4 ? 1u : 0u;
         uint32_t stock = 0, fixed = 0, late = 0, l, first_ok = 0, n = 24;
         for (uint32_t k = 0; k < n; k++) {
             uint32_t phase = (uint32_t)rand() & 255u;
@@ -169,7 +170,7 @@ int main(void) {
         }
         printf("%s %-28s replays in %u runs of 40 s: stock %u, fixed %u (%u after the first in a run; %u runs without any), "
                "last run: %u padded\n", zero_time ? "counter shows 0:" : "double read only:", mode[m].name, n, stock, fixed, late, first_ok, pads);
-        if (zero_time) assert(m < 2 ? stock > 100u && late <= 5u : stock > 30u && fixed < stock);
+        if (zero_time) assert(m < 3 ? stock > 80u && fixed < stock / 2u && late <= 5u : stock > 30u && fixed < stock);
         else assert(late == 0u);
     }
     zero_time = 1u;
