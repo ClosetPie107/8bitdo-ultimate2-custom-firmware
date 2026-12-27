@@ -240,8 +240,8 @@ static void bt_salt_bdaddr(uint8_t *buf, int mode, uint8_t fslot) {
 
 /* ============================================================================
  * Wired USB mode switching & persistence (Hold B/X/Y while plugging in USB)
- *   Hold B -> D-Input + 6-axis gyro + rumble (2dc8:6012, 333 Hz / 3 ms)
- *   Hold X -> XInput (2dc8:310b, 250 Hz / 4 ms, with Switch auto-probe)
+ *   Hold B -> D-Input + 6-axis gyro + rumble (2dc8:6012, 3 ms / 333 Hz nominal)
+ *   Hold X -> XInput (2dc8:310b, 3 ms / 333 Hz nominal, with Switch auto-probe)
  *   Hold Y -> Switch Pro (057e:2009, 125 Hz / 8 ms, immediate)
  *   None   -> remembered last wired mode (defaults to XInput + Switch auto-probe)
  * ============================================================================ */
@@ -333,9 +333,11 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
 #define STOCK_GET_RAD_MODE       ((uint8_t (*)(void))0x0101fb75)
 #define STOCK_SET_PROBE_MODE     ((void (*)(uint8_t))0x0102a369)
 #define STOCK_USB_CONNECT        ((int (*)(void))0x0102445d)
+#define STOCK_USB_DISCONNECT     ((void (*)(void))0x01024471)
 #define STOCK_USB_CONNECTED      ((void (*)(void))0x01024239)
 #define STOCK_USB_UNPLUG_RESET   ((void (*)(void))0x0102e51d)
 #define STOCK_SET_SYSTICK_MS     ((void (*)(uint32_t))0x0101fd89)
+#define STOCK_SYSTICK_CONFIG     ((void (*)(uint32_t))0x0102b951)
 #define STOCK_SAVE_SETTINGS      ((void (*)(void))0x01030f71)
 #define STOCK_VENDOR_OUT         ((void (*)(uint32_t, uint32_t, uint8_t *, uint32_t))0x0102e929)
 #define STOCK_USB_EP_READY_SET   ((void (*)(void))0x0101d6d9)
@@ -343,11 +345,13 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
 
 /* Stock RAM. */
 #define BUTTONS           (*(volatile uint32_t *)0x0002016cu)
+#define USB_STATE         (*(volatile uint8_t  *)0x00020189u)
 #define BT_CONN_STATE     (*(volatile uint8_t  *)0x0002018au)
 #define CURRENT_MODE      (*(volatile uint8_t  *)0x000201beu)
 #define NOW_TICKS         (*(volatile uint32_t *)0x00020200u)      /* stock tick (0x0101faa0) */
 #define SETTINGS_DIRTY    (*(volatile uint8_t  *)0x00020218u)
 #define LAST_BTNS         (*(volatile uint32_t *)0x00020268u)      /* guide-change tracking */
+#define SYSTICK_MS_RAM    (*(volatile uint8_t  *)0x000202c5u)      /* current SysTick period (ms) */
 #define WIRED_MODE_TAG_RAM (*(volatile uint16_t *)0x000250f4u)     /* +0x9c in 160B settings */
 #define BT_MODE_TAG_RAM   (*(volatile uint16_t *)0x000250f6u)      /* +0x9e in 160B settings */
 
@@ -439,8 +443,11 @@ int elite_tick_select(int n) {
         return (int)(CURRENT_MODE ^ 3u);
 
     int usb_vbus = USB_VBUS_RAW();
-    if (!usb_vbus)
+    if (!usb_vbus) {
+        if (WIRED_LATCHED && USB_STATE == 1u)
+            STOCK_USB_DISCONNECT(); /* clear stale state 1 after dumb USB charger */
         WIRED_LATCHED = 0u;
+    }
 
     uint32_t st_fsm = CHORD_STATE;
     if (st_fsm == 0u) {
@@ -606,7 +613,24 @@ void dinput_bt_build(uint32_t b, uint32_t sticks, uint32_t trig, uint8_t *out) {
         batt |= 0x80u;
 
     dinput_34b_pack_payload(out + 2, b, sticks, rt, lt, batt, (const volatile uint8_t *)0);
+    for (unsigned i = 0; i < 12u; ++i)
+        out[16u + i] = 0u;
     STOCK_IMU_READ(out + 16); /* dst[14..25]: 12-byte raw 6-axis IMU */
+}
+
+/* Replaces STOCK_SET_SYSTICK_MS (0x0101fd88) call at 0x0101a646 (IPC 0xb8
+ * sniff-interval callback). Stock truncates 12-slot Sniff (7.50 ms = 133.3 Hz)
+ * to 7 ms (142.9 Hz), outpacing the radio and building a standing IPC queue.
+ * Run SysTick at 7.60 ms (364800 cycles @ 48 MHz = 131.6 Hz, strictly slower
+ * than 7.50 ms Sniff) with SYSTICK_MS_RAM = 8 for timeout scaling, keeping the
+ * IPC queue empty for minimum latency. */
+void bt_sniff_systick(uint32_t ms) {
+    if (ms == 7u) {
+        STOCK_SYSTICK_CONFIG(364800u);
+        SYSTICK_MS_RAM = 8u;
+        return;
+    }
+    STOCK_SET_SYSTICK_MS(ms);
 }
 
 /* Replaces STOCK_MODE15_HID_RX (0x0101d4bc) call at 0x01024f44 (Interrupt channel).
@@ -678,12 +702,12 @@ void wired_dinput_enum(void) {
     STOCK_SET_SYSTICK_MS(3u);
 }
 
-/* Replaces bl 0x01026020 inside stock alternate USB XInput connect (0x0102793c):
- * ensures wired XInput switches SysTick to 3 ms (333 Hz) and marks EP1 ready
- * even if the host connects without hitting the 01 03 xx LED block first. */
+/* Replaces bl 0x01026020 inside stock USB XInput vendor-command connect path
+ * (0x0102793c): ensures wired XInput keeps SysTick at 3 ms (333 Hz nominal) and
+ * EP1 ready when entered via vendor/profile commands without the LED block. */
 void wired_xinput_alt_enum(void) {
     STOCK_XINPUT_POST_CONN();
-    if (STOCK_GET_USB_MODE() == WIRED_MODE_XINPUT) {
+    if (STOCK_GET_USB_MODE() == WIRED_MODE_XINPUT && SYSTICK_MS_RAM != 3u) {
         STOCK_SET_SYSTICK_MS(3u);
         STOCK_USB_EP_READY_SET();
     }

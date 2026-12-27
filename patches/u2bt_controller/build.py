@@ -109,6 +109,7 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
               "elite_read_sw2_wake", "elite_check_sw2_wake",
               "elite_clear_sw2_wake", "elite_save_sw2_wake",
               "dinput_sdp_meta", "dinput_set_sdp", "dinput_bt_build",
+              "bt_sniff_systick",
               "dinput_hid_rx", "dinput_ctrl_rx", "dinput_name",
               "wired_usb_connect", "wired_usb_unplug",
               "wired_dinput_enum", "wired_dinput_out",
@@ -171,6 +172,8 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          "mode 1 Report 0x05 rumble on BT Interrupt OUT (0xa2 0x05)"),
         (0x0101A3B8, thumb_bl(0x0101A3B8, syms["dinput_ctrl_rx"]),
          "mode 1 Report 0x05 rumble on BT Control SET_REPORT (0x52 0x05)"),
+        (0x0101A646, thumb_bl(0x0101A646, syms["bt_sniff_systick"]),
+         "BT sniff SysTick: 7 ms -> 7.6 ms (364800 cyc) so 12-slot Sniff keeps 0-packet queue"),
         (0x0102A61E, bytes.fromhex("21e0"),
          "mode 1 boot: skip hidden R+B+USB factory test-mode check"),
         # Wired USB mode switching (Hold B=D-Input / X=XInput / Y=Switch + saved mode)
@@ -202,7 +205,7 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
         (0x0102F1B2, bytes.fromhex("0320"),
          "wired XInput: SysTick 4 ms (250 Hz) -> 3 ms (333 Hz)"),
         (0x0102793C, thumb_bl(0x0102793C, syms["wired_xinput_alt_enum"]),
-         "wired XInput alt connect: also set SysTick 3 ms (333 Hz) + EP1 ready"),
+         "wired XInput vendor-cmd connect: set SysTick 3 ms (333 Hz) + EP1 ready once"),
         (0x01021EBA, bytes.fromhex("0e28"),
          "wired XInput EP1 IN stall reset: 10 -> 14 ticks (keep ~270 ms grace at 3 ms)"),
         # Mode 3 (Xbox Bluetooth Classic)
