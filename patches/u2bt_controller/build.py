@@ -196,6 +196,15 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          "wired D-Input USB HID descriptor: Report ID 0x03 -> 0x01"),
         (0x01036B4C, bytes.fromhex("17"),
          "wired D-Input USB HID descriptor: 1 -> 23 byte battery+IMU block (136 B)"),
+        # Wired XInput (USB_MODE = 3): EP 0x81 already has bInterval = 1 ms; lower SysTick
+        # from 4 ms (250 Hz) to 3 ms (333 Hz, matching wired D-Input) on both connect paths
+        # while keeping stock usb_ep_ready handshake and ~270 ms stall grace intact.
+        (0x0102F1B2, bytes.fromhex("0320"),
+         "wired XInput: SysTick 4 ms (250 Hz) -> 3 ms (333 Hz)"),
+        (0x0102793C, thumb_bl(0x0102793C, syms["wired_xinput_alt_enum"]),
+         "wired XInput alt connect: also set SysTick 3 ms (333 Hz) + EP1 ready"),
+        (0x01021EBA, bytes.fromhex("0e28"),
+         "wired XInput EP1 IN stall reset: 10 -> 14 ticks (keep ~270 ms grace at 3 ms)"),
         # Mode 3 (Xbox Bluetooth Classic)
         (0x01027074, thumb_bl(0x01027074, syms["elite_build"]),
          "mode 3 input builder"),

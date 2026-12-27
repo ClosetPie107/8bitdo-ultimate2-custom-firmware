@@ -338,6 +338,8 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
 #define STOCK_SET_SYSTICK_MS     ((void (*)(uint32_t))0x0101fd89)
 #define STOCK_SAVE_SETTINGS      ((void (*)(void))0x01030f71)
 #define STOCK_VENDOR_OUT         ((void (*)(uint32_t, uint32_t, uint8_t *, uint32_t))0x0102e929)
+#define STOCK_USB_EP_READY_SET   ((void (*)(void))0x0101d6d9)
+#define STOCK_XINPUT_POST_CONN   ((void (*)(void))0x01026021)
 
 /* Stock RAM. */
 #define BUTTONS           (*(volatile uint32_t *)0x0002016cu)
@@ -674,6 +676,17 @@ void wired_usb_unplug(void) {
 void wired_dinput_enum(void) {
     STOCK_USB_CONNECTED();
     STOCK_SET_SYSTICK_MS(3u);
+}
+
+/* Replaces bl 0x01026020 inside stock alternate USB XInput connect (0x0102793c):
+ * ensures wired XInput switches SysTick to 3 ms (333 Hz) and marks EP1 ready
+ * even if the host connects without hitting the 01 03 xx LED block first. */
+void wired_xinput_alt_enum(void) {
+    STOCK_XINPUT_POST_CONN();
+    if (STOCK_GET_USB_MODE() == WIRED_MODE_XINPUT) {
+        STOCK_SET_SYSTICK_MS(3u);
+        STOCK_USB_EP_READY_SET();
+    }
 }
 
 /* Replaces 0x0102898e..0x010289bd in stock button/trigger scan (0x01028754):
