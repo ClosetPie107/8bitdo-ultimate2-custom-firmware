@@ -1,4 +1,5 @@
-/* Host unit tests for U2BT 4-slot universal Bluetooth state machine & BD_ADDR salting. */
+/* Host unit tests for U2BT 4-slot 3-mode Bluetooth state machine, BD_ADDR salting,
+ * and shared Ultimate 2 34-byte D-Input payload packing. */
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -25,19 +26,20 @@ static void stock_bdaddr_sim(uint8_t *buf, const uint8_t base6[6], int mode, int
         buf[0] ^= (uint8_t)(buf[1] + 7u);
         buf[1] ^= (uint8_t)(buf[2] + 8u);
     }
+    /* Mode 1 falls through in stock 0x0101f058 (un-salted base MAC). */
 }
 
 static void test_defaults_and_migration(void) {
-    /* Fresh / stock flash -> defaults: Up=Sw(1), Down=Xbox(2), Left=Xbox(3), Right=Sw(0), active=Right */
+    /* Fresh / stock flash -> defaults: Up=DInput(1), Down=Sw(2), Left=Xbox(3), Right=Sw(0), active=Right */
     uint16_t st = bt_decode_state(0xFFFFu);
     assert(st == BT_STATE_DEFAULT);
     assert(state_active(st) == SLOT_RIGHT);
-    assert(state_other(st) == SLOT_LEFT);
     assert(state_flash_slot(st) == 0u);
-    assert(!slot_is_xbox(st, SLOT_UP));
-    assert(slot_is_xbox(st, SLOT_DOWN));
-    assert(slot_is_xbox(st, SLOT_LEFT));
-    assert(!slot_is_xbox(st, SLOT_RIGHT));
+    assert(state_bt_mode(st) == 0u);
+    assert(slot_mode(st, SLOT_UP)    == SLOT_MODE_DINPUT);
+    assert(slot_mode(st, SLOT_DOWN)  == SLOT_MODE_SW);
+    assert(slot_mode(st, SLOT_LEFT)  == SLOT_MODE_XBOX);
+    assert(slot_mode(st, SLOT_RIGHT) == SLOT_MODE_SW);
 
     /* Legacy v1 Switch tag (0xE253) -> Right (Switch, flash slot 0) */
     assert(bt_decode_state(0xE253u) == BT_STATE_DEFAULT);
@@ -46,18 +48,42 @@ static void test_defaults_and_migration(void) {
     st = bt_decode_state(0xE258u);
     assert(st == BT_STATE_MIGRATE_XBOX);
     assert(state_active(st) == SLOT_LEFT);
-    assert(state_other(st) == SLOT_RIGHT);
     assert(state_flash_slot(st) == 3u);
-    assert(slot_is_xbox(st, SLOT_LEFT));
+    assert(state_bt_mode(st) == 3u);
+    assert(slot_mode(st, SLOT_LEFT) == SLOT_MODE_XBOX);
 
-    /* Valid v2 tag round-trips verbatim */
-    uint16_t custom = BT_STATE_PACK(0xAu, SLOT_UP, SLOT_DOWN);
+    /* Lossless v2 (0xE5xx) migration: Up=Sw(0), Down=Xbox(1), Left=Xbox(1), Right=Sw(0), active=Down */
+    uint16_t v2_tag = (uint16_t)(0xE500u | (0x6u << 4) | (SLOT_DOWN << 2) | SLOT_RIGHT);
+    st = bt_decode_state(v2_tag);
+    assert((st & BT_STATE_V3_MASK) == BT_STATE_V3_MAGIC);
+    assert(state_active(st) == SLOT_DOWN);
+    assert(slot_mode(st, SLOT_UP)    == SLOT_MODE_SW);
+    assert(slot_mode(st, SLOT_DOWN)  == SLOT_MODE_XBOX);
+    assert(slot_mode(st, SLOT_LEFT)  == SLOT_MODE_XBOX);
+    assert(slot_mode(st, SLOT_RIGHT) == SLOT_MODE_SW);
+    assert(state_bt_mode(st) == 3u);
+
+    /* Valid v3 tag round-trips verbatim */
+    uint16_t custom = BT_STATE_PACK(
+        MODES_PACK(SLOT_MODE_XBOX, SLOT_MODE_DINPUT, SLOT_MODE_SW, SLOT_MODE_DINPUT),
+        SLOT_DOWN
+    );
     assert(bt_decode_state(custom) == custom);
+    assert(state_bt_mode(custom) == 1u);
+
+    /* Reserved 2-bit mode value 3 is sanitized to Switch (0) on decode */
+    uint16_t bad_v3 = BT_STATE_PACK(MODES_PACK(3u, SLOT_MODE_DINPUT, 3u, SLOT_MODE_XBOX), SLOT_UP);
+    uint16_t clean = bt_decode_state(bad_v3);
+    assert(slot_mode(clean, SLOT_UP)    == SLOT_MODE_SW);
+    assert(slot_mode(clean, SLOT_DOWN)  == SLOT_MODE_DINPUT);
+    assert(slot_mode(clean, SLOT_LEFT)  == SLOT_MODE_SW);
+    assert(slot_mode(clean, SLOT_RIGHT) == SLOT_MODE_XBOX);
+    assert(state_bt_mode(clean) == 0u);
 }
 
 static void test_recall_and_mode_jump(void) {
     int clr = -1;
-    uint16_t st = BT_STATE_DEFAULT; /* active=Right(Sw), other=Left(Xbox) */
+    uint16_t st = BT_STATE_DEFAULT; /* Up=DInput, Down=Sw, Left=Xbox, Right=Sw; active=Right */
 
     /* Recalling already-active Right -> no-op */
     assert(bt_apply_chord(st, B_RIGHT, 0, &clr) == st);
@@ -67,89 +93,91 @@ static void test_recall_and_mode_jump(void) {
     assert(bt_apply_chord(st, 0, B_Y, &clr) == st);
     assert(clr == -1);
 
-    /* Plain X -> jumps to Left (Xbox), remembers other=Right */
-    st = bt_apply_chord(st, 0, B_X, &clr);
-    assert(clr == -1);
-    assert(state_active(st) == SLOT_LEFT);
-    assert(state_other(st) == SLOT_RIGHT);
-    assert(state_flash_slot(st) == 3u);
-
-    /* Plain Y -> jumps back to Right (Switch), remembers other=Left */
-    st = bt_apply_chord(st, 0, B_Y, &clr);
-    assert(clr == -1);
-    assert(state_active(st) == SLOT_RIGHT);
-    assert(state_other(st) == SLOT_LEFT);
-
-    /* Home + Up -> recalls Up (Switch, flash slot 1), same mode so other stays Left */
-    st = bt_apply_chord(st, B_UP, 0, &clr);
+    /* Plain B -> jumps to Up (D-Input, flash slot 1, BT mode 1) */
+    st = bt_apply_chord(st, 0, B_B, &clr);
     assert(clr == -1);
     assert(state_active(st) == SLOT_UP);
     assert(state_flash_slot(st) == 1u);
-    assert(state_other(st) == SLOT_LEFT);
-    assert(!slot_is_xbox(st, SLOT_UP));
+    assert(state_bt_mode(st) == 1u);
 
-    /* Now Home + X -> jumps to Left (Xbox) and remembers other=Up! */
+    /* Plain B while already in D-Input -> no-op */
+    assert(bt_apply_chord(st, 0, B_B, &clr) == st);
+    assert(clr == -1);
+
+    /* Plain X -> jumps to Left (Xbox, flash slot 3, BT mode 3) */
     st = bt_apply_chord(st, 0, B_X, &clr);
     assert(clr == -1);
     assert(state_active(st) == SLOT_LEFT);
-    assert(state_other(st) == SLOT_UP);
+    assert(state_flash_slot(st) == 3u);
+    assert(state_bt_mode(st) == 3u);
 
-    /* Home + Down -> recalls Down (Xbox, flash slot 2), same mode so other stays Up */
+    /* Plain Y -> jumps back to Right (preferred Switch slot, flash slot 0, BT mode 0) */
+    st = bt_apply_chord(st, 0, B_Y, &clr);
+    assert(clr == -1);
+    assert(state_active(st) == SLOT_RIGHT);
+    assert(state_flash_slot(st) == 0u);
+    assert(state_bt_mode(st) == 0u);
+
+    /* Home + Down -> recalls Down (Switch, flash slot 2) */
     st = bt_apply_chord(st, B_DOWN, 0, &clr);
     assert(clr == -1);
     assert(state_active(st) == SLOT_DOWN);
     assert(state_flash_slot(st) == 2u);
-    assert(state_other(st) == SLOT_UP);
-
-    /* Home + Y -> jumps back to Up (last-used Switch slot), remembers other=Down! */
-    st = bt_apply_chord(st, 0, B_Y, &clr);
-    assert(clr == -1);
-    assert(state_active(st) == SLOT_UP);
-    assert(state_other(st) == SLOT_DOWN);
-
-    /* Home + X -> jumps back to Down (last-used Xbox slot)! */
-    st = bt_apply_chord(st, 0, B_X, &clr);
-    assert(clr == -1);
-    assert(state_active(st) == SLOT_DOWN);
-    assert(state_other(st) == SLOT_UP);
+    assert(state_bt_mode(st) == 0u);
 }
 
 static void test_reassign_and_all_same_mode(void) {
     int clr = -1;
-    uint16_t st = BT_STATE_DEFAULT; /* Up=Sw(1), Down=Xbox(2), Left=Xbox(3), Right=Sw(0); active=Right */
+    uint16_t st = BT_STATE_DEFAULT; /* Up=DInput(1), Down=Sw(2), Left=Xbox(3), Right=Sw(0); active=Right */
 
-    /* Reassign Up to Xbox (Home + Up + X): clears flash slot 1, switches to Up, remembers other=Right */
-    st = bt_apply_chord(st, B_UP, B_X, &clr);
-    assert(clr == 1);
-    assert(state_active(st) == SLOT_UP);
-    assert(state_other(st) == SLOT_RIGHT);
-    assert(slot_is_xbox(st, SLOT_UP));
+    /* Reassign Down to D-Input (Home + Down + B): clears flash slot 2, activates Down */
+    st = bt_apply_chord(st, B_DOWN, B_B, &clr);
+    assert(clr == 2);
+    assert(state_active(st) == SLOT_DOWN);
+    assert(slot_mode(st, SLOT_DOWN) == SLOT_MODE_DINPUT);
+    assert(state_bt_mode(st) == 1u);
 
-    /* Assigning Up to Xbox again while active -> no-op, does NOT clear flash slot */
-    assert(bt_apply_chord(st, B_UP, B_X, &clr) == st);
+    /* Assigning Down to D-Input again while active -> no-op, does NOT clear flash slot */
+    assert(bt_apply_chord(st, B_DOWN, B_B, &clr) == st);
     assert(clr == -1);
 
-    /* Reassign Right to Xbox too (now ALL 4 slots are Xbox!) */
-    st = bt_apply_chord(st, B_RIGHT, B_X, &clr);
-    assert(clr == 0);
-    assert(state_modes(st) == 0xFu);
+    /* Reassign all 4 slots to Xbox */
+    st = bt_apply_chord(st, B_UP,    B_X, &clr); assert(clr == 1);
+    st = bt_apply_chord(st, B_DOWN,  B_X, &clr); assert(clr == 2);
+    st = bt_apply_chord(st, B_RIGHT, B_X, &clr); assert(clr == 0);
+    assert(slot_mode(st, SLOT_UP)    == SLOT_MODE_XBOX);
+    assert(slot_mode(st, SLOT_DOWN)  == SLOT_MODE_XBOX);
+    assert(slot_mode(st, SLOT_LEFT)  == SLOT_MODE_XBOX);
+    assert(slot_mode(st, SLOT_RIGHT) == SLOT_MODE_XBOX);
     assert(state_active(st) == SLOT_RIGHT);
 
-    /* Press plain Home + Y when NO slot is Switch -> reassigns active slot (Right) back to Switch! */
+    /* Plain Home + B when NO slot is D-Input -> reassigns active slot (Right) to D-Input! */
+    st = bt_apply_chord(st, 0, B_B, &clr);
+    assert(clr == 0);
+    assert(state_active(st) == SLOT_RIGHT);
+    assert(slot_mode(st, SLOT_RIGHT) == SLOT_MODE_DINPUT);
+    assert(state_bt_mode(st) == 1u);
+
+    /* Plain Home + Y when NO slot is Switch -> reassigns active slot (Right) back to Switch! */
     st = bt_apply_chord(st, 0, B_Y, &clr);
     assert(clr == 0);
     assert(state_active(st) == SLOT_RIGHT);
-    assert(!slot_is_xbox(st, SLOT_RIGHT));
+    assert(slot_mode(st, SLOT_RIGHT) == SLOT_MODE_SW);
+    assert(state_bt_mode(st) == 0u);
 
-    /* Ambiguous chords (diagonal D-pad or X+Y together) -> ignored cleanly */
+    /* Ambiguous chords (diagonal D-pad or multiple face buttons) -> ignored cleanly */
     assert(bt_apply_chord(st, B_UP | B_LEFT, 0, &clr) == st);
     assert(clr == -1);
     assert(bt_apply_chord(st, 0, B_X | B_Y, &clr) == st);
     assert(clr == -1);
+    assert(bt_apply_chord(st, 0, B_B | B_X, &clr) == st);
+    assert(clr == -1);
+    assert(bt_apply_chord(st, 0, B_B | B_Y, &clr) == st);
+    assert(clr == -1);
     /* Diagonal D-pad with single X: D-pad invalid, falls through to plain X */
     uint16_t st2 = bt_apply_chord(st, B_UP | B_LEFT, B_X, &clr);
     assert(state_active(st2) != SLOT_RIGHT);
-    assert(slot_is_xbox(st2, state_active(st2)));
+    assert(slot_mode(st2, state_active(st2)) == SLOT_MODE_XBOX);
     assert(clr == -1);
 }
 
@@ -161,15 +189,16 @@ static void test_bdaddr_uniqueness_and_preservation(void) {
         { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06 },
         { 0xC9, 0xFA, 0xD6, 0x00, 0x00, 0x00 },
     };
+    static const int bt_modes[3] = { 0, 1, 3 };
 
     for (unsigned b = 0; b < sizeof(bases) / sizeof(bases[0]); ++b) {
         for (int one_s = 0; one_s <= 1; ++one_s) {
-            uint8_t addrs[9][6];
+            uint8_t addrs[13][6];
             unsigned n = 0;
 
-            /* 4 flash slots x 2 BT modes + mode 5 (2.4G) = 9 addresses */
-            for (int m_idx = 0; m_idx < 2; ++m_idx) {
-                int mode = m_idx ? 3 : 0;
+            /* 4 flash slots x 3 BT modes (0=Sw, 1=DInput, 3=Xbox) + mode 5 (2.4G) = 13 addresses */
+            for (unsigned m_idx = 0; m_idx < 3u; ++m_idx) {
+                int mode = bt_modes[m_idx];
                 for (uint8_t fslot = 0; fslot < 4u; ++fslot) {
                     stock_bdaddr_sim(addrs[n], bases[b], mode, one_s);
                     uint8_t stock_copy[6];
@@ -195,9 +224,9 @@ static void test_bdaddr_uniqueness_and_preservation(void) {
             assert(memcmp(addrs[n], m5_copy, 6) == 0);
             n++;
 
-            /* All 8 BT (slot, mode) addresses must be pairwise distinct! */
-            for (unsigned i = 0; i < 8u; ++i) {
-                for (unsigned j = i + 1u; j < 8u; ++j) {
+            /* All 13 addresses (12 BT + 2.4G) must be pairwise distinct! */
+            for (unsigned i = 0; i < n; ++i) {
+                for (unsigned j = i + 1u; j < n; ++j) {
                     assert(memcmp(addrs[i], addrs[j], 6) != 0);
                 }
             }
@@ -205,11 +234,121 @@ static void test_bdaddr_uniqueness_and_preservation(void) {
     }
 }
 
+static void test_shared_dinput_34b_packer(void) {
+    uint8_t wire[DINPUT_34B_BT_LEN];
+    memset(wire, 0xCC, sizeof(wire));
+    wire[0] = 0xA1u;
+    wire[1] = DINPUT_34B_REPORT_ID;
+
+    uint8_t imu[12];
+    for (uint8_t i = 0; i < 12u; ++i)
+        imu[i] = (uint8_t)(0x20u + i);
+
+    uint32_t btn = B_UP | B_RIGHT | B_A | B_PR | B_PL | B_MINUS | B_HOME | B_L4 | B_R4;
+    dinput_34b_pack_payload(wire + 2, btn, 0x44332211u, 0xBBu, 0xAAu, 0xD5u, imu);
+
+    assert(wire[0] == 0xA1u && wire[1] == 0x01u);
+    assert(wire[2] == 1u); /* Hat NE */
+    assert(wire[3] == 0x11u && wire[4] == 0x22u && wire[5] == 0x33u && wire[6] == 0x44u);
+    assert(wire[7] == 0xBBu && wire[8] == 0xAAu); /* RT, LT */
+    assert(wire[9] == (0x01u | 0x04u | 0x20u));   /* A + PR + PL */
+    assert(wire[10] == (0x04u | 0x10u));          /* SELECT + HOME */
+    assert(wire[11] == (0x01u | 0x02u));          /* L4 + R4 */
+    assert(wire[12] == 0u && wire[13] == 0u && wire[14] == 0u);
+    assert(wire[15] == 0xD5u);                    /* Battery + charging */
+    for (uint8_t i = 0; i < 12u; ++i)
+        assert(wire[16u + i] == (uint8_t)(0x20u + i));
+    for (uint8_t i = 28u; i < DINPUT_34B_BT_LEN; ++i)
+        assert(wire[i] == 0u);
+
+    /* NULL imu pointer leaves dst[14..25] untouched so controller can fill via STOCK_IMU_READ */
+    memset(wire + 16, 0x77, 12);
+    dinput_34b_pack_payload(wire + 2, 0u, 0x80808080u, 0u, 0u, 0x50u, NULL);
+    assert(wire[2] == 8u); /* Neutral hat */
+    for (uint8_t i = 0; i < 12u; ++i)
+        assert(wire[16u + i] == 0x77u);
+
+    /* Hair-trigger microswitch: B_ZL / B_ZR with low/zero Hall ADC snaps analog RT/LT to 255 */
+    dinput_34b_pack_payload(wire + 2, B_ZL, 0x80808080u, 0u, 0u, 0x50u, NULL);
+    assert(wire[7] == 0u && wire[8] == 255u && (wire[10] & 0x03u) == 0x01u);
+    dinput_34b_pack_payload(wire + 2, B_ZR, 0x80808080u, 10u, 20u, 0x50u, NULL);
+    assert(wire[7] == 255u && wire[8] == 20u && (wire[10] & 0x03u) == 0x02u);
+    /* Normal analog travel >= 31 is preserved smoothly even when B_ZL/B_ZR asserts */
+    dinput_34b_pack_payload(wire + 2, B_ZL | B_ZR, 0x80808080u, 120u, 150u, 0x50u, NULL);
+    assert(wire[7] == 120u && wire[8] == 150u && (wire[10] & 0x03u) == 0x03u);
+}
+
+static void test_wired_mode_switching_and_persistence(void) {
+    uint16_t tag = 0x0000u;
+    uint8_t probe = 0u;
+
+    /* Blank / uninitialized / corrupt tags default to XInput (3) with Switch auto-probe (5). */
+    assert(wired_decode_mode(0x0000u) == WIRED_MODE_XINPUT);
+    assert(wired_decode_mode(0xFFFFu) == WIRED_MODE_XINPUT);
+    assert(wired_decode_mode(0xA502u) == WIRED_MODE_XINPUT);
+    assert(wired_decode_mode(0xA505u) == WIRED_MODE_XINPUT);
+
+    /* Plain plug-in on fresh flash: XInput + auto-probe, does NOT dirty flash tag. */
+    assert(wired_select_mode(0x0000u, 0u, &tag, &probe) == WIRED_MODE_XINPUT);
+    assert(tag == 0x0000u && probe == 5u);
+
+    /* Hold B -> D-Input (1), no auto-probe (1), persists 0xA501. */
+    assert(wired_select_mode(0x0000u, B_B, &tag, &probe) == WIRED_MODE_DINPUT);
+    assert(tag == 0xA501u && probe == 1u);
+
+    /* Subsequent plain plug-in remembers D-Input without rewriting flash. */
+    uint16_t saved = tag;
+    assert(wired_select_mode(saved, 0u, &tag, &probe) == WIRED_MODE_DINPUT);
+    assert(tag == saved && probe == 1u);
+
+    /* Unrelated buttons (e.g. LB+RB, Home, D-pad) do NOT alter saved wired mode. */
+    assert(wired_select_mode(saved, B_L | B_R | B_HOME | B_UP, &tag, &probe) == WIRED_MODE_DINPUT);
+    assert(tag == saved && probe == 1u);
+
+    /* Ambiguous multi-face-button holds (B+X, B+Y, X+Y) keep saved mode safely. */
+    assert(wired_select_mode(saved, B_B | B_X, &tag, &probe) == WIRED_MODE_DINPUT);
+    assert(tag == saved && probe == 1u);
+    assert(wired_select_mode(saved, B_X | B_Y, &tag, &probe) == WIRED_MODE_DINPUT);
+    assert(tag == saved && probe == 1u);
+
+    /* Hold Y -> Switch Pro (0), no auto-probe (0), persists 0xA500. */
+    assert(wired_select_mode(saved, B_Y, &tag, &probe) == WIRED_MODE_SW);
+    assert(tag == 0xA500u && probe == 0u);
+    saved = tag;
+    assert(wired_select_mode(saved, 0u, &tag, &probe) == WIRED_MODE_SW);
+    assert(tag == saved && probe == 0u);
+
+    /* Hold X -> XInput (3), re-enables Switch auto-probe (5), persists 0xA503. */
+    assert(wired_select_mode(saved, B_X, &tag, &probe) == WIRED_MODE_XINPUT);
+    assert(tag == 0xA503u && probe == 5u);
+    saved = tag;
+    assert(wired_select_mode(saved, 0u, &tag, &probe) == WIRED_MODE_XINPUT);
+    assert(tag == saved && probe == 5u);
+
+    /* Analog->digital ZL/ZR synthesis gate: wired XInput must NOT synthesize
+     * B_ZL/B_ZR from analog travel even when rear slider is in BT Switch/D-Input! */
+    assert(wired_trigger_digital_enable(1, WIRED_MODE_XINPUT, 0u, 0u, 0u) == 0);
+    assert(wired_trigger_digital_enable(1, WIRED_MODE_XINPUT, 1u, 0u, 0u) == 0);
+    assert(wired_trigger_digital_enable(1, WIRED_MODE_XINPUT, 3u, 0u, 0u) == 0);
+    assert(wired_trigger_digital_enable(1, WIRED_MODE_XINPUT, 5u, 0u, 0u) == 0);
+    /* Wired Switch & wired D-Input DO synthesize digital ZL/ZR regardless of slider. */
+    assert(wired_trigger_digital_enable(1, WIRED_MODE_SW,     5u, 0u, 3u) == 1);
+    assert(wired_trigger_digital_enable(1, WIRED_MODE_DINPUT, 5u, 0u, 3u) == 1);
+    /* Wireless modes preserve exact stock behavior. */
+    assert(wired_trigger_digital_enable(0, WIRED_MODE_XINPUT, 0u, 2u, 0u) == 1);
+    assert(wired_trigger_digital_enable(0, WIRED_MODE_XINPUT, 1u, 2u, 0u) == 1);
+    assert(wired_trigger_digital_enable(0, WIRED_MODE_XINPUT, 3u, 2u, 0u) == 0);
+    assert(wired_trigger_digital_enable(0, WIRED_MODE_XINPUT, 5u, 2u, 0u) == 1);
+    assert(wired_trigger_digital_enable(0, WIRED_MODE_XINPUT, 5u, 2u, 3u) == 0);
+}
+
 int main(void) {
     test_defaults_and_migration();
     test_recall_and_mode_jump();
     test_reassign_and_all_same_mode();
     test_bdaddr_uniqueness_and_preservation();
-    printf("u2bt 4-slot unit tests: ALL PASSED\n");
+    test_shared_dinput_34b_packer();
+    test_wired_mode_switching_and_persistence();
+    printf("u2bt 4-slot + D-Input BT + wired USB unit tests: ALL PASSED\n");
     return 0;
 }
