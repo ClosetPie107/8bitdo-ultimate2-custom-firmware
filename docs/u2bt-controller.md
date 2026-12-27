@@ -33,7 +33,7 @@ On Linux. Your Bluetooth adapter and distance affect the wireless numbers.
 | --- | --- | --- | --- |
 | Wired D-Input | ~301 | ~301 | not in stock |
 | Wired XInput | ~283 | – | 250 *(4 ms, nominal)* |
-| Wired Switch Pro | ~107 | ~107 | ~107 *(unchanged)* |
+| Wired Switch Pro | 125 | 125 | ~107 |
 | 2.4G D-Input, custom receiver firmware | ~238 | ~238 | not in stock *(100 with custom receiver)* |
 | 2.4G XInput | ~243 | – | ~243 |
 | 2.4G Switch Pro, custom receiver firmware | 125 | 125 | 83 |
@@ -144,6 +144,7 @@ python3 tools/u2bt_ctrl_flash.py --fetch --restore --execute
   - Patches the USB PID at `0x01036853` (`600f` → `6012`) and stock's unused 136-byte HID report descriptor in place (`0x01036af3`: ID `0x03` → `0x01`, `0x01036b4c`: count `1` → `23`), keeping the `0x02`/`0x81` vendor reports.
   - Reuses `dinput_bt_build()` at `0x0102724e` with length `12` → `34` (`0x01027252`), and handles `Report ID 0x05` rumble on EP2 OUT (`0x0102e616` → `wired_dinput_out`).
   - Sets SysTick to 3 ms on enumeration (`0x010244f4` → `wired_dinput_enum`). Nominally 333 Hz, ~301 Hz measured with 100% fresh IMU.
+- **Wired Switch Pro (`USB_MODE == 0`, 125 Hz):** Lowers `EP 0x81 IN` `bInterval` (`0x01036abb`) from `4` → `1` ms while keeping the stock 8 ms SysTick (`0x01033ebc`). Stock's 4 ms USB polling delayed `usb_ep_ready` re-arming and quantized 8 ms ticks into 12/16 ms slips (`~107 Hz` measured); at 1 ms, wired Switch Pro holds `125.5 Hz` (`avg 7.98 ms`, `6–10 ms`, zero skipped ticks) with 125 Hz fresh gyro.
 - **Wired XInput (`USB_MODE == 3`, 3 ms):**
   - Lowers SysTick from 4 to 3 ms (`EP 0x81` already advertises `bInterval = 1 ms`), both on the main connect path (`0x0102f1b2`) and in the vendor-command connect helper (`0x0102793c` → `wired_xinput_alt_enum`). Nominally 333 Hz; measured over 15 s: ~283 Hz, `p50 = 3.0 ms`, `p99 = 6.0 ms`, `max = 9.0 ms`.
   - Keeps stock's `usb_ep_ready` handshake, and scales the EP1 IN stall-reset counter (`0x01021eba`: `10` → `14`) to keep the ~270 ms disconnect grace window.

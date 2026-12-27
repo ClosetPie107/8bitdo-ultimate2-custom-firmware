@@ -208,6 +208,13 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          "wired XInput vendor-cmd connect: set SysTick 3 ms (333 Hz) + EP1 ready once"),
         (0x01021EBA, bytes.fromhex("0e28"),
          "wired XInput EP1 IN stall reset: 10 -> 14 ticks (keep ~270 ms grace at 3 ms)"),
+        # Wired Switch Pro (USB_MODE = 0, config desc 0x01036a9a): EP 0x81 IN uses
+        # bInterval = 4 ms in stock, so any drift/jitter past an 8 ms SysTick boundary
+        # slips a full 4 ms to 12 ms (or skips a tick to 16 ms), averaging ~107 Hz.
+        # Lower bInterval to 1 ms (matching wired D-Input and XInput) while keeping the
+        # stock 8 ms SysTick report cadence (<= 125 Hz) intact for Switch 1/2 safety.
+        (0x01036ABB, bytes.fromhex("01"),
+         "wired Switch Pro EP 0x81 IN bInterval: 4 ms -> 1 ms"),
         # Mode 3 (Xbox Bluetooth Classic)
         (0x01027074, thumb_bl(0x01027074, syms["elite_build"]),
          "mode 3 input builder"),
