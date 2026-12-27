@@ -33,6 +33,27 @@ _hook_rf_stick_tx:
     .section .hook_peer_uart_send, "ax"
     tjl     s2_peer_uart_send_hook
 
+    .section .hook_peer_uart_rx, "ax"
+#ifdef S2_RF_DIAG
+    tmov    r3, #128                    /* as stock: no room in that build */
+    tshftl  r3, r3, #1
+#else
+    tjl     peer_uart_rx_stub
+
+/* Replaces `r3 = 256` at RAM 0x992, in the UART receive interrupt once the new bytes are in the ring and
+ * the interrupt flag is cleared. Any work before that point would lose bytes: the next ones arrive in
+ * the same DMA buffer. Stock reloads r0..r2 right after this and keeps nothing in ip. */
+    .section .text.peer_uart_rx, "ax"
+    .align  2
+    .thumb_func
+peer_uart_rx_stub:
+    tpush   {lr}
+    tjl     s2_peer_uart_rx
+    tmov    r3, #128
+    tshftl  r3, r3, #1
+    tpop    {pc}
+#endif
+
     .section .hook_rf_scan, "ax"
     tjl     rf_scan_stub
 

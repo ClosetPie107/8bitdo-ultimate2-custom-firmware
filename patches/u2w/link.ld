@@ -34,6 +34,8 @@ SECTIONS
     /* UART to the peer MCU: init at boot, and the only call that starts a transmission. */
     .hook_peer_uart_init 0x0000d8ee : { *(.hook_peer_uart_init) }
     .hook_peer_uart_send 0x00010530 : { *(.hook_peer_uart_send) }
+    /* In relocated code: UART receive interrupt (0x930), after it has stored the received bytes. */
+    .hook_peer_uart_rx 0x00000992 : { *(.hook_peer_uart_rx) }
     .hook_rf_imu_poll 0x0000e58c : { *(.hook_rf_imu_poll) }
 
     /* In relocated code: 1 ms button/stick scan timer (0x788); scan when a stick frame arrives instead. */

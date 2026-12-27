@@ -143,11 +143,16 @@ RF_CODE uint32_t s2_rf_imu_poll_due(uint32_t elapsed) {
 }
 
 RF_CODE static uint32_t rf_imu_poll_due(uint32_t elapsed) {
+    return rf_combo_ram.cap ? s2_imu_poll_400_due(elapsed) : elapsed > RF_IMU_POLL_STOCK_LINK;
+}
+
+/* 400 Hz, each poll right after a stick frame. Also used by wired D-Input (s2_usb_imu_poll), where the
+ * 2.4G poller does not run. */
+RF_CODE uint32_t s2_imu_poll_400_due(uint32_t elapsed) {
     rf_combo_state_t *s = &rf_combo_ram;
     uint8_t frames = RF_STICK_FRAMES;
     int new_frame = frames != s->frames;
     s->frames = frames;
-    if (!s->cap) return elapsed > RF_IMU_POLL_STOCK_LINK;
     if (elapsed < RF_IMU_POLL_COMBO + RF_IMU_POLL_MAX_WAIT) {
         uint32_t t = elapsed + s->late;
         if (t < RF_IMU_POLL_COMBO || (!new_frame && t < RF_IMU_POLL_COMBO + RF_IMU_POLL_MAX_WAIT)) return 0u;

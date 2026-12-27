@@ -27,6 +27,7 @@ from u2w_boot import (  # noqa: E402
 
 RELOCATED_SECTIONS = {
     ".hook_rf_ring_head": 0x02EE,
+    ".hook_peer_uart_rx": 0x0992,
     ".hook_rf_stick_send": 0x0372,
     ".hook_rf_ack": 0x0CAE,
     ".hook_rf_stick_tx": 0x06BE,
@@ -45,6 +46,7 @@ STOCK_HOOK_BYTES = {
     ".hook_rf_imu_poll": "0b 09 8c 02",  # r1 = [0xe5bc]; cmp r4, r1 at 0xe58c
     ".hook_rf_scan": "fa a3 9b f1",  # r3 = 250 << 6 at RAM 0x0794
     ".hook_peer_uart_init": "02 90 f9 99",  # tjl 0xfce4 at 0xd8ee
+    ".hook_peer_uart_rx": "80 a3 5b f0",  # r3 = 128 << 1 at RAM 0x0992
     ".hook_peer_uart_send": "ff 97 2c 9c",  # tjl 0xfd8c at 0x10530
     ".hook_usb_init": "03 90 89 9c",
     ".hook_usb_poll": "03 90 8a 9c",

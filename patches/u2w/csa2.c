@@ -597,11 +597,6 @@ int s2_rf_stick_tx_hook(uint32_t type, const void *buf, uint32_t len, uint32_t a
 #else
 #define USB_EXT_CODE __attribute__((noinline, section(".cave.ext.text")))   /* .cave is nearly full */
 #endif
-#ifdef S2_RF_DIAG
-#define USB_IMU_CODE               /* that build has more room in .cave than in .cave_ext */
-#else
-#define USB_IMU_CODE USB_EXT_CODE
-#endif
 #define S2_WM_TICK()     ((uint16_t)(REG_SYSTEM_TICK >> 10))   /* 15625 Hz, wraps after 4.19 s */
 
 /* USB RAM layout (256 B). Stock packs the endpoints for XInput: EP3 IN 0x10, EP4 IN 0x50, EP5 OUT 0x70,
@@ -717,30 +712,29 @@ int s2_usb_vbus_hook(int update) {
  * stock was 7.5 ms / 133.3 Hz) in the BT switch position, but skips it entirely in the 2.4G
  * position while USB is active. Fill exactly that gap for the wired Switch latch, reusing
  * stock's poll timestamp (0x845fa4) and peer-ready flag (0x845f84).
- * D-Input polls every 2.5 ms (400 Hz) in both switch positions; as the timestamp is shared, stock's
- * 3 ms poll then rarely gets its turn. Carry small delays over, or loop time would lower the rate.
+ * D-Input polls at 400 Hz in both switch positions, right after a stick frame (rf_combo.c). As the
+ * timestamp is shared, stock's 3 ms poll then rarely gets its turn.
  * 0x846040 != 0 is stock's own 50 ms poller (0xe4dc), so leave it alone. */
-#define USB_IMU_POLL_SWITCH 48000u
-#define USB_IMU_POLL_DINPUT 40000u
-#define USB_IMU_MAX_CARRY   10000u   /* 0.6 ms: polls stay at least ~1.9 ms apart */
-USB_IMU_CODE static void s2_usb_imu_poll(void) {
+#ifndef S2_RF_DIAG  /* no room in that build, which is only for 2.4G tests */
+USB_EXT_CODE static void s2_usb_imu_poll(void) {
     int dinput = USB_REGS[3] == USB_MODE_DINPUT;
-    uint32_t period = dinput ? USB_IMU_POLL_DINPUT : USB_IMU_POLL_SWITCH;
     uint32_t now = REG_SYSTEM_TICK;
     uint32_t elapsed = now - REG32(0x00845fa4u);
     if (USB_REGS[12] && REG8(0x00846040u) == 0u && (dinput || stock_is_non_ble()) &&
-        REG8(0x00845f84u) == 1u && elapsed > period) {
-        elapsed -= period;
-        REG32(0x00845fa4u) = dinput && elapsed < USB_IMU_MAX_CARRY ? now - elapsed : now;
+        REG8(0x00845f84u) == 1u && (dinput ? s2_imu_poll_400_due(elapsed) : elapsed > 48000u)) {
+        REG32(0x00845fa4u) = now;
         stock_uart_request(0x17u, 0, 0u, (const void *)0x0000e4b5u, 0u);
     }
 }
+#endif
 
 /* Hooked at 0xd9a8 (replaces `tjl 0x112c0`). */
 void s2_usb_poll_hook(void) {
     if (USB_REGS[3]) {
         s2_usb_ep_bufs();
+#ifndef S2_RF_DIAG
         s2_usb_imu_poll();
+#endif
     }
     if (!USB_REGS[3]) {
         stock_usb_poll();
