@@ -360,7 +360,8 @@ def main(argv: list[str] | None = None) -> int:
         "--rf-patch",
         type=Path,
         default=None,
-        help="EXPERIMENTAL: also apply a combined stick + IMU packet patch built by patches/u2w_dongle/build.py",
+        help="also apply the combined stick + IMU packet patch (dist/u2w-dongle-v1.06-combined-rf.patch.json); "
+        "only useful with the patched controller firmware",
     )
     args = ap.parse_args(argv)
 
@@ -411,7 +412,7 @@ def main(argv: list[str] | None = None) -> int:
         target, tail = build_target(stock)
         mode_label = "stock v1.06 (62.5 Hz)" if args.restore else "patched v1.06 (125 Hz Switch)"
         if tail:
-            mode_label += f" + EXPERIMENTAL combined RF packets ({len(tail)}-byte tail at {APP_END:#x})"
+            mode_label += f" + combined RF packets ({len(tail)}-byte tail at {APP_END:#x})"
         print(f"Stock source : {stock_src}")
         print(f"Target image : {mode_label}")
         print(f"Target SHA256: {sha256(target + tail)}")

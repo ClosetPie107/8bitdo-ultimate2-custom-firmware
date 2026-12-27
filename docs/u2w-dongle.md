@@ -27,7 +27,7 @@ python3 tools/u2w_dongle_flash.py
 ```bash
 python3 tools/u2w_dongle_flash.py --execute
 ```
-Reads stock v1.06 from the dongle's built-in staging slot if no local backup exists, updates only 2 sectors, and verifies read-back. **Unplug and replug** the receiver once finished.
+Reads stock v1.06 from the dongle's built-in staging slot if no local backup exists, updates only 3 sectors, and verifies read-back. **Unplug and replug** the receiver once finished.
 
 ### 3. Restore Stock v1.06 (62.5 Hz)
 ```bash
@@ -41,11 +41,10 @@ python3 tools/u2w_dongle_flash.py --restore --execute
 
 - **Root cause & patch:** Stock v1.06 calls its Switch Pro USB task every **8 ms (125 Hz)** (`ms_counter += 8`), but gates `0x30` report transmission at `0x0a1f4` (`+0x51f4`) with `last_tx_ms + 10 > ms_counter` (`tadds r1, #10`). Because `ms_counter` steps by `8`, every odd 8 ms tick is skipped (yielding 16 ms / 62.5 Hz). [`tools/u2w_dongle_flash.py`](../tools/u2w_dongle_flash.py) applies a 1-byte timing fix (`0x0a` → `0x08`) and recalculates the Telink CRC-32 and byte-sum checksums.
 - **Stick centre:** Stock sends `0xfff - (raw >> 4)` = `0x800` at rest, but its factory calibration (SPI `0x603d`, flash `0x0d145`) says centre and range are `0x7f0`. The patch sets centre `0x800`, range `0x7ff`, plus the same resting value in `0x21` replies and the initial report.
-- **Combined 2.4G stick + IMU packets (experimental, not in the default flash):** Measured in D-Input with both sticks moving: ~910 stick updates/s (was ~650) with IMU still at ~325/s. The patched dongle advertises support in ACK byte 5. A patched controller ([`rf_combo.c`](../patches/u2w/rf_combo.c)) then appends the latest IMU sample to stick packets (19 → 31 bytes) instead of spending a separate packet on it. Any mix with stock or older firmware keeps using separate packets. Code lives in the erased tail of the last app sector (`0xee00..0xefff`) and only runs when the controller sends something. Flash sector `0x5000` is not touched and the checksums are written last, so the bootloader can still restore stock after an interrupted flash. Needs the TC32 toolchain:
+- **Combined 2.4G stick + IMU packets (optional, `--rf-patch`):** Measured in D-Input with both sticks moving: ~910 stick updates/s (was ~650) with IMU still at ~325/s. The patched dongle advertises support in ACK byte 5. A patched controller ([`rf_combo.c`](../patches/u2w/rf_combo.c)) then appends the latest IMU sample to stick packets (19 → 31 bytes) instead of spending a separate packet on it. Any mix with stock or older firmware keeps using separate packets. Code lives in the erased tail of the last app sector (`0xee00..0xefff`) and only runs when the controller sends something. Flash sector `0x5000` is not touched and the checksums are written last, so the bootloader can still restore stock after an interrupted flash. Rebuilding it needs the TC32 toolchain (`patches/u2w_dongle/build.py`):
   ```bash
-  python3 patches/u2w_dongle/build.py --base backups/u2w-dongle-v1.06-full.bin
   # Dry-run; add --execute to flash. --restore --execute goes back to stock.
-  python3 tools/u2w_dongle_flash.py --rf-patch patches/u2w_dongle/build/u2w-dongle-v1.06-combined-rf.patch.json
+  python3 tools/u2w_dongle_flash.py --rf-patch dist/u2w-dongle-v1.06-combined-rf.patch.json
   ```
 - **Untouched flash regions:** The bootloader (`0x0000..0x4fff`), intact stock v1.06 staging copy (`0x12000..0x1ce00`, used for automatic bootloader recovery), and pairing records (`0x1e000..0x1ffff`) are never modified.
 - **Unit tests:**
