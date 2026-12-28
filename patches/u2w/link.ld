@@ -120,6 +120,9 @@ SECTIONS
     /* Battery percentage call inside the stock BLE notifier (0xe1cc). */
     .hook_batt_refresh 0x0000e1d0 : { *(.hook_batt_refresh) }
 
+    /* Square as button 16 in the stock D-Input report (0xe248), same size as the code it replaces. */
+    .dinput_square 0x0000e2d8 : { *(.dinput_square) }
+
     .hook_elite_notify 0x0000e460 : { *(.hook_elite_notify) }
 
     /* Stock IMU poll interval literal (0xe5bc in 0xe528: 120000 -> 48000 = 3.0 ms / 333 Hz). */

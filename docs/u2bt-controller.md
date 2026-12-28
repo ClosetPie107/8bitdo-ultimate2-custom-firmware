@@ -14,6 +14,7 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Cont
 
 - **D-Input over Bluetooth and USB**
   - Gyro, rumble and all 4 extra buttons (`L4`, `R4`, `PL`, `PR`) in Steam, without the 2.4G receiver. Stock has no D-Input mode.
+  - **Square** is sent as an extra button. Steam does not show it, but remapping apps can use it, for example for screenshots. See [Using the Square Button](square-button.md).
 - **Xbox over Bluetooth**, chosen when flashing with `--xbox`
   - **`one-s` (default):** Xbox One S. Works in the most places, including XInput on Windows, Linux and iPadOS 15.
   - **`elite`:** Xbox Elite Series 2 with **4 separate paddles** (`P1` = `R4`, `P2` = `PR`, `P3` = `L4`, `P4` = `PL`). Works on Windows, Linux and Android.
@@ -141,7 +142,7 @@ python3 tools/u2bt_ctrl_flash.py --fetch --restore --execute
 - **Hardware & flash layout:** Yichip `YC3121-L` (ARM Cortex-M0, QFN56, firmware type `97`). Only section 1 (application at `0x01018000`) and bootloader metadata (`0x01017000`, via `save-info`) are written; section 0, bootloader, and persistent pairing records (`0x0107c000–0x01080000`) are never touched and verified unchanged before committing.
 - **D-Input Bluetooth Classic (`2dc8:6012`):**
   - **Mode:** Revives stock's dormant mode 1 (`GAMEPAD_J_M`) with a cave copy of its 502-byte SDP blob. This fixes stock's 9-byte `HIDDescriptorList` length overrun and leaves `0x01037cea` untouched for 2.4G mode 5.
-  - **Reports:** Embeds the 116-byte descriptor of the Ultimate 2 34-byte report (`Report ID 0x01` + `0x05` rumble, PnP `2dc8:6012` with USB-IF source). Inputs go through the shared [`patches/u2bt_common/dinput_34b.h`](../patches/u2bt_common/dinput_34b.h) packer, with live 6-axis IMU (`0x0101f460`) and hair-trigger snap.
+  - **Reports:** Embeds the 116-byte descriptor of the Ultimate 2 34-byte report (`Report ID 0x01` + `0x05` rumble, PnP `2dc8:6012` with USB-IF source). Inputs go through the shared [`patches/u2bt_common/dinput_34b.h`](../patches/u2bt_common/dinput_34b.h) packer, with live 6-axis IMU (`0x0101f460`) and hair-trigger snap. Square (bit 22 of the button word) is button 16.
   - **Rumble:** Handles `Report ID 0x05` on both Interrupt OUT (`0xa2`) and Control `SET_REPORT` (`0x52`) via `0x0102f248`.
   - **Timing:** Skips `BT_ResetFeatures` and negotiates `BT_SetSniff(1, 12)` (7.50 ms / 133.3 Hz) instead of stock's 24 slots (15 ms). Stock would round the matching SysTick down to 7 ms, faster than the radio, so reports could queue up. The hook at `0x0101a646` (`bt_sniff_systick`) sets 7.60 ms (`364,800` cycles) instead. Measured: 131.6–131.9 Hz, `p50 = 7.8 ms`, `max = 15.0 ms`, 100% fresh IMU.
   - **Test mode:** Disables stock's hidden `R + B + USB` test-mode branch (`0x0102a61e`).

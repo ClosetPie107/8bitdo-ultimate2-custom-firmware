@@ -220,6 +220,7 @@ static void test_dinput_pack_and_send(void) {
                  | 0x02000000u   /* PL -> b0 bit 5 (0x20) */
                  | 0x00000008u   /* SELECT -> b1 bit 2 */
                  | 0x00200000u   /* L4 -> b2 bit 0 (0x01) */
+                 | 0x00400000u   /* Square -> b1 bit 7 */
                  | 0x40000000u;  /* R4 -> b2 bit 1 (0x02) */
     dinput_pack_hook(btn, 0x44332211u, 0x0000aabb, &wire[1]);
     dinput_send_hook(0, wire, 12);
@@ -235,7 +236,7 @@ static void test_dinput_pack_and_send(void) {
     assert(g_usb_send_last_buf[4] == 0x33u && g_usb_send_last_buf[5] == 0x44u);
     assert(g_usb_send_last_buf[6] == 0xbbu && g_usb_send_last_buf[7] == 0xaau); /* RT=0xbb, LT=0xaa */
     assert(g_usb_send_last_buf[8] == (0x01u | 0x20u)); /* A + PL */
-    assert(g_usb_send_last_buf[9] == 0x04u);
+    assert(g_usb_send_last_buf[9] == (0x04u | 0x80u)); /* SELECT + Square */
     assert(g_usb_send_last_buf[10] == 0x03u); /* L4 + R4 */
     assert(g_usb_send_last_buf[11] == 0u && g_usb_send_last_buf[12] == 0u && g_usb_send_last_buf[13] == 0u);
     assert(g_usb_send_last_buf[14] == 0x5au);

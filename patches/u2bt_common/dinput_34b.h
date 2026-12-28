@@ -12,7 +12,8 @@
  *   dst[5]      RT (wire data[6], Accelerator 0xC4)
  *   dst[6]      LT (wire data[7], Brake 0xC5)
  *   dst[7]      b0: A(0), B(1), PR(2), X(3), Y(4), PL(5), LB(6), RB(7)
- *   dst[8]      b1: LT(0), RT(1), SELECT(2), START(3), HOME(4), L3(5), R3(6)
+ *   dst[8]      b1: LT(0), RT(1), SELECT(2), START(3), HOME(4), L3(5), R3(6),
+ *               Square/Capture(7) = button 16, unused by SDL
  *   dst[9]      b2: L4(0), R4(1)
  *   dst[10..12] 0
  *   dst[13]     battery byte (0..100, bit 7 = charging)
@@ -82,6 +83,7 @@ static inline __attribute__((always_inline)) void dinput_34b_pack_payload(
     if (btn & 0x00020000u) b1 |= 0x10u; /* HOME */
     if (btn & 0x00000002u) b1 |= 0x20u; /* L3 */
     if (btn & 0x00000004u) b1 |= 0x40u; /* R3 */
+    if (btn & 0x00400000u) b1 |= 0x80u; /* Square (Capture in Switch mode) */
 
     if (btn & 0x00200000u) b2 |= 0x01u; /* L4 (wire data[10] bit 0) */
     if (btn & 0x40000000u) b2 |= 0x02u; /* R4 (wire data[10] bit 1) */

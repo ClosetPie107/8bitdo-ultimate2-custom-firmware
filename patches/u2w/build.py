@@ -65,6 +65,9 @@ STOCK_HOOK_BYTES = {
     ".hook_usb_setup_data": "ff 97 1b 9f",
     ".hook_usb_ep6_rx": "fd 97 57 98",
     ".hook_usb_ep6_vendor": "fe 97 3e 9a",
+    ".dinput_square": (  # button bits 2, 3 and 0 at 0xe2d8
+        "5a f7 04 c5 80 a2 d2 f1 11 38 02 03 11 32 1a f7 04 c5 80 a2 d2 f0 11 38 02 03 11 32 "
+        "da f7 04 c5 80 a2 12 f1 11 38 02 03 11 32"),
     ".hook_batt_refresh": "ff 97 a8 9e",  # tjl 0xdf24 at 0xe1d0
     ".imu_poll_interval": "c0 d4 01 00",  # 120000 ticks (7.5 ms / 133.3 Hz) at 0xe5bc
     ".hook_adv_enable": "08 90 99 98",  # tjl 0x15768 at 0xd632

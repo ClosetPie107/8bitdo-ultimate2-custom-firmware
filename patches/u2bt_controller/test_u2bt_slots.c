@@ -269,6 +269,10 @@ static void test_shared_dinput_34b_packer(void) {
         assert(wire[16u + i] == 0x77u);
 
     /* Hair-trigger microswitch: B_ZL / B_ZR with low/zero Hall ADC snaps analog RT/LT to 255 */
+    dinput_34b_pack_payload(wire + 2, 1u << 22, 0x80808080u, 0u, 0u, 0x50u, NULL);
+    assert(wire[9] == 0u && wire[10] == 0x80u && wire[11] == 0u); /* Square -> button 16 only */
+    dinput_34b_pack_payload(wire + 2, ~(1u << 22), 0x80808080u, 0u, 0u, 0x50u, NULL);
+    assert(wire[9] == 0xffu && wire[10] == 0x7fu && wire[11] == 0x03u);
     dinput_34b_pack_payload(wire + 2, B_ZL, 0x80808080u, 0u, 0u, 0x50u, NULL);
     assert(wire[7] == 0u && wire[8] == 255u && (wire[10] & 0x03u) == 0x01u);
     dinput_34b_pack_payload(wire + 2, B_ZR, 0x80808080u, 10u, 20u, 0x50u, NULL);

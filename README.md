@@ -27,6 +27,10 @@ Unofficial open-source firmware patches for all four **8BitDo Ultimate 2** hardw
 - **Linux:** you may need `sudo` or a `udev` rule granting access to boot mode (`2dc8:3208`) and receiver VID/PIDs.
 - **No compiler needed to flash:** prebuilt patch files in `dist/` contain only our patch sections.
 
+## More Guides
+
+- [Using the Square button in D-Input](docs/square-button.md): map it to screenshots or another action, on all four devices
+
 ## Repository Layout
 
 - [`docs/`](docs/) — User guides, flashing instructions, and technical/developer notes for each target

@@ -13,6 +13,7 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth 2.4G
 ## Features
 
 - **D-Input mode** (not available in stock): gyro, rumble and all 4 extra buttons (`L4`, `R4`, `PL`, `PR`), recognised by Steam Input right away. Gyro runs at **~238 Hz** with the [custom controller firmware](u2bt-controller.md), or 100 Hz with a stock controller.
+- **Square as an extra button in D-Input:** Steam does not show it, but remapping apps can use it, for example for screenshots. See [Using the Square Button](square-button.md).
 - **125 Hz Switch Pro mode** (stock: 83 Hz), the same as a wired Switch Pro Controller.
 - **Switch modes while connected**, with a button combo. The receiver remembers your choice. Stock has no way to choose a mode: it picks XInput or Switch Pro by itself.
 
