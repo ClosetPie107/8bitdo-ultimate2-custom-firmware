@@ -227,8 +227,31 @@ int s2_phy_update_cb(void) {
     return 0;
 }
 
+/* Stock 8BitDo, Xbox and Switch 1 mode: time each report to the radio instead of a free-running timer.
+ * Stock's BLE loop (0xd6a0) sends once more than REG_REPORT_US has passed since REG_REPORT_LAST, then
+ * restarts from "now". Every main loop delay adds up, so with a 7.5 ms interval the reports were ~8.4 ms
+ * apart and about 1 in 8 connection events stayed empty (~117 instead of 133 reports/s).
+ * Runs in the LL interrupt at the start of every connection event: makes the next report due
+ * S2_PACE_LEAD before the next event. Stock's restart is then always overruled by the next event.
+ * The lead has to cover one main loop pass; more of it only makes the reports older. The interval comes
+ * from the LL, as stock updates its own copy only after a parameter update, not on connect. */
+#define REG_REPORT_US     REG32(0x00845a00u)
+#define REG_REPORT_LAST   REG32(0x00845f04u)
+#define REG_CONN_INTERVAL REG32(0x00844bbcu)   /* 16 MHz ticks */
+#define S2_PACE_LEAD      (188u << 8)          /* 3.0 ms in 16 MHz ticks */
+
+#ifndef S2_RF_DIAG  /* no room in that build, which is only for 2.4G tests */
+void s2_pace_cb(void) {
+    REG_REPORT_US = REG_CONN_INTERVAL >> 4;
+    REG_REPORT_LAST = REG_SYSTEM_TICK - S2_PACE_LEAD;
+}
+#endif
+
 /* Called from SRAM brx (0x3246) on every connection event right after rf_set_channel */
 int s2_phy_switch_cb(void) {
+#ifdef SW1_MODE
+    s2_pace_cb();
+#endif
     uint8_t target = BLT_CONN_PHY[1];
     if (target != REG_PHY_HW && (target == 1u || target == 2u)) {
         rf_ble_switch_phy_1m_2m(target);
@@ -323,7 +346,12 @@ __attribute__((section(".cave.init")))
 void ble_init_hook(void) {
     stock_ll_init_slave();
     s2_rf_combo_init();     /* the 2.4G loop runs briefly when the mode switch is flipped, before the reboot */
-    if (S2_STOCK_BT) return;
+    if (S2_STOCK_BT) {
+#ifndef S2_RF_DIAG
+        REG_PHY_SWITCH_CB = (uint32_t)&s2_pace_cb;
+#endif
+        return;
+    }
 
     uint8_t *p = (uint8_t *)S2_STATE;
     for (unsigned i = 0; i < S2_STATE_BYTES; i++) {
@@ -516,6 +544,9 @@ int s2_input_report_hook(void) {
 }
 
 /* Stock pairing can start while already advertising, without redoing BLE init. */
+#if !defined(SW1_MODE) && !defined(S2_RF_DIAG)
+__attribute__((section(".cave.ext.text")))   /* .cave is nearly full */
+#endif
 void s2_start_pairing_hook(void) {
 #ifndef SW1_MODE
     if (!S2_STOCK_BT) s2_pairing_advertising((uint16_t)(REG_SYSTEM_TICK >> 16));

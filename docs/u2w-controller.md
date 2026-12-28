@@ -45,9 +45,9 @@ On Linux, while moving both sticks. Your adapter and distance to the receiver af
 | 2.4G D-Input (stock v1.10) | 1000 | ~837 | ~117 *(130 at rest)* |
 | 2.4G D-Input | 1000 | ~650 | ~325 |
 | 2.4G D-Input, faster receiver patch | 1000 | 785–860 | ~400 |
-| Bluetooth, 8BitDo mode | ~117 | ~117 | ~117 |
-| Bluetooth, Xbox `series` | ~120 | ~120 | – |
-| Bluetooth, Switch 1 mode | ~115 | ~115 | ~115 |
+| Bluetooth, 8BitDo mode | ~133 | ~133 | ~133 |
+| Bluetooth, Xbox `series` | ~133 | ~133 | – |
+| Bluetooth, Switch 1 mode | ~133 | ~133 | ~133 |
 
 ## Recommended Bluetooth Mode by Host
 
@@ -177,6 +177,7 @@ Put the controller in USB boot mode first, as above.
 - **1000 Hz wired D-Input:** Stock contains USB descriptors for D-Input, but never turns that mode on (nothing in v1.10 sets the mode flag at `0x84651b`). This firmware does, replaces the HID report descriptor (`0x1bc8c`), lowers the EP4 IN `bInterval` in the configuration descriptor (`0x1be3d`) from 4 to 1 ms, and polls the IMU at 400 Hz in this mode. Also moves the USB buffers of EP4 IN and EP5 OUT apart (`0x00` / `0x40` instead of `0x50` / `0x70`), because each 34-byte report would overwrite the first 2 bytes of a rumble command that is still waiting (earlier versions of this firmware had that bug, at 250 Hz). XInput gets the stock layout back on the next attach.
 - **Stick freeze workaround:** The stock stick chip (CH32X035) sometimes misreads its 256-byte receive buffer when it wraps and answers old requests again, which stops both sticks for ~17 ms. Shortly before each wrap, the patch pads one IMU request with zero bytes, so the chip is busy and does not look at the buffer while it wraps ([`peer_uart.c`](../patches/u2w/peer_uart.c)). To know where the buffer wraps on every controller, it sends the stick chip nothing after power-on until its first stick data arrives, and counts the bytes from there. Measured in wired D-Input: no freezes in 5 minutes, against up to 6 with earlier versions of this firmware. Stock v1.10 showed one ~12 ms stick freeze in 90 s of 2.4G D-Input movement (rarer because fewer IMU requests cross the 256-byte wrap).
 - **Bluetooth send queue limit:** In stock 8BitDo, Xbox and Switch 1 mode, a new input report is skipped while two or more packets still wait to be sent, so old reports do not pile up and arrive late. One waiting packet is allowed, because hosts such as macOS only acknowledge it at the next connection event.
+- **133 Hz reports over Bluetooth:** In stock 8BitDo, Xbox and Switch 1 mode, a free-running timer decides when to send a report, so reports were ~8.4 ms apart and about 1 in 8 connection events stayed empty (115–120 reports/s). The patch times each report to 3 ms before the next connection event ([`csa2.c`](../patches/u2w/csa2.c)), which gives one report per event at a 7.5 ms interval.
 - **Linux BLE PnP ID fix:** Changes stock v1.10's invalid BLE PnP ID Vendor Source byte from `0x12` → `0x02` so BlueZ exposes `2dc8:6012` to `60-steam-input.rules`.
 - **Xbox BLE report formats:** `--xbox series` uses a 16-byte Xbox Series X|S (`045e:0b13`) descriptor based on ESP32-BLE-CompositeHID. `--xbox elite` (`045e:0b22`, fw 5.13+) matches the genuine Elite 2 report map (sticks, `Brake`/`Accelerator` triggers, sparse buttons, profile byte, paddle nibble). `--xbox elite-legacy` (`045e:0b05`) uses the 39-byte `8bitdo-ultimate-toolkit` report format with Apple Core Haptics quadratic / SDL linear rumble scaling and live 6-axis IMU in raw report `bytes 23–34`.
 - **Flashing safety & layout:** Verifies stock v1.10 (`SHA-256 43d8cd22...`), keeps the RISC-V peer image byte-identical, checks Telink CRC-32 + checksum, writes header sector `0x5000` last, and verifies every sector on read-back. Restoring replaces `[0x5000, 0x29000)` (including `.cave_tail` at `0x286b0` and `.cave_ext` at `0x28800`) while leaving bond/mode sectors (`0x2b000`/`0x2c000`) untouched.
@@ -222,7 +223,7 @@ python3 patches/u2w/export_dist.py --base backups/u2w-stock-v1.10.image.bin \
     --variant switch1 --out dist/u2w-v1.10-switch1.patch.json
 ```
 
-> **Space:** the `switch2` build has only 32 bytes left in `.cave`, and the `--usb-trace` debug build is currently 20 bytes too big to build.
+> **Space:** the `switch2` build has only 48 bytes left in `.cave`, and the `--usb-trace` debug build is currently 4 bytes too big to build.
 
 > **GATT alignment note:** Switch 2 GATT declaration values share UUID bytes with their value attributes. Keep those UUID pointers word-aligned for the stock ATT lookup. When changing this layout, verify uncached Find Information, Read By Type (`0x2803` and a 128-bit characteristic UUID), and a direct declaration read on hardware.
 
