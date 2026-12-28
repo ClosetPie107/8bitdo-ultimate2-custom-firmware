@@ -109,7 +109,9 @@ python3 tools/u2bt_ctrl_flash.py --fetch --xbox elite --execute   # Xbox Elite S
 ```
 Wait ~1–2 minutes until you see `application and persistent records verified`, `save-info OK`, and `reset sent`.
 
-To upgrade later, run the same command again with the same `--xbox` option. Your pairings are kept. If you change the `--xbox` option, remove the Xbox pairing on your device and pair again.
+**Optional:** add `--pid 0x6011` to identify as an Ultimate 2 Bluetooth in D-Input mode (cable and Bluetooth) instead of an Ultimate 2 Wireless (`0x6012`). Steam then draws A/B/X/Y in the right places, but only has a generic controller picture and names for it. It needs a recent Steam, or SDL 3.4.22 or newer. After changing it, remove the D-Input pairing on your device and pair again.
+
+To upgrade later, run the same command again with the same options. Your pairings are kept. If you change the `--xbox` option, remove the Xbox pairing on your device and pair again.
 
 ### 4. Restore Stock Public v2.01
 Enter `LB + RB + USB` boot mode and run:
@@ -130,6 +132,7 @@ python3 tools/u2bt_ctrl_flash.py --fetch --restore --execute
   - **Rumble:** Handles `Report ID 0x05` on both Interrupt OUT (`0xa2`) and Control `SET_REPORT` (`0x52`) via `0x0102f248`.
   - **Timing:** Skips `BT_ResetFeatures` and negotiates `BT_SetSniff(1, 12)` (7.50 ms / 133.3 Hz) instead of stock's 24 slots (15 ms). Stock would round the matching SysTick down to 7 ms, faster than the radio, so reports could queue up. The hook at `0x0101a646` (`bt_sniff_systick`) sets 7.60 ms (`364,800` cycles) instead. Measured: 131.6–131.9 Hz, `p50 = 7.8 ms`, `max = 15.0 ms`, 100% fresh IMU.
   - **Test mode:** Disables stock's hidden `R + B + USB` test-mode branch (`0x0102a61e`).
+  - **Product ID (`--pid 0x6011`):** The flasher checks the normal image against its SHA-256, then changes the ID in the USB device descriptor (`0x01036853`) and in the cave copy of the SDP PnP record.
 - **Bluetooth and rumble on Linux:** For every packet it sends, Linux takes the link out of Sniff mode for about 150–450 ms. With 20 rumble commands per second, the rate measured with an Intel AX210 was ~90 Hz. A steady rumble does not affect it.
 - **Xbox profiles & Windows stability fix:**
   - `--xbox one-s` (`045e:02fd`): genuine Xbox One S fw 4.8+ Bluetooth Classic HID descriptor (16-byte input report, `X`/`Y`/`Z`/`Rz` sticks, 10-bit `Brake`/`Accelerator` triggers with hair-trigger snap, hat, sparse 15-button layout + `AC Back`, Report 2 `AC Home` Guide, Report 3 rumble).

@@ -54,7 +54,7 @@ python3 tools/u2bt_flash.py --fetch --restore --execute
 *(Or pass `--base backups/u2bt-dongle-stock-v1.03.dat --restore --execute` offline, or use 8BitDo's official Firmware Updater.)*
 
 ### Optional Flags
-- `--pid 0x6011` — Use the receiver's own PID in D-Input mode instead of `0x6012`.
+- `--pid 0x6011` — Use the receiver's own PID in D-Input mode instead of `0x6012`. Steam then draws A/B/X/Y in the right places, but only has a generic controller picture and names for it. It needs a recent Steam, or SDL 3.4.22 or newer.
 - `--name "8BitDo UM 2 Receiver"` — Custom 20-character ASCII USB product string for D-Input mode.
 - `--base <path/to/stock.dat>` — Use a local stock public v1.03 `.dat` instead of `--fetch`.
 

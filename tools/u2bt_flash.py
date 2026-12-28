@@ -178,9 +178,13 @@ def find_boot_devices(path: str | None = None) -> list[dict]:
 
 
 def _is_likely_u2bt_receiver(d: dict, *, explicit_path: bool = False) -> bool:
-    """Filter out unrelated 2dc8:6012 devices (e.g. a wired Ultimate 2 Wireless controller)."""
+    """Filter out other devices with the same IDs (e.g. a wired Ultimate 2 controller)."""
     if explicit_path:
         return True
+    if d.get("vendor_id") == VID_8BITDO and d.get("product_id") == 0x6011:
+        # A wired Ultimate 2 Bluetooth controller flashed with --pid 0x6011
+        prod = (d.get("product_string") or "").lower()
+        return "controller" not in prod or "receiver" in prod
     if d.get("vendor_id") == VID_8BITDO and d.get("product_id") == 0x6012:
         prod = (d.get("product_string") or "").lower()
         # Require a receiver-identifying product string unless --path was passed explicitly.

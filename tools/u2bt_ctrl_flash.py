@@ -205,6 +205,12 @@ def main() -> int:
         "(standard 16-byte report, broadest compatibility including Windows XInput & iPadOS; default), "
         "elite = Xbox Elite Series 2 045e:0b05 (39-byte report with 4 independent paddles)",
     )
+    ap.add_argument(
+        "--pid", type=lambda s: int(s, 0), choices=cp.DINPUT_PIDS, metavar="PID",
+        help="D-Input product ID, wired and Bluetooth: 0x6012 = Ultimate 2 Wireless (default), "
+        "0x6011 = Ultimate 2 Bluetooth receiver (A/B/X/Y drawn in the right place in Steam, but "
+        "a generic controller profile; needs SDL 3.4.22+)",
+    )
     ap.add_argument("--restore", action="store_true",
                     help="flash exact stock v2.01 section 1 instead of applying --patch")
     ap.add_argument("--execute", action="store_true", help="actually erase and write")
@@ -217,10 +223,14 @@ def main() -> int:
             sys.exit("--restore cannot be combined with --package")
         if a.xbox:
             sys.exit("--xbox cannot be combined with --package")
+        if a.pid:
+            sys.exit("--pid cannot be combined with --package")
         raw = a.package.read_bytes()
     else:
         if a.restore and a.xbox:
             sys.exit("--xbox cannot be combined with --restore")
+        if a.restore and a.pid:
+            sys.exit("--pid cannot be combined with --restore")
         stock_dat = (
             cp.fetch_public_201(cache_path=DEFAULT_STOCK_CACHE)
             if a.fetch else cp.load_stock_dat(a.base)
@@ -231,11 +241,14 @@ def main() -> int:
             print("mode: RESTORE exact stock v2.01 (section 1 only)")
         else:
             opts = {"xbox": a.xbox} if a.xbox else None
-            raw, _ = cp.apply_patch_file(stock_dat, a.patch, opts)
+            pid = a.pid or cp.DEFAULT_DINPUT_PID
+            raw, _ = cp.apply_patch_file(stock_dat, a.patch, opts, dinput_pid=pid)
             print(f"mode: PATCH using {a.patch}")
             for name, (default, choices) in cp.patch_options(a.patch).items():
                 chosen = (opts or {}).get(name, default)
                 print(f"option --{name}: {chosen} (choices: {', '.join(choices)}; default {default})")
+            print(f"option --pid: {pid:#06x} (choices: "
+                  f"{', '.join(f'{p:#06x}' for p in cp.DINPUT_PIDS)}; default {cp.DEFAULT_DINPUT_PID:#06x})")
 
     secs, sec = rp.app_section(raw)
     if a.package and len(secs) != 1:

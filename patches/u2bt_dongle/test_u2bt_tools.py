@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import u2bt_extract as ex  # noqa: E402
+import u2bt_flash as uf  # noqa: E402
 import u2bt_patch as up  # noqa: E402
 import u2bt_repack as rp  # noqa: E402
 
@@ -182,6 +183,16 @@ def test_dist_patch_manifest_and_guards() -> None:
 def main() -> int:
     test_extract_and_repack_roundtrip()
     test_dist_patch_manifest_and_guards()
+    # 2dc8:6011 / 6012 can also be a wired controller: only the receiver may be rebooted for flashing
+    for pid, product, want in (
+        (0x6011, "8BitDo U2BT Receiver", True), (0x6011, "8BitDo UM 2 Receiver", True),
+        (0x6011, "8BitDo Ultimate 2 Controller", False),
+        (0x6012, "8BitDo U2BT Receiver", True), (0x6012, "8BitDo Ultimate 2 Controller", False),
+        (0x3109, "", True),
+    ):
+        dev = {"vendor_id": 0x2DC8, "product_id": pid, "product_string": product}
+        assert uf._is_likely_u2bt_receiver(dev) is want, (hex(pid), product)
+
     print("PASS: all U2BT Python tool & patch-manifest tests passed.")
     return 0
 

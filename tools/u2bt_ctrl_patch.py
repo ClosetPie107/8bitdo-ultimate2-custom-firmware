@@ -41,6 +41,11 @@ MODE1_SDP_ADDR, MODE1_SDP_LEN = 0x01037CEA, 0x1F6
 MODE1_DESC_OFF, MODE1_DESC_LEN = 0xD8, 116
 MODE1_PNP_OFF = 0x1DF                     # 09 02 02 09 60 0f
 PNP_PID_DINPUT = bytes.fromhex("6012")
+USB_PID_DINPUT_ADDR = 0x01036853          # wired D-Input device descriptor idProduct (little-endian)
+# 0x6012 = Ultimate 2 Wireless (works with older SDL/Steam); 0x6011 = Ultimate 2 Bluetooth receiver
+# (SDL 3.4.22+; Steam only has a generic profile for it).
+DEFAULT_DINPUT_PID = 0x6012
+DINPUT_PIDS = (0x6012, 0x6011)
 DINPUT_SDP_META_PLACEHOLDER = struct.pack("<II", 0x44495344, MODE1_SDP_LEN)
 
 # Ultimate 2 34-byte D-Input HID Report Descriptor for BT Classic (116 bytes):
@@ -375,11 +380,15 @@ def apply_patch_file(
     stock_dat: bytes,
     patch_path: Path,
     options: dict[str, str] | None = None,
+    dinput_pid: int = DEFAULT_DINPUT_PID,
 ) -> tuple[bytes, bytes]:
     """Apply a redistribution-safe u2bt-ctrl-yc3121-patch-v1 JSON file onto stock v2.01 .dat.
 
+    dinput_pid replaces the D-Input product ID (wired and Bluetooth) after the image hash is checked.
     Returns (repacked_section1_dat, patched_plaintext_app).
     """
+    if dinput_pid not in DINPUT_PIDS:
+        raise ValueError(f"unsupported D-Input PID {dinput_pid:#06x}")
     stock_app = validate_stock_dat(stock_dat)
     doc = json.loads(patch_path.read_text(encoding="utf-8"))
 
@@ -437,12 +446,12 @@ def apply_patch_file(
 
     if "dinput_sdp_meta_off" in active:
         dinput_rdesc = bytes.fromhex(active.get("dinput_rdesc_hex", RDESC_34B_BT.hex()))
-        dinput_pid = bytes.fromhex(active.get("dinput_pnp_pid", PNP_PID_DINPUT.hex()))
+        dinput_pnp = bytes.fromhex(active.get("dinput_pnp_pid", PNP_PID_DINPUT.hex()))
         m1_o = MODE1_SDP_ADDR - BASE
         dinput_sdp = build_mode1_sdp(
             bytes(stock_app[m1_o:m1_o + MODE1_SDP_LEN]),
             rdesc=dinput_rdesc,
-            pnp_pid=dinput_pid,
+            pnp_pid=dinput_pnp,
         )
         dinput_sdp_addr = sdp_addr + len(sdp_padded)
         patch_dinput_sdp_meta(cave, int(active["dinput_sdp_meta_off"]), dinput_sdp_addr)
@@ -478,6 +487,18 @@ def apply_patch_file(
         raise ValueError(
             f"patched app SHA-256 mismatch: {sha256(patched_app)} != {active.get('patched_app_sha256')}"
         )
+
+    if dinput_pid != DEFAULT_DINPUT_PID:
+        if "dinput_sdp_meta_off" not in active:
+            raise ValueError("patch file has no D-Input mode")
+        out = bytearray(patched_app)
+        for addr, order in ((USB_PID_DINPUT_ADDR, "little"),
+                            (dinput_sdp_addr + MODE1_PNP_OFF + 4, "big")):
+            off = addr - BASE
+            if out[off:off + 2] != DEFAULT_DINPUT_PID.to_bytes(2, order):
+                raise ValueError(f"D-Input PID not found at {addr:#010x}")
+            out[off:off + 2] = dinput_pid.to_bytes(2, order)
+        patched_app = bytes(out)
 
     out_dat = rp.build(stock_dat, patched_app)
     return out_dat, patched_app
