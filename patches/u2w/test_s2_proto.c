@@ -399,9 +399,9 @@ int main(void) {
     g_s2_test_state.cccd_pro2[0] = 0x01;
     g_s2_test_state.enabled_features = 0x2f;
     mock_btn = (1u << 12) | (1u << 9) | (1u << 6) | (1u << 16);
-    /* LS: X=0x00 (byte 1 -> inverted to 0xff -> 0xfff), Y=0xff (byte 3 -> inverted to 0x00 -> 0x000) */
-    mock_ls = (0x00u << 8) | (0xffu << 24);
-    mock_rs = (0x80u << 8) | (0x80u << 24);
+    /* LS: X=0x0000 -> inverted to 0xfff, Y=0xffff -> inverted to 0x000 */
+    mock_ls = 0xffff0000u;
+    mock_rs = 0x7fff7fffu;
     mock_trig = (0x80u << 8) | 0x00u; /* High byte > 0x4d -> ZR only, not ZL */
     s2_send_input_report();
     assert(last_noti_handle == S2_H_PRO2_INPUT && last_noti_len == 63);
@@ -410,6 +410,13 @@ int main(void) {
     assert(last_noti_buf[4] == 0x02u); /* Capture */
     /* LS packed 12-bit: xv=0xfff, yv=0x000 -> [0xff, 0x0f, 0x00] */
     assert(last_noti_buf[5] == 0xff && last_noti_buf[6] == 0x0f && last_noti_buf[7] == 0x00);
+    /* RS resting 0x7fff -> exact 0x800, 0x800 -> [0x00, 0x08, 0x80] */
+    assert(last_noti_buf[8] == 0x00 && last_noti_buf[9] == 0x08 && last_noti_buf[10] == 0x80);
+    /* Verify real 12-bit resolution below byte boundary (low nibble preserved). */
+    mock_ls = (0x7f10u << 16) | 0x8020u; /* X: 0xfff-0x802=0x7fd, Y: 0xfff-0x7f1=0x80e */
+    s2_send_input_report();
+    assert(last_noti_buf[5] == 0xfdu && last_noti_buf[6] == 0xe7u && last_noti_buf[7] == 0x80u);
+    mock_ls = 0xffff0000u;
     mock_btn = 1u << 26;
     s2_send_input_report();
     assert(last_noti_buf[4] == 0x08u); /* Left paddle sends GL alone. */
