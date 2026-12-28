@@ -315,8 +315,8 @@ int main(void) {
     const uint8_t mode_3f = 0x3fu;
     send_out01(7u, NULL, 0x03u, &mode_3f, 1u);
     mock_btn = (1u << 13) | (1u << 9) | (1u << 6); /* South (bit13=Xbox A -> 0x01 B) + D-pad Up+Right (hat=1) */
-    mock_ls = (0x00u << 8) | (0x00u << 24); /* Full Right, Full Up (Y=0) */
-    mock_rs = (0x80u << 8) | (0x80u << 24);
+    mock_ls = 0x00000000u; /* Full Right (X=0xffff), Full Up (Y=0x0000) */
+    mock_rs = 0x7fff7fffu; /* Resting center */
     mock_trig = 0u;
     noti_calls = 0;
     sw1_send_input_report();
@@ -324,6 +324,8 @@ int main(void) {
     assert(last_noti_buf[0] == 0x01u && last_noti_buf[2] == 1u);
     assert(last_noti_buf[3] == 0xffu && last_noti_buf[4] == 0xffu); /* LX = +max */
     assert(last_noti_buf[5] == 0x00u && last_noti_buf[6] == 0x00u); /* LY = Up (0) */
+    assert(last_noti_buf[7] == 0x00u && last_noti_buf[8] == 0x80u); /* RX = 0x8000 */
+    assert(last_noti_buf[9] == 0xffu && last_noti_buf[10] == 0x7fu); /* RY = 0x7fff */
     /* Unchanged state suppresses redundant 0x3F packets until idle keepalive */
     sw1_send_input_report();
     assert(noti_calls == 1);
@@ -358,8 +360,8 @@ int main(void) {
 
     mock_bat = 90u;
     mock_btn = (1u << 13) | (1u << 9) | (1u << 6) | (1u << 16); /* South (bit13=Xbox A -> 0x04 B), Up, Right, Capture */
-    mock_ls = (0x00u << 8) | (0xffu << 24); /* X inv->0xff (0xFFF), Y inv->0x00 (0x000) */
-    mock_rs = (0x80u << 8) | (0x80u << 24);
+    mock_ls = 0xffff0000u; /* X=0x0000 -> inv 0xfff, Y=0xffff -> inv 0x000 */
+    mock_rs = 0x7fff7fffu; /* Resting 0x7fff -> exact 0x800, 0x800 */
     mock_trig = (0x80u << 8) | 0x00u; /* ZR > 0x4d only */
     mock_imu[0] = -526; mock_imu[1] = -100; mock_imu[2] = 4120;
     mock_imu[3] = 200;  mock_imu[4] = -300; mock_imu[5] = 400;
@@ -370,6 +372,11 @@ int main(void) {
     assert(last_noti_buf[3] == 0x20u); /* Capture */
     assert(last_noti_buf[4] == (0x02u | 0x04u)); /* Up + Right */
     assert(last_noti_buf[5] == 0xffu && last_noti_buf[6] == 0x0fu && last_noti_buf[7] == 0x00u);
+    assert(last_noti_buf[8] == 0x00u && last_noti_buf[9] == 0x08u && last_noti_buf[10] == 0x80u);
+    /* Verify real 12-bit resolution below byte boundary (low nibble preserved). */
+    mock_ls = (0x7f10u << 16) | 0x8020u; /* X: 0xfff-0x802=0x7fd, Y: 0xfff-0x7f1=0x80e */
+    sw1_send_input_report();
+    assert(last_noti_buf[5] == 0xfdu && last_noti_buf[6] == 0xe7u && last_noti_buf[7] == 0x80u);
     for (unsigned f = 0; f < 3u; f++) {
         const uint8_t *im = &last_noti_buf[12u + f * 12u];
         assert(get_i16(&im[0]) == -526 && get_i16(&im[2]) == -100 && get_i16(&im[4]) == 4120);
