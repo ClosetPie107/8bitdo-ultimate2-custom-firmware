@@ -14,6 +14,25 @@ _hook_profile_leds:
 _hook_rf_stick_tx:
     tjl     s2_rf_stick_tx_hook
 
+    .section .hook_scan_square, "ax"
+    tjl     scan_square_stub
+
+/* Replaces `r3 = [sp, #24]; [r5] = r3` at RAM 0x69e: r3 = buttons after the stock remap, which drops
+ * Square (bit 27); r4 = raw buttons. The dongle's Switch mode reports the bit as Capture, everything
+ * else ignores it. Stock compares r3 with the last sent buttons next and reloads r0..r2 before use.
+ * No push here: [sp, #24] is the caller's. */
+    .section .text.scan_square, "ax"
+    .align  2
+    .thumb_func
+scan_square_stub:
+    tloadr  r3, [sp, #24]
+    tmov    r0, #1
+    tshftl  r0, r0, #27
+    tand    r0, r4
+    tor     r3, r0
+    tstorer r3, [r5, #0]
+    tjex    lr
+
     /* Combined 2.4G stick + IMU packets (rf_combo.c). */
     .section .hook_rf_ring_head, "ax"
     tjl     s2_rf_ring_head_hook

@@ -41,6 +41,9 @@ SECTIONS
     /* In relocated code: 1 ms button/stick scan timer (0x788); scan when a stick frame arrives instead. */
     .hook_rf_scan 0x00000794 : { *(.hook_rf_scan) }
 
+    /* In relocated code: put Square, which the stock button remap drops, back into the button word. */
+    .hook_scan_square 0x0000069e : { *(.hook_scan_square) }
+
     /* In relocated code: cap type-5 stick/button RF queue depth so IMU packets aren't starved. */
     . = 0x000006be;
     .hook_rf_stick_tx : { *(.hook_rf_stick_tx) }
