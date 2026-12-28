@@ -109,9 +109,22 @@ python3 tools/u2bt_ctrl_flash.py --fetch --xbox elite --execute   # Xbox Elite S
 ```
 Wait ~1–2 minutes until you see `application and persistent records verified`, `save-info OK`, and `reset sent`.
 
-**Optional:** add `--pid 0x6011` to identify as an Ultimate 2 Bluetooth in D-Input mode (cable and Bluetooth) instead of an Ultimate 2 Wireless (`0x6012`). Steam then draws A/B/X/Y in the right places, but only has a generic controller picture and names for it. It needs a recent Steam, or SDL 3.4.22 or newer. After changing it, remove the D-Input pairing on your device and pair again.
-
 To upgrade later, run the same command again with the same options. Your pairings are kept. If you change the `--xbox` option, remove the Xbox pairing on your device and pair again.
+
+#### Optional: D-Input Product ID (`--pid`)
+
+In D-Input mode, the controller identifies as an Ultimate 2 **Wireless** (`0x6012`) by default. Add `--pid 0x6011` to identify as an Ultimate 2 **Bluetooth** instead, over both cable and Bluetooth. The [receiver](u2bt-dongle.md) has the same option.
+
+| | `0x6012` (default) | `0x6011` |
+| --- | --- | --- |
+| **Support** | Wider: also works with older versions of Steam and SDL | Needs a recent Steam, or SDL 3.4.22 or newer |
+| **A/B/X/Y in Steam** | Xbox layout, so A/B and X/Y are swapped compared to the buttons on the controller. You can remap them in Steam Input. | Match the controller |
+| **Picture in Steam** | Ultimate 2 | Generic controller |
+| **Extra buttons in Steam** | `L4`, `R4`, `PL`, `PR` | `L4`, `R4`, `L5`, `R5` |
+
+Gyro, rumble and all 4 extra buttons work in Steam with both.
+
+After changing this option, remove the D-Input pairing on your device and pair again.
 
 ### 4. Restore Stock Public v2.01
 Enter `LB + RB + USB` boot mode and run:
