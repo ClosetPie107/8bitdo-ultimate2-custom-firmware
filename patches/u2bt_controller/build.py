@@ -113,7 +113,7 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
               "dinput_hid_rx", "dinput_ctrl_rx", "dinput_name",
               "wired_usb_connect", "wired_usb_unplug",
               "wired_dinput_enum", "wired_dinput_out",
-              "wired_want_digital_triggers",
+              "wired_want_digital_triggers", "stick_poll",
               "elite_build", "elite_name"):
         print(f"  {s} = {syms[s]:#010x}")
 
@@ -231,6 +231,11 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
         # 100% fresh IMU samples (LSM6DS3/TR-C already runs at 416 Hz ODR).
         (0x01018FE4, bytes.fromhex("0420"),
          "2.4G RAD_MODE=0 report timer: 10 ms -> 4 ms (~240 Hz D-Input + live IMU)"),
+        # Stick latency: ask the stick chip for data at the end of each tick instead of the start.
+        (0x0102DF96, thumb_bl(0x0102DF96, syms["stick_poll"]),
+         "main loop: time stick requests to just before the report"),
+        (0x01021D40, bytes.fromhex("c046c046"),
+         "report task: drop the stick request at the start of the tick"),
         *prof.get("extra_hooks", []),
     ]
 

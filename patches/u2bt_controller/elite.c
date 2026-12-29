@@ -287,6 +287,27 @@ static uint8_t wired_select_mode(uint16_t saved_tag, uint32_t btns,
     return mode;
 }
 
+/* The stick chip answers a request with the average of all samples since the previous one. Stock asks
+ * at the start of each tick and sends the answer at the next, so a stick move reaches the host about two
+ * ticks later than a button. Ask twice at the end of the tick instead: the first request only restarts
+ * the average, the answer to the second one is ready just before the report is built.
+ * An exchange takes ~0.4 ms, during which the stick chip does not sample. */
+#define STICK_REQ_FIRST  81600u     /* 1.7 ms before the next tick, in 48 MHz cycles */
+#define STICK_REQ_LATE   62400u     /* 1.3 ms: from here on, a restart leaves too little to average */
+#define STICK_REQ_SECOND 38400u     /* 0.8 ms */
+
+/* Called on every main loop pass: send a request now? `left` = cycles until the next tick,
+ * sent[0] = tick of the last request, sent[1] = requests sent in that tick. */
+static int stick_request_due(uint32_t tick, uint32_t left, volatile uint32_t *sent) {
+    uint32_t n = sent[0] == tick ? sent[1] : 0u;
+    if (left <= STICK_REQ_SECOND ? n == 2u
+                                 : (n || left > STICK_REQ_FIRST || left <= STICK_REQ_LATE))
+        return 0;
+    sent[0] = tick;
+    sent[1] = left <= STICK_REQ_SECOND ? 2u : 1u;
+    return 1;
+}
+
 /* Decide whether analog trigger > 85 should synthesize digital B_ZL/B_ZR.
  * Stock checked CURRENT_MODE before USB_MODE, which caused wired XInput (3)
  * launched from a BT Switch/D-Input slot (CURRENT_MODE 0/1) to synthesize
@@ -342,6 +363,8 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
 #define STOCK_VENDOR_OUT         ((void (*)(uint32_t, uint32_t, uint8_t *, uint32_t))0x0102e935)
 #define STOCK_USB_EP_READY_SET   ((void (*)(void))0x0101d6e5)
 #define STOCK_XINPUT_POST_CONN   ((void (*)(void))0x0102602d)
+#define STOCK_STICK_POLL         ((void (*)(void))0x010241d5)     /* handles stick chip replies */
+#define STOCK_STICK_REQUEST      ((void (*)(void))0x0101f2b1)
 
 /* Stock RAM. */
 #define BUTTONS           (*(volatile uint32_t *)0x0002016cu)
@@ -372,6 +395,9 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
 #define CHORD_SEEN    (*(volatile uint32_t *)0x00029418u)         /* latched dpad|bxy bits */
 #define FORCE_REBOOT  (*(volatile uint32_t *)0x0002941cu)         /* force stock save+reboot */
 #define WIRED_LATCHED (*(volatile uint32_t *)0x00029420u)         /* 1 once USB mode latched */
+#define STICK_SENT    ((volatile uint32_t *)0x00029424u)          /* 2 words, see stick_request_due() */
+
+#define SYSTICK_LEFT  (*(volatile uint32_t *)0xE000E018u)         /* counts down to the next tick */
 
 #define CHORD_WINDOW_MS 1500u
 #define CHORD_SETTLE_MS 120u
@@ -711,6 +737,15 @@ void wired_xinput_alt_enum(void) {
         STOCK_SET_SYSTICK_MS(3u);
         STOCK_USB_EP_READY_SET();
     }
+}
+
+/* Replaces STOCK_STICK_POLL (0x010241d4) call at 0x0102df96, which runs on every main loop pass.
+ * The stock request at the start of the tick (0x01021d40) is removed. */
+void stick_poll(void) {
+    STOCK_STICK_POLL();
+    uint32_t tick = NOW_TICKS;            /* before SYSTICK_LEFT, so a tick in between is harmless */
+    if (stick_request_due(tick, SYSTICK_LEFT, STICK_SENT))
+        STOCK_STICK_REQUEST();
 }
 
 /* Replaces 0x0102899a..0x010289c9 in stock button/trigger scan (0x01028760):

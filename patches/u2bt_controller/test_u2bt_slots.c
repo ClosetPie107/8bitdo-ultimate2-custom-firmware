@@ -346,7 +346,60 @@ static void test_wired_mode_switching_and_persistence(void) {
     assert(wired_trigger_digital_enable(0, WIRED_MODE_XINPUT, 5u, 2u, 3u) == 0);
 }
 
+#define CYC_PER_MS 48000u
+
+/* Run `ticks` ticks of a main loop that takes `pass` cycles per pass and is busy for `busy` cycles at the
+ * start of each tick. Checks every request and returns how many there were. */
+static unsigned run_stick_requests(uint32_t period, uint32_t pass, uint32_t busy, unsigned ticks,
+                                   uint32_t *sent) {
+    unsigned total = 0u;
+    for (uint32_t tick = 100u; tick < 100u + ticks; tick++) {
+        unsigned n = 0u;
+        uint32_t last = 0u;
+        for (uint32_t t = busy; t < period; t += pass) {
+            uint32_t left = period - t;
+            if (!stick_request_due(tick, left, sent)) continue;
+            assert(left <= STICK_REQ_FIRST);
+            assert(left <= STICK_REQ_SECOND || (!n && left > STICK_REQ_LATE));
+            last = left;
+            n++;
+        }
+        assert(n == 1u || n == 2u);              /* never a tick without fresh stick data */
+        if (pass < CYC_PER_MS / 10u && busy < period - STICK_REQ_SECOND)
+            assert(last + pass >= STICK_REQ_SECOND);   /* on time */
+        total += n;
+    }
+    return total;
+}
+
+static void test_stick_requests(void) {
+    static const uint32_t period[] = {
+        3u * CYC_PER_MS, 4u * CYC_PER_MS, 364800u, 8u * CYC_PER_MS, 10u * CYC_PER_MS,
+    };
+    uint32_t sent[2] = { 100u, 2u };             /* leftover RAM contents: costs one tick at most */
+    assert(!stick_request_due(100u, 10u, sent) && stick_request_due(101u, 10u, sent));
+
+    for (unsigned i = 0; i < sizeof(period) / sizeof(period[0]); i++) {
+        uint32_t p = period[i];
+        sent[0] = 0u;
+        assert(run_stick_requests(p, 500u, 0u, 50u, sent) == 100u);
+        sent[0] = 0u;                             /* busy until just before the late limit: both */
+        assert(run_stick_requests(p, 500u, p - 70000u, 50u, sent) == 100u);
+        sent[0] = 0u;                             /* busy until between the two: only the second, on time */
+        assert(run_stick_requests(p, 500u, p - 60000u, 50u, sent) == 50u);
+        sent[0] = 0u;                             /* busy past the second: one request */
+        assert(run_stick_requests(p, 500u, p - 20000u, 50u, sent) == 50u);
+        sent[0] = 0u;                             /* slow passes */
+        assert(run_stick_requests(p, 30000u, 0u, 50u, sent) >= 50u);
+    }
+    /* The tick counter wraps, and a tick that arrives between the two register reads sends nothing. */
+    sent[0] = 0xFFFFFFFFu; sent[1] = 2u;
+    assert(stick_request_due(0u, 1000u, sent));
+    assert(!stick_request_due(7u, 3u * CYC_PER_MS - 5u, sent));
+}
+
 int main(void) {
+    test_stick_requests();
     test_defaults_and_migration();
     test_recall_and_mode_jump();
     test_reassign_and_all_same_mode();
