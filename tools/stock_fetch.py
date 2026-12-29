@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download one pinned stock firmware version from 8BitDo (shared by the U2BT flashers).
+"""Download one pinned stock firmware version from 8BitDo (shared by the flashers).
 
 8BitDo usually lists only the newest version, so a pinned version can disappear at any time.
 """

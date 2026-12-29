@@ -124,7 +124,7 @@ python3 tools/flash.py
 ```
 *(Use `sudo` on Linux if `/dev/hidraw*` requires root.)*
 
-Checks that this is the right controller with stock v1.10, saves a backup to `backups/u2w-stock-v1.10.image.bin`, and shows what would change. Nothing is written to the controller. **Keep the backup:** you need it to upgrade later.
+Checks that this is the right controller, saves a copy of stock v1.10 to `backups/u2w-stock-v1.10.image.bin`, and shows what would change. Nothing is written to the controller. The copy comes from the controller itself, or from 8BitDo if the controller already has this patch.
 
 ### 3. Flash the Controller
 ```bash
@@ -150,7 +150,7 @@ Put the controller in USB boot mode first, as above.
 
 - **Upgrade to a newer patch** (when already running custom firmware):
   ```bash
-  python3 tools/flash.py --base backups/u2w-stock-v1.10.image.bin --execute
+  python3 tools/flash.py --execute
   ```
   - Add the same `--xbox` and `--variant` options as before, otherwise you get the defaults.
   - Always use `tools/` and `dist/` from the same checkout.
@@ -159,7 +159,7 @@ Put the controller in USB boot mode first, as above.
 - **Change between `switch1` and `switch2`:** the Switch slots are shared. If you pair a slot in Switch 1 mode, a Switch 2 that was paired to that slot has to be paired again later. Use a different slot to avoid that.
 - **Restore exact stock v1.10:**
   ```bash
-  python3 tools/flash.py --restore backups/u2w-stock-v1.10.image.bin --execute
+  python3 tools/flash.py --restore --execute
   ```
   *(You can also restore stock firmware anytime via 8BitDo's official updater while in `LB + RB + USB` boot mode.)*
 - **Optional full 512 KiB flash dump (read-only, saved `0600`):**

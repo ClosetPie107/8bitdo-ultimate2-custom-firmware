@@ -10,7 +10,7 @@ import urllib.error
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import u2bt_fetch as uf  # noqa: E402
+import stock_fetch as uf  # noqa: E402
 
 GOOD = b"stock 2.02"
 SHA = hashlib.sha256(GOOD).hexdigest()

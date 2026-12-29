@@ -129,8 +129,8 @@ def main() -> None:
             err, out = run()
             assert not err and "Dry-run only" in out and opened == 0
 
-            # A mistyped --stock path is an error, never a silent fallback
-            err, _ = run("--stock", "missing.dat", "--execute")
+            # A mistyped --base path is an error, never a silent fallback
+            err, _ = run("--base", "missing.dat", "--execute")
             assert "not found" in err and opened == 0
 
             # Missing hidapi stops before the dongle is sent to its bootloader

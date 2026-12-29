@@ -26,7 +26,7 @@ Requires **Python 3.10+** and `pip install hidapi`. Turn **off** the U2W control
 ```bash
 python3 tools/u2w_dongle_flash.py
 ```
-*(Pass `--stock <v1.06 file>` to preview the exact byte diff without reading from the dongle.)*
+*(Pass `--base <v1.06 file>` to preview the exact byte diff without reading from the dongle.)*
 
 ### 2. Flash the Standard Patch
 ```bash
