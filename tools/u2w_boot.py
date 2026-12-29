@@ -111,6 +111,7 @@ PATCH_SECTIONS: list[tuple[str, int, int]] = [
     (".hook_usb_ep6_vendor", 0x13B58, 4),
     (".hook_conn_interval", 0x15B5C, 4),
     (".hook_phy_update", 0x16D0C, 4),
+    (".ble_conn_params", 0x1B558, 8),
     (".elite_name_ptr", 0x1B61C, 4),
     (".elite_pnp_ptr", 0x1B724, 4),
     (".elite_rumble_ptr", 0x1B8F0, 4),

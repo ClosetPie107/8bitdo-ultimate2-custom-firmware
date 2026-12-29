@@ -39,6 +39,7 @@ RELOCATED_SECTIONS = {
 
 STOCK_HOOK_BYTES = {
     ".elite_stack_top": "00 80 84 00",
+    ".ble_conn_params": "14 00 28 00 00 00 e8 03",  # 25-50 ms, latency 0, timeout 10 s
     ".hook_rf_stick_tx": "00 90 4f 9e",  # tjl 0x1360 at RAM 0x06be (flash 0x56be)
     ".hook_scan_square": "06 3b 2b 50",  # r3 = [sp, #24]; [r5] = r3 at RAM 0x069e
     ".hook_rf_ring_head": "01 90 73 98",  # tjl 0x13d8 at RAM 0x02ee
