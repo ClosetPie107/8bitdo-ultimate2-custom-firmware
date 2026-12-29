@@ -198,7 +198,11 @@ def main() -> int:
                 try:
                     stock = fetch_stock(94, "1.10", STOCK_DAT_URL, STOCK_DAT_SHA256)[WRAPPER_SIZE:]
                 except FirmwareUnavailable as exc:
-                    sys.exit(f"ABORT: {exc}")
+                    sys.exit(
+                        f"ABORT: {exc}\n"
+                        "  - Stock v1.10 is needed because the controller does not have it installed. If it has a newer\n"
+                        f"    official version, check for a newer version of this tool instead: {REPO}"
+                    )
             atomic_write_bytes(args.backup_out, stock, mode=0o600)
             print(f"saved stock v1.10 to {args.backup_out}")
         if cur_sha != STOCK_IMAGE_SHA256:
