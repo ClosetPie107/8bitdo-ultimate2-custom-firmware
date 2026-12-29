@@ -114,6 +114,7 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
               "wired_usb_connect", "wired_usb_unplug",
               "wired_dinput_enum", "wired_dinput_out",
               "wired_want_digital_triggers", "stick_poll",
+              "stick_parser_done", "stick_take",
               "elite_build", "elite_name"):
         print(f"  {s} = {syms[s]:#010x}")
 
@@ -236,6 +237,10 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          "main loop: time stick requests to just before the report"),
         (0x01021D40, bytes.fromhex("c046c046"),
          "report task: drop the stick request at the start of the tick"),
+        (0x01025CCA, thumb_bl(0x01025CCA, syms["stick_parser_done"]),
+         "stick chip parser: keep waiting bytes after a good message"),
+        (0x01021F12, thumb_bl(0x01021F12, syms["stick_take"]),
+         "report task: finish waiting stick replies before the report"),
         *prof.get("extra_hooks", []),
     ]
 

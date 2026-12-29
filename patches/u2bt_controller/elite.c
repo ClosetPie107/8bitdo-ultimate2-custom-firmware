@@ -365,6 +365,8 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
 #define STOCK_XINPUT_POST_CONN   ((void (*)(void))0x0102602d)
 #define STOCK_STICK_POLL         ((void (*)(void))0x010241d5)     /* handles stick chip replies */
 #define STOCK_STICK_REQUEST      ((void (*)(void))0x0101f2b1)
+#define STOCK_STICK_TAKE         ((void (*)(void))0x0102df9d)     /* use the last reply for this report */
+#define STOCK_UART_WAITING       ((uint32_t (*)(uint32_t))0x0102c205)
 
 /* Stock RAM. */
 #define BUTTONS           (*(volatile uint32_t *)0x0002016cu)
@@ -395,6 +397,12 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
 #define CHORD_SEEN    (*(volatile uint32_t *)0x00029418u)         /* latched dpad|bxy bits */
 #define FORCE_REBOOT  (*(volatile uint32_t *)0x0002941cu)         /* force stock save+reboot */
 #define WIRED_LATCHED (*(volatile uint32_t *)0x00029420u)         /* 1 once USB mode latched */
+/* Stock parser for stick chip messages */
+#define PARSER_STATE      (*(volatile uint8_t *)0x00020649u)
+#define PARSER_BUSY       (*(volatile uint8_t *)0x0002064bu)
+#define PARSER_NEED       (*(volatile uint16_t *)0x0002064cu)      /* bytes needed for the next step */
+#define PARSER_STORED     (*(volatile uint16_t *)0x0002064eu)
+#define PARSER_LEN        (*(volatile uint16_t *)0x00020650u)
 #define STICK_SENT    ((volatile uint32_t *)0x00029424u)          /* 2 words, see stick_request_due() */
 
 #define SYSTICK_LEFT  (*(volatile uint32_t *)0xE000E018u)         /* counts down to the next tick */
@@ -746,6 +754,25 @@ void stick_poll(void) {
     uint32_t tick = NOW_TICKS;            /* before SYSTICK_LEFT, so a tick in between is harmless */
     if (stick_request_due(tick, SYSTICK_LEFT, STICK_SENT))
         STOCK_STICK_REQUEST();
+}
+
+/* Replaces the parser reset (0x01025b6c) at 0x01025cca, after a good message. Stock also drops all
+ * bytes that are still waiting, so a newer reply gets lost. After an error stock still drops them. */
+void stick_parser_done(void) {
+    PARSER_NEED = 1u;
+    PARSER_STATE = 0u;
+    PARSER_STORED = 0u;
+    PARSER_LEN = 0u;
+    PARSER_BUSY = 0u;
+}
+
+/* Replaces STOCK_STICK_TAKE (0x0102df9c) call at 0x01021f12, just before the report is built.
+ * Stock parses a reply in 6 steps, one per main loop pass. A pass can take over 2 ms, so the reply was
+ * often not finished in time and the report repeated the old sticks. Finish all waiting replies here. */
+void stick_take(void) {
+    for (uint32_t i = 0; i < 32u && STOCK_UART_WAITING(1u) >= PARSER_NEED; ++i)
+        STOCK_STICK_POLL();
+    STOCK_STICK_TAKE();
 }
 
 /* Replaces 0x0102899a..0x010289c9 in stock button/trigger scan (0x01028760):
