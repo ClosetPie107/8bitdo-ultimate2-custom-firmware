@@ -233,14 +233,15 @@ int s2_phy_update_cb(void) {
  * apart and about 1 in 8 connection events stayed empty (~117 instead of 133 reports/s).
  * Runs in the LL interrupt at the start of every connection event: makes the next report due
  * S2_PACE_LEAD before the next event. Stock's restart is then always overruled by the next event.
- * The LL takes queued reports right after this callback, so the lead has to cover one main loop pass
- * (simulated: up to ~1.1 ms) and building the report (~0.2 ms); more of it only makes the reports older.
+ * The LL takes queued reports right after this callback, so the lead has to cover one main loop pass and
+ * building the report. A report that is too late waits for the next event. Measured in 8BitDo mode, late
+ * reports: 3.0 ms 0.3%, 2.0 ms 0.4%, 1.75 ms 0.6%, 1.5 ms 1.0%, 1.0 ms 27%.
  * The interval comes from the LL, as stock updates its own copy only after a parameter update, not on
  * connect. */
 #define REG_REPORT_US     REG32(0x00845a00u)
 #define REG_REPORT_LAST   REG32(0x00845f04u)
 #define REG_CONN_INTERVAL REG32(0x00844bbcu)   /* 16 MHz ticks */
-#define S2_PACE_LEAD      (94u << 8)           /* 1.5 ms in 16 MHz ticks */
+#define S2_PACE_LEAD      (125u << 8)          /* 2.0 ms in 16 MHz ticks */
 
 #ifndef S2_RF_DIAG  /* no room in that build, which is only for 2.4G tests */
 void s2_pace_cb(void) {
