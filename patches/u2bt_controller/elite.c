@@ -295,6 +295,7 @@ static uint8_t wired_select_mode(uint16_t saved_tag, uint32_t btns,
 #define STICK_REQ_FIRST  81600u     /* 1.7 ms before the next tick, in 48 MHz cycles */
 #define STICK_REQ_LATE   62400u     /* 1.3 ms: from here on, a restart leaves too little to average */
 #define STICK_REQ_SECOND 38400u     /* 0.8 ms */
+#define STICK_REQ_SEND   124800u    /* 2.6 ms: STICK_REQ_FIRST + the time it takes to send a wired report */
 
 /* Called on every main loop pass: send a request now? `left` = cycles until the next tick,
  * sent[0] = tick of the last request, sent[1] = requests sent in that tick. */
@@ -306,6 +307,23 @@ static int stick_request_due(uint32_t tick, uint32_t left, volatile uint32_t *se
     sent[0] = tick;
     sent[1] = left <= STICK_REQ_SECOND ? 2u : 1u;
     return 1;
+}
+
+/* Called once per report, just before it is sent: ask now? A wired report often ends less than 0.8 ms
+ * before the next tick. The answer to a request after that is too late, and the next report repeats the
+ * old sticks. With longer ticks there is enough time left, so stick_request_due() does it. */
+static int stick_request_before_send(uint32_t tick, uint32_t left, volatile uint32_t *sent) {
+    if ((sent[0] == tick && sent[1]) || left > STICK_REQ_SEND)
+        return 0;
+    sent[0] = tick;
+    sent[1] = left > STICK_REQ_LATE ? 1u : 2u;     /* 2: too late for a second one */
+    return 1;
+}
+
+/* Tick for the next report. Stock plans it from the end of the current one, so a report that runs past a
+ * tick skips a whole period. Keep the original plan when only one tick was missed, and send right away. */
+static uint32_t next_report_tick(uint32_t planned, uint32_t now) {
+    return now - planned == 1u ? now : now + 1u;
 }
 
 /* Decide whether analog trigger > 85 should synthesize digital B_ZL/B_ZR.
@@ -366,6 +384,8 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
 #define STOCK_STICK_POLL         ((void (*)(void))0x010241d5)     /* handles stick chip replies */
 #define STOCK_STICK_REQUEST      ((void (*)(void))0x0101f2b1)
 #define STOCK_STICK_TAKE         ((void (*)(void))0x0102df9d)     /* use the last reply for this report */
+#define STOCK_REPORT_SEND        ((void (*)(uint32_t, uint32_t, uint32_t))0x01026d8d)
+#define STOCK_SET_TIMER          ((void (*)(uint32_t *, uint32_t))0x010302e1)
 #define STOCK_UART_WAITING       ((uint32_t (*)(uint32_t))0x0102c205)
 
 /* Stock RAM. */
@@ -374,6 +394,7 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
 #define BT_CONN_STATE     (*(volatile uint8_t  *)0x0002018au)
 #define CURRENT_MODE      (*(volatile uint8_t  *)0x000201beu)
 #define NOW_TICKS         (*(volatile uint32_t *)0x00020200u)      /* stock tick (0x0101faac) */
+#define TIMER_TICKS       (*(volatile uint32_t *)0x000205b8u)      /* tick counter of the timer list */
 #define SETTINGS_DIRTY    (*(volatile uint8_t  *)0x00020218u)
 #define LAST_BTNS         (*(volatile uint32_t *)0x00020268u)      /* guide-change tracking */
 #define SYSTICK_MS_RAM    (*(volatile uint8_t  *)0x000202c5u)      /* current SysTick period (ms) */
@@ -405,7 +426,13 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
 #define PARSER_LEN        (*(volatile uint16_t *)0x00020650u)
 #define STICK_SENT    ((volatile uint32_t *)0x00029424u)          /* 2 words, see stick_request_due() */
 
-#define SYSTICK_LEFT  (*(volatile uint32_t *)0xE000E018u)         /* counts down to the next tick */
+#define USB_FIFO_EP1  (*(volatile uint8_t *)0x000f6019u)
+#define USB_READY_A   (*(volatile uint8_t *)0x000f6027u)          /* bit n = data for EP n is ready */
+#define USB_READY_B   (*(volatile uint8_t *)0x000f6010u)
+#define USB_EP1_IDLE  (*(volatile uint8_t *)0x0002021bu)          /* XInput: 1 = last report was sent */
+#define USB_SENT_FLAG (*(volatile uint8_t *)0x0002011fu)
+
+#define SYSTICK_LEFT   (*(volatile uint32_t *)0xE000E018u)         /* counts down to the next tick */
 
 #define CHORD_WINDOW_MS 1500u
 #define CHORD_SETTLE_MS 120u
@@ -773,6 +800,41 @@ void stick_take(void) {
     for (uint32_t i = 0; i < 32u && STOCK_UART_WAITING(1u) >= PARSER_NEED; ++i)
         STOCK_STICK_POLL();
     STOCK_STICK_TAKE();
+}
+
+/* Replaces STOCK_REPORT_SEND (0x01026d8c) call at 0x01021ff8: builds and sends the report. */
+void report_send(uint32_t buttons, uint32_t sticks, uint32_t triggers) {
+    uint32_t tick = NOW_TICKS;
+    if (stick_request_before_send(tick, SYSTICK_LEFT, STICK_SENT))
+        STOCK_STICK_REQUEST();
+    STOCK_REPORT_SEND(buttons, sticks, triggers);
+}
+
+/* Replaces the EP 0x81 send (0x0101db90) call at 0x01027264, for wired D-Input reports only. Same register
+ * writes as stock 0x0101fe38, which first waits up to 1 ms (probably for the next USB frame). */
+uint32_t wired_dinput_send(const uint8_t *buf, uint32_t len) {
+    for (uint32_t i = 0; i < len; ++i) USB_FIFO_EP1 = buf[i];
+    USB_READY_A = 1u << 1;
+    USB_READY_B = 1u << 1;
+    USB_SENT_FLAG = 0u;
+    return len;
+}
+
+/* Replaces the EP 0x81 send (0x0101fe38) call at 0x0102712a, for wired XInput reports only. Stock marks the
+ * endpoint busy after the send (0x01027130, removed). Without the wait the USB interrupt could mark it idle
+ * before that, and reports would stop until the stall reset. So mark it busy first. */
+void wired_xinput_send(uint32_t ep, const uint8_t *buf, uint32_t len) {
+    (void)ep;
+    USB_EP1_IDLE = 0u;
+    wired_dinput_send(buf, len);
+}
+
+/* Replaces the stock timer calls (0x010302e0) at 0x0101e5ce and 0x0101e5f0, at the end of the report
+ * task. timer[1] is the tick at which the timer runs; ms is 0 here (= next tick). */
+void report_rearm(uint32_t *timer, uint32_t ms) {
+    uint32_t planned = timer[1];
+    STOCK_SET_TIMER(timer, ms);
+    timer[1] = next_report_tick(planned, TIMER_TICKS);
 }
 
 /* Replaces 0x0102899a..0x010289c9 in stock button/trigger scan (0x01028760):

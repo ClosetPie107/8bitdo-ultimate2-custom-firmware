@@ -114,7 +114,7 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
               "wired_usb_connect", "wired_usb_unplug",
               "wired_dinput_enum", "wired_dinput_out",
               "wired_want_digital_triggers", "stick_poll",
-              "stick_parser_done", "stick_take",
+              "stick_parser_done", "stick_take", "report_send", "report_rearm", "wired_dinput_send", "wired_xinput_send",
               "elite_build", "elite_name"):
         print(f"  {s} = {syms[s]:#010x}")
 
@@ -241,6 +241,21 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          "stick chip parser: keep waiting bytes after a good message"),
         (0x01021F12, thumb_bl(0x01021F12, syms["stick_take"]),
          "report task: finish waiting stick replies before the report"),
+        (0x01021FF8, thumb_bl(0x01021FF8, syms["report_send"]),
+         "report task: ask for stick data before sending when the tick is short"),
+        (0x01027264, thumb_bl(0x01027264, syms["wired_dinput_send"]),
+         "wired D-Input: send without waiting up to 1 ms first"),
+        (0x0102712A, thumb_bl(0x0102712A, syms["wired_xinput_send"]),
+         "wired XInput: send without waiting up to 1 ms first, mark EP1 busy before"),
+        (0x01027130, bytes.fromhex("c046c046"),
+         "wired XInput: do not mark EP1 busy after the send"),
+        # The light animation runs every 11 ticks and made the next report miss its tick (wired: 302 of 333 Hz).
+        (0x0101E5CE, thumb_bl(0x0101E5CE, syms["report_rearm"]),
+         "report task: plan the next report from the planned time"),
+        (0x0101E5F0, thumb_bl(0x0101E5F0, syms["report_rearm"]),
+         "report task: plan the next report from the planned time (2nd path)"),
+        (0x0102960E, bytes.fromhex("c046"),
+         "lights: do not wait 0.9 ms until the DMA transfer is done"),
         *prof.get("extra_hooks", []),
     ]
 

@@ -398,7 +398,28 @@ static void test_stick_requests(void) {
     assert(!stick_request_due(7u, 3u * CYC_PER_MS - 5u, sent));
 }
 
+static void test_stick_request_before_send(void) {
+    uint32_t sent[2] = { 4u, 2u };
+    assert(stick_request_before_send(5u, 81600u, sent));            /* wired: ask, a second one can follow */
+    assert(!stick_request_before_send(5u, 81000u, sent));
+    assert(!stick_request_due(5u, 70000u, sent) && stick_request_due(5u, 38000u, sent));
+    assert(stick_request_before_send(6u, 60000u, sent));            /* after the lights: only this one */
+    assert(!stick_request_due(6u, 30000u, sent));
+    assert(!stick_request_before_send(7u, 130000u, sent));          /* 2.4G and Bluetooth: leave it for later */
+    assert(stick_request_due(7u, 80000u, sent) && stick_request_due(7u, 38000u, sent));
+}
+
+static void test_next_report_tick(void) {
+    assert(next_report_tick(100u, 100u) == 101u);           /* on time: next tick */
+    assert(next_report_tick(100u, 101u) == 101u);           /* one tick missed: right away */
+    assert(next_report_tick(100u, 102u) == 103u);           /* further behind: no burst of reports */
+    assert(next_report_tick(3u, 500u) == 501u);
+    assert(next_report_tick(0xFFFFFFFFu, 0u) == 0u);        /* tick counter wraps */
+}
+
 int main(void) {
+    test_stick_request_before_send();
+    test_next_report_tick();
     test_stick_requests();
     test_defaults_and_migration();
     test_recall_and_mode_jump();
