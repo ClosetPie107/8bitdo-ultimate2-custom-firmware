@@ -12,7 +12,7 @@ Only section 1 (the Cortex-M0 application) is ever written; section 0 is never t
 
 Safety:
   * opens only 2dc8:3208 and requires CMD_IDENTIFY == 0x600f;
-  * validates stock v2.01 SHA-256 and repacked section-1 image before opening USB;
+  * validates stock v2.02 SHA-256 and repacked section-1 image before opening USB;
   * reads metadata (0x01017000) and persistent pairing records [0x0107c000, 0x01080000)
     before erasing, saves a local owner-only backup on first run, and verifies
     persistent records are byte-identical after flashing;
@@ -20,13 +20,13 @@ Safety:
   * dry-run by default; pass --execute to erase and write.
 
 Usage:
-    # Dry run (fetches stock v2.01 from 8BitDo, applies dist patch in memory):
+    # Dry run (fetches stock v2.02 from 8BitDo, applies dist patch in memory):
     python3 tools/u2bt_ctrl_flash.py --fetch
 
     # Flash Elite Series 2 Bluetooth patch + reset:
     python3 tools/u2bt_ctrl_flash.py --fetch --execute
 
-    # Restore exact stock v2.01:
+    # Restore exact stock v2.02:
     python3 tools/u2bt_ctrl_flash.py --fetch --restore --execute
 """
 
@@ -43,6 +43,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import u2bt_ctrl_patch as cp  # noqa: E402
 import u2bt_ctrl_repack as rp  # noqa: E402
+import u2bt_fetch  # noqa: E402
 
 try:
     import hid
@@ -68,10 +69,12 @@ CHUNK = 46
 APP_START = rp.APP_ADDR                 # 0x01018000
 META_START, META_LEN = 0x01017000, 0x1000
 PERSIST_START, PERSIST_END = 0x0107C000, 0x01080000
-EXPECTED_VERSION = 201                  # stock v2.01
+EXPECTED_VERSION = 202                  # stock v2.02
+# v2.01 has the same section 0 (stick chip firmware), so section 1 can go straight to v2.02.
+INSTALLED_VERSIONS = (201, EXPECTED_VERSION)
 
-DEFAULT_PATCH = ROOT / "dist" / "u2bt-controller-v2.01-elite.patch.json"
-DEFAULT_STOCK_CACHE = ROOT / "backups" / "u2bt-controller-stock-v2.01.dat"
+DEFAULT_PATCH = ROOT / "dist" / "u2bt-controller-v2.02-elite.patch.json"
+DEFAULT_STOCK_CACHE = ROOT / "backups" / "u2bt-controller-stock-v2.02.dat"
 BACKUPS_DIR = ROOT / "backups"
 
 
@@ -193,11 +196,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     src_g = ap.add_mutually_exclusive_group(required=True)
     src_g.add_argument("--fetch", action="store_true",
-                       help="fetch stock public v2.01 from 8BitDo API (cached under backups/)")
-    src_g.add_argument("--base", type=Path, help="local stock type 97 v2.01 .dat")
+                       help="fetch stock public v2.02 from 8BitDo API (cached under backups/)")
+    src_g.add_argument("--base", type=Path, help="local stock type 97 v2.02 .dat")
     src_g.add_argument("--package", type=Path, help="prebuilt section-1 type 97 .dat")
     ap.add_argument("--patch", type=Path, default=DEFAULT_PATCH,
-                    help="JSON patch file (default: dist/u2bt-controller-v2.01-elite.patch.json)")
+                    help="JSON patch file (default: dist/u2bt-controller-v2.02-elite.patch.json)")
     ap.add_argument(
         "--xbox",
         choices=("one-s", "elite"),
@@ -212,7 +215,7 @@ def main() -> int:
         "a generic controller profile; needs SDL 3.4.22+)",
     )
     ap.add_argument("--restore", action="store_true",
-                    help="flash exact stock v2.01 section 1 instead of applying --patch")
+                    help="flash exact stock v2.02 section 1 instead of applying --patch")
     ap.add_argument("--execute", action="store_true", help="actually erase and write")
     ap.add_argument("--no-reset", action="store_true",
                     help="do not send reset after a verified flash")
@@ -231,14 +234,17 @@ def main() -> int:
             sys.exit("--xbox cannot be combined with --restore")
         if a.restore and a.pid:
             sys.exit("--pid cannot be combined with --restore")
-        stock_dat = (
-            cp.fetch_public_201(cache_path=DEFAULT_STOCK_CACHE)
-            if a.fetch else cp.load_stock_dat(a.base)
-        )
+        try:
+            stock_dat = (
+                cp.fetch_stock_dat(cache_path=DEFAULT_STOCK_CACHE)
+                if a.fetch else cp.load_stock_dat(a.base)
+            )
+        except (u2bt_fetch.FirmwareUnavailable, ValueError) as exc:
+            sys.exit(f"ERROR: {exc}")
         if a.restore:
             stock_app = cp.validate_stock_dat(stock_dat)
             raw = rp.build(stock_dat, stock_app)
-            print("mode: RESTORE exact stock v2.01 (section 1 only)")
+            print("mode: RESTORE exact stock v2.02 (section 1 only)")
         else:
             opts = {"xbox": a.xbox} if a.xbox else None
             pid = a.pid or cp.DEFAULT_DINPUT_PID
@@ -259,7 +265,7 @@ def main() -> int:
     plain = rp.extract_app(raw)
     version = sec["id"]
     if version != EXPECTED_VERSION:
-        sys.exit(f"refusing package version {version} != expected {EXPECTED_VERSION} (v2.01)")
+        sys.exit(f"refusing package version {version} != expected {EXPECTED_VERSION} (v2.02)")
     if not cp.STOCK_APP_LEN <= len(plain) <= rp.MAX_APP_LEN or len(plain) % rp.BLOCK_BYTES:
         sys.exit(
             f"application length {len(plain):#x} fails the size guard "
@@ -284,11 +290,17 @@ def main() -> int:
         meta = pad.read(META_START, META_LEN, "metadata 0x01017000")
         installed_ver = struct.unpack_from("<I", meta, 0x40)[0]
         print(f"  installed metadata version @0x01017040: {installed_ver}")
-        if installed_ver != EXPECTED_VERSION:
+        if installed_ver > EXPECTED_VERSION:
             sys.exit(
-                f"refusing: controller metadata version is {installed_ver}, expected "
-                f"{EXPECTED_VERSION} (v2.01). Update to stock v2.01 using 8BitDo's official "
-                "updater first so the companion section matches v2.01."
+                f"refusing: the controller has firmware version {installed_ver}, newer than the "
+                f"{EXPECTED_VERSION} (v2.02) this patch supports. Nothing was written.\n"
+                f"Check for a newer version of this tool: {u2bt_fetch.REPO}"
+            )
+        if installed_ver not in INSTALLED_VERSIONS:
+            sys.exit(
+                f"refusing: the controller has firmware version {installed_ver}, but this patch needs "
+                f"{EXPECTED_VERSION} (v2.02). Nothing was written.\n"
+                "Update to stock v2.02 with 8BitDo's official updater first."
             )
         persist = pad.read(PERSIST_START, PERSIST_END - PERSIST_START, "persistent records")
         persist_tag = hashlib.sha256(persist).hexdigest()[:12]

@@ -9,7 +9,7 @@
 #include "elite.c"
 
 static void stock_bdaddr_sim(uint8_t *buf, const uint8_t base6[6], int mode, int one_s) {
-    /* Exact model of stock 0x0101f058 (with optional one-s 0x0101f096 +7 salt). */
+    /* Exact model of stock 0x0101f064 (with optional one-s 0x0101f0a2 +7 salt). */
     buf[0] = (uint8_t)(base6[0] ^ base6[5]);
     buf[1] = (uint8_t)(base6[1] ^ base6[4]);
     buf[2] = (uint8_t)(base6[2] ^ base6[3]);
@@ -26,7 +26,7 @@ static void stock_bdaddr_sim(uint8_t *buf, const uint8_t base6[6], int mode, int
         buf[0] ^= (uint8_t)(buf[1] + 7u);
         buf[1] ^= (uint8_t)(buf[2] + 8u);
     }
-    /* Mode 1 falls through in stock 0x0101f058 (un-salted base MAC). */
+    /* Mode 1 falls through in stock 0x0101f064 (un-salted base MAC). */
 }
 
 static void test_defaults_and_migration(void) {

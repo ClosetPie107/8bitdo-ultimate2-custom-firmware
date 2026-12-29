@@ -19,6 +19,7 @@ import sys
 import time
 from pathlib import Path
 
+from u2bt_fetch import REPO
 from u2w_boot import (
     APP_END,
     APP_START,
@@ -196,7 +197,8 @@ def main() -> int:
                 sys.exit(
                     "ABORT: controller is not running stock U2W v1.10 "
                     f"(expected {STOCK_IMAGE_SHA256}).\n"
-                    "  - If on an older/newer stock version, update to stock v1.10 first.\n"
+                    "  - If on an older stock version, update to stock v1.10 first.\n"
+                    f"  - If on a newer stock version, check for a newer version of this tool: {REPO}\n"
                     "  - If already running a custom build, pass --base <backup-or-v1.10.dat>."
                 )
             stock = cur_app
@@ -219,7 +221,8 @@ def main() -> int:
                 if not args.recover_unknown:
                     sys.exit(
                         f"ABORT: installed app image is not stock v1.10 or a valid v1.10 Telink patch ({exc}).\n"
-                        "  - If on a different stock version, update to stock v1.10 first.\n"
+                        "  - If on an older stock version, update to stock v1.10 first.\n"
+                        f"  - If on a newer stock version, check for a newer version of this tool: {REPO}\n"
                         "  - If recovering from an interrupted flash, re-run with --recover-unknown."
                     )
                 print(f"WARNING: --recover-unknown set; overwriting unrecognized app ({exc})")

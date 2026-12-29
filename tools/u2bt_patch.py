@@ -13,15 +13,16 @@ import os
 import struct
 import sys
 import tempfile
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import u2bt_extract as ex
+import u2bt_fetch
 import u2bt_repack as rp
 
 APP_BASE = 0x1E000C0
 STOCK_APP_SHA256 = "217088cda39042866b468a2cec8d44d3e04e82aa073f0f0f142b40cd64face81"
+STOCK_DAT_URL = "https://support.8bitdo.com/bd-uploads/files/old/04e498a9-f9e7-4ad5-b9bd-4fcafe091b3c.dat"
 STOCK_DAT_SHA256 = "4e48804cacfd2baa436346b31aed3f6063855bcfb232a6cca3429a29939996d1"
 
 # Pinned container invariants for verified type 98 public v1.03 hardware.
@@ -130,56 +131,14 @@ def validate_container_layout(raw: bytes) -> tuple[dict[str, bytes], dict]:
     return files, meta
 
 
-def fetch_public_103(*, cache_path: Path | None = None) -> bytes:
-    """Download stock public v1.03 (type 98) .dat directly from 8BitDo's official API."""
-    if cache_path is not None and cache_path.is_file():
+def fetch_public_103(*, cache_path: Path) -> bytes:
+    """Return stock public v1.03 (type 98) .dat from cache_path, or download it from 8BitDo."""
+    if cache_path.is_file():
         cached = cache_path.read_bytes()
         if sha256(cached) == STOCK_DAT_SHA256:
             return cached
-
-    ua = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-    sel_req = urllib.request.Request(
-        "https://support.8bitdo.com/restapi/link/v1/client/firmware/select",
-        data=json.dumps({"firmware_type": 98, "beta": 0}).encode("utf-8"),
-        headers={"Content-Type": "application/json", "User-Agent": ua},
-    )
-    with urllib.request.urlopen(sel_req, timeout=20) as resp:
-        info = json.loads(resp.read().decode("utf-8"))
-    items = info.get("data") or info.get("list") or []
-    if not items:
-        raise RuntimeError(f"Unexpected 8BitDo API response: {info}")
-
-    chosen = None
-    for item in items:
-        ver_s = str(item.get("file_version") or item.get("version") or "").lstrip("vV")
-        if ver_s == "1.03":
-            chosen = item
-            break
-    if chosen is None:
-        available = [str(i.get("file_version") or i.get("version") or "?") for i in items]
-        raise RuntimeError(
-            f"Pinned stock v1.03 not found in 8BitDo API (available: {available}). "
-            "Provide a local stock v1.03 .dat via --base."
-        )
-
-    url = chosen.get("fileURL") or chosen.get("filePathName") or chosen.get("url")
-    if not url:
-        raise RuntimeError(f"No download URL in 8BitDo API item: {chosen}")
-    if not url.startswith("http"):
-        url = "https://support.8bitdo.com" + ("" if url.startswith("/") else "/") + url
-    print(f"Fetching stock public firmware v1.03 from {url}...")
-    dl_req = urllib.request.Request(url, headers={"User-Agent": ua})
-    with urllib.request.urlopen(dl_req, timeout=30) as resp:
-        raw = resp.read()
-    actual = sha256(raw)
-    if actual != STOCK_DAT_SHA256:
-        raise ValueError(
-            f"Downloaded .dat SHA-256 mismatch: {actual} != {STOCK_DAT_SHA256}\n"
-            "  If 8BitDo updated their download archive, pass a local stock v1.03 .dat via --base."
-        )
-    validate_container_layout(raw)
-    if cache_path is not None:
-        atomic_write_bytes(cache_path, raw)
+    raw = u2bt_fetch.fetch_stock(98, "1.03", STOCK_DAT_URL, STOCK_DAT_SHA256)
+    atomic_write_bytes(cache_path, raw)
     return raw
 
 

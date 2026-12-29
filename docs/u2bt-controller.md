@@ -2,13 +2,13 @@
 
 [← Back to README](../README.md) · Related: [Ultimate 2 Bluetooth 2.4G Receiver](u2bt-dongle.md)
 
-Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, `PID 0x600f`, stock **v2.01**, Yichip `YC3121-L`). It adds **D-Input over Bluetooth and USB** (stock has no D-Input mode), **Xbox over Bluetooth**, **4 Bluetooth slots**, **choosing the USB mode while plugging in**, and **faster wired XInput and 2.4G gyro**. Stock Switch and Switch 2 Bluetooth (including waking the Switch 2) and 2.4G XInput keep working as before.
+Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, `PID 0x600f`, stock **v2.02**, Yichip `YC3121-L`). It adds **D-Input over Bluetooth and USB** (stock has no D-Input mode), **Xbox over Bluetooth**, **4 Bluetooth slots**, **choosing the USB mode while plugging in**, and **faster wired XInput and 2.4G gyro**. Stock Switch and Switch 2 Bluetooth (including waking the Switch 2) and 2.4G XInput keep working as before.
 
 > [!WARNING]
-> - **Supported hardware ONLY:** **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, logical PID `0x600f`, type 97) running **stock firmware v2.01**.
-> - **Do NOT flash** onto the *Ultimate 2 Wireless* (`0x6012`), the *Ultimate 2 Bluetooth 2.4G receiver* (`0x6011`), or any other controller/version. The flasher checks `CMD_IDENTIFY == 0x600f` and requires installed version `201` (v2.01) before erasing anything.
-> - If anything goes wrong, power off (hold **Home** ~15 s if needed), hold **LB + RB** while plugging in USB to enter `2dc8:3208` boot mode, and restore stock v2.01 with `--restore` or 8BitDo's official updater.
-> - No proprietary 8BitDo binaries are distributed; `--fetch` downloads stock public v2.01 directly from 8BitDo's API, verifies its SHA-256, and patches it locally.
+> - **Supported hardware ONLY:** **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, logical PID `0x600f`, type 97) running **stock firmware v2.02** (or v2.01).
+> - **Do NOT flash** onto the *Ultimate 2 Wireless* (`0x6012`), the *Ultimate 2 Bluetooth 2.4G receiver* (`0x6011`), or any other controller/version. The flasher checks `CMD_IDENTIFY == 0x600f` and requires installed version `202` (v2.02) or `201` (v2.01) before erasing anything.
+> - If anything goes wrong, power off (hold **Home** ~15 s if needed), hold **LB + RB** while plugging in USB to enter `2dc8:3208` boot mode, and restore stock v2.02 with `--restore` or 8BitDo's official updater.
+> - No proprietary 8BitDo binaries are distributed; `--fetch` downloads stock public v2.02 directly from 8BitDo, verifies its SHA-256, and patches it locally.
 
 ## Features
 
@@ -87,7 +87,7 @@ The controller remembers the last wired mode you selected (default: XInput):
 ## Flashing Instructions
 
 ### Prerequisites
-1. Update your controller to **stock v2.01** using 8BitDo's official Ultimate Software / Firmware Updater.
+1. Update your controller to **stock v2.02** using 8BitDo's official Ultimate Software / Firmware Updater. You can skip this if it is on v2.01, with or without this patch.
 2. Install **Python 3.10+** and `pip install hidapi`.
 
 ### 1. Enter USB Boot Mode
@@ -101,7 +101,7 @@ python3 tools/u2bt_ctrl_flash.py --fetch
 ```
 *(Use `sudo` on Linux if `/dev/hidraw*` requires root.)*
 
-Downloads stock v2.01 from 8BitDo, checks that this is the right controller, and backs up your pairings to `backups/`. Nothing is written to the controller.
+Downloads stock v2.02 from 8BitDo, checks that this is the right controller, and backs up your pairings to `backups/`. Nothing is written to the controller.
 
 ### 3. Flash the Controller
 ```bash
@@ -110,7 +110,7 @@ python3 tools/u2bt_ctrl_flash.py --fetch --xbox elite --execute   # Xbox Elite S
 ```
 Wait ~1–2 minutes until you see `application and persistent records verified`, `save-info OK`, and `reset sent`.
 
-To upgrade later, run the same command again with the same options. Your pairings are kept. If you change the `--xbox` option, remove the Xbox pairing on your device and pair again.
+To upgrade later, run the same command again with the same options. This also works from the v2.01 version of this patch. Your pairings are kept. If you change the `--xbox` option, remove the Xbox pairing on your device and pair again.
 
 #### Optional: D-Input Product ID (`--pid`)
 
@@ -127,12 +127,12 @@ Gyro, rumble and all 4 extra buttons work in Steam with both.
 
 After changing this option, remove the D-Input pairing on your device and pair again.
 
-### 4. Restore Stock Public v2.01
+### 4. Restore Stock Public v2.02
 Enter `LB + RB + USB` boot mode and run:
 ```bash
 python3 tools/u2bt_ctrl_flash.py --fetch --restore --execute
 ```
-*(Or pass `--base backups/u2bt-controller-stock-v2.01.dat --restore --execute` offline, or use 8BitDo's official Firmware Updater.)*
+*(Or pass `--base backups/u2bt-controller-stock-v2.02.dat --restore --execute` offline, or use 8BitDo's official Firmware Updater.)*
 
 ---
 
@@ -141,33 +141,33 @@ python3 tools/u2bt_ctrl_flash.py --fetch --restore --execute
 
 - **Hardware & flash layout:** Yichip `YC3121-L` (ARM Cortex-M0, QFN56, firmware type `97`). Only section 1 (application at `0x01018000`) and bootloader metadata (`0x01017000`, via `save-info`) are written; section 0, bootloader, and persistent pairing records (`0x0107c000–0x01080000`) are never touched and verified unchanged before committing.
 - **D-Input Bluetooth Classic (`2dc8:6012`):**
-  - **Mode:** Revives stock's dormant mode 1 (`GAMEPAD_J_M`) with a cave copy of its 502-byte SDP blob. This fixes stock's 9-byte `HIDDescriptorList` length overrun and leaves `0x01037cea` untouched for 2.4G mode 5.
-  - **Reports:** Embeds the 116-byte descriptor of the Ultimate 2 34-byte report (`Report ID 0x01` + `0x05` rumble, PnP `2dc8:6012` with USB-IF source). Inputs go through the shared [`patches/u2bt_common/dinput_34b.h`](../patches/u2bt_common/dinput_34b.h) packer, with live 6-axis IMU (`0x0101f460`) and hair-trigger snap. Square (bit 22 of the button word) is button 16.
-  - **Rumble:** Handles `Report ID 0x05` on both Interrupt OUT (`0xa2`) and Control `SET_REPORT` (`0x52`) via `0x0102f248`.
+  - **Mode:** Revives stock's dormant mode 1 (`GAMEPAD_J_M`) with a cave copy of its 502-byte SDP blob. This fixes stock's 9-byte `HIDDescriptorList` length overrun and leaves `0x01037cf6` untouched for 2.4G mode 5.
+  - **Reports:** Embeds the 116-byte descriptor of the Ultimate 2 34-byte report (`Report ID 0x01` + `0x05` rumble, PnP `2dc8:6012` with USB-IF source). Inputs go through the shared [`patches/u2bt_common/dinput_34b.h`](../patches/u2bt_common/dinput_34b.h) packer, with live 6-axis IMU (`0x0101f46c`) and hair-trigger snap. Square (bit 22 of the button word) is button 16.
+  - **Rumble:** Handles `Report ID 0x05` on both Interrupt OUT (`0xa2`) and Control `SET_REPORT` (`0x52`) via `0x0102f254`.
   - **Timing:** Skips `BT_ResetFeatures` and negotiates `BT_SetSniff(1, 12)` (7.50 ms / 133.3 Hz) instead of stock's 24 slots (15 ms). Stock would round the matching SysTick down to 7 ms, faster than the radio, so reports could queue up. The hook at `0x0101a646` (`bt_sniff_systick`) sets 7.60 ms (`364,800` cycles) instead. Measured: 131.6–131.9 Hz, `p50 = 7.8 ms`, `max = 15.0 ms`, 100% fresh IMU.
-  - **Test mode:** Disables stock's hidden `R + B + USB` test-mode branch (`0x0102a61e`).
-  - **Product ID (`--pid 0x6011`):** The flasher checks the normal image against its SHA-256, then changes the ID in the USB device descriptor (`0x01036853`) and in the cave copy of the SDP PnP record.
+  - **Test mode:** Disables stock's hidden `R + B + USB` test-mode branch (`0x0102a62a`).
+  - **Product ID (`--pid 0x6011`):** The flasher checks the normal image against its SHA-256, then changes the ID in the USB device descriptor (`0x0103685f`) and in the cave copy of the SDP PnP record.
 - **Bluetooth and rumble on Linux:** For every packet it sends, Linux takes the link out of Sniff mode for about 150–450 ms. With 20 rumble commands per second, the rate measured with an Intel AX210 was ~90 Hz. A steady rumble does not affect it.
 - **Xbox profiles & Windows stability fix:**
   - `--xbox one-s` (`045e:02fd`): genuine Xbox One S fw 4.8+ Bluetooth Classic HID descriptor (16-byte input report, `X`/`Y`/`Z`/`Rz` sticks, 10-bit `Brake`/`Accelerator` triggers with hair-trigger snap, hat, sparse 15-button layout + `AC Back`, Report 2 `AC Home` Guide, Report 3 rumble).
   - `--xbox elite` (`045e:0b05`): 231-byte Report 1 HID descriptor for a 39-byte Elite Series 2 Bluetooth input report exposing `P1`–`P4` as both Consumer Assign Selection (SDL/Steam/xpadneo) and Buttons 21–24 (Linux `hid-generic`/Android).
   - Skips dormant mode 3's `BT_ResetFeatures` (keeping LMP Sniff advertised for Windows stability) and replaces `BT_SetSniff(0, 0)` with **`BT_SetSniff(1, 12)` (`7.50 ms` / 133.3 Hz; ~132.8 Hz steady-state and ~131.8 Hz during steady rumble with `p95 = 9.0 ms`)**. Mode 0 (Switch) remains completely stock.
 - **Wired USB mode switching:**
-  - Hooks stock's only USB connect call (`0x010242c6` → `wired_usb_connect`) and unplug reset (`0x01024322` → `wired_usb_unplug`). A per-attach `WIRED_LATCHED` guard keeps stock's XInput ↔ Switch auto-probe (`0x000201bf == 5`) working when XInput is selected, while Switch (`0`) and D-Input (`1`) stay locked.
-  - Scans buttons via `0x01028754`, and ignores Bluetooth power-on chords while VBUS (`GPIO(0, 2)`) is high.
-  - Stores the mode in 2 unused bytes at `0x0107d09c` (RAM `0x000250f4`, magic `0xA500 | mode`), written via `0x01030f70` only when it changes.
-  - Only turns analog triggers into digital `ZL`/`ZR` for the wired mode that needs it (`0x0102898e` → `wired_want_digital_triggers`), so XInput keeps the full 0–255 range in both rear-switch positions. Stops rumble on unplug.
+  - Hooks stock's only USB connect call (`0x010242d2` → `wired_usb_connect`) and unplug reset (`0x0102432e` → `wired_usb_unplug`). A per-attach `WIRED_LATCHED` guard keeps stock's XInput ↔ Switch auto-probe (`0x000201bf == 5`) working when XInput is selected, while Switch (`0`) and D-Input (`1`) stay locked.
+  - Scans buttons via `0x01028760`, and ignores Bluetooth power-on chords while VBUS (`GPIO(0, 2)`) is high.
+  - Stores the mode in 2 unused bytes at `0x0107d09c` (RAM `0x000250f4`, magic `0xA500 | mode`), written via `0x01030f7c` only when it changes.
+  - Only turns analog triggers into digital `ZL`/`ZR` for the wired mode that needs it (`0x0102899a` → `wired_want_digital_triggers`), so XInput keeps the full 0–255 range in both rear-switch positions. Stops rumble on unplug.
 - **Wired D-Input (`USB_MODE == 1`, 3 ms):**
-  - Patches the USB PID at `0x01036853` (`600f` → `6012`) and stock's unused 136-byte HID report descriptor in place (`0x01036af3`: ID `0x03` → `0x01`, `0x01036b4c`: count `1` → `23`), keeping the `0x02`/`0x81` vendor reports.
-  - Reuses `dinput_bt_build()` at `0x0102724e` with length `12` → `34` (`0x01027252`), and handles `Report ID 0x05` rumble on EP2 OUT (`0x0102e616` → `wired_dinput_out`).
-  - Sets SysTick to 3 ms on enumeration (`0x010244f4` → `wired_dinput_enum`). Nominally 333 Hz, ~301 Hz measured with 100% fresh IMU.
-- **Wired Switch Pro (`USB_MODE == 0`, 125 Hz):** Lowers `EP 0x81 IN` `bInterval` (`0x01036abb`) from `4` → `1` ms while keeping the stock 8 ms SysTick (`0x01033ebc`). Stock's 4 ms USB polling delayed `usb_ep_ready` re-arming and quantized 8 ms ticks into 12/16 ms slips (`~107 Hz` measured); at 1 ms, wired Switch Pro holds `125.5 Hz` (`avg 7.98 ms`, `6–10 ms`, zero skipped ticks) with 125 Hz fresh gyro.
+  - Patches the USB PID at `0x0103685f` (`600f` → `6012`) and stock's unused 136-byte HID report descriptor in place (`0x01036aff`: ID `0x03` → `0x01`, `0x01036b58`: count `1` → `23`), keeping the `0x02`/`0x81` vendor reports.
+  - Reuses `dinput_bt_build()` at `0x0102725a` with length `12` → `34` (`0x0102725e`), and handles `Report ID 0x05` rumble on EP2 OUT (`0x0102e622` → `wired_dinput_out`).
+  - Sets SysTick to 3 ms on enumeration (`0x01024500` → `wired_dinput_enum`). Nominally 333 Hz, ~301 Hz measured with 100% fresh IMU.
+- **Wired Switch Pro (`USB_MODE == 0`, 125 Hz):** Lowers `EP 0x81 IN` `bInterval` (`0x01036ac7`) from `4` → `1` ms while keeping the stock 8 ms SysTick (`0x01033ec8`). Stock's 4 ms USB polling delayed `usb_ep_ready` re-arming and quantized 8 ms ticks into 12/16 ms slips (`~107 Hz` measured); at 1 ms, wired Switch Pro holds `125.5 Hz` (`avg 7.98 ms`, `6–10 ms`, zero skipped ticks) with 125 Hz fresh gyro.
 - **Wired XInput (`USB_MODE == 3`, 3 ms):**
-  - Lowers SysTick from 4 to 3 ms (`EP 0x81` already advertises `bInterval = 1 ms`), both on the main connect path (`0x0102f1b2`) and in the vendor-command connect helper (`0x0102793c` → `wired_xinput_alt_enum`). Nominally 333 Hz; measured over 15 s: ~283 Hz, `p50 = 3.0 ms`, `p99 = 6.0 ms`, `max = 9.0 ms`.
-  - Keeps stock's `usb_ep_ready` handshake, and scales the EP1 IN stall-reset counter (`0x01021eba`: `10` → `14`) to keep the ~270 ms disconnect grace window.
-- **4-slot storage:** Each slot has its own BD_ADDR and 28-byte pairing record in `0x0107e000` (`Right` → slot 0 with Switch 2 BLE wake, `Up` → slot 1, `Down` → slot 2, `Left` → slot 3; shared 5-entry link-key cache at `0x0107f000` holds all 4 without eviction). Active slot and 4 × 2-bit per-slot modes (Switch / D-Input / Xbox) are stored in the unused trailing 2 bytes (`0x0107d09e`, v3 magic `0xD800` with lossless v2 `0xE5xx` and v1 `0xE258` migration) alongside the remembered wired mode (`0x0107d09c`) in stock's 160-byte user-settings struct (`0x0107d000`) and flushed via stock's settings saver (`0x01030f70`) only on mode/slot changes (zero flash writes on normal boot/reconnect/plug-in).
+  - Lowers SysTick from 4 to 3 ms (`EP 0x81` already advertises `bInterval = 1 ms`), both on the main connect path (`0x0102f1be`) and in the vendor-command connect helper (`0x01027948` → `wired_xinput_alt_enum`). Nominally 333 Hz; measured over 15 s: ~283 Hz, `p50 = 3.0 ms`, `p99 = 6.0 ms`, `max = 9.0 ms`.
+  - Keeps stock's `usb_ep_ready` handshake, and scales the EP1 IN stall-reset counter (`0x01021ec6`: `10` → `14`) to keep the ~270 ms disconnect grace window.
+- **4-slot storage:** Each slot has its own BD_ADDR and 28-byte pairing record in `0x0107e000` (`Right` → slot 0 with Switch 2 BLE wake, `Up` → slot 1, `Down` → slot 2, `Left` → slot 3; shared 5-entry link-key cache at `0x0107f000` holds all 4 without eviction). Active slot and 4 × 2-bit per-slot modes (Switch / D-Input / Xbox) are stored in the unused trailing 2 bytes (`0x0107d09e`, v3 magic `0xD800` with lossless v2 `0xE5xx` and v1 `0xE258` migration) alongside the remembered wired mode (`0x0107d09c`) in stock's 160-byte user-settings struct (`0x0107d000`) and flushed via stock's settings saver (`0x01030f7c`) only on mode/slot changes (zero flash writes on normal boot/reconnect/plug-in).
 - **250 Hz 2.4G IMU:** Lowers `RAD_MODE = 0` SysTick report timer (`0x01018fe4`) from stock `10 ms` (100 Hz) to `4 ms` (250 Hz), matching stock 2.4G XInput (`~243 Hz`) while keeping the LSM6DS3/TR-C IMU at its stock 416 Hz hardware ODR (`~238.5 Hz`, 4.0 ms median, ~230 Hz during active rumble with the custom dongle).
-- **Patch distribution:** [`dist/u2bt-controller-v2.01-elite.patch.json`](../dist/u2bt-controller-v2.01-elite.patch.json) contains only our compiled ARM Thumb code cave, Xbox Report 1 descriptors (191-byte `one-s` / 231-byte `elite`), 116-byte D-Input BT descriptor, and replacement hook bytes.
+- **Patch distribution:** [`dist/u2bt-controller-v2.02-elite.patch.json`](../dist/u2bt-controller-v2.02-elite.patch.json) contains only our compiled ARM Thumb code cave, Xbox Report 1 descriptors (191-byte `one-s` / 231-byte `elite`), 116-byte D-Input BT descriptor, and replacement hook bytes.
 
 </details>
 
@@ -183,7 +183,7 @@ cc -std=gnu99 -Wall -Wextra -Werror patches/u2bt_controller/test_u2bt_slots.c -o
 # Compile patches/u2bt_controller/, regenerate dist/, and verify JSON patch round-trip
 python3 patches/u2bt_controller/build.py \
     --fetch \
-    --export-patch dist/u2bt-controller-v2.01-elite.patch.json
+    --export-patch dist/u2bt-controller-v2.02-elite.patch.json
 ```
 
 </details>

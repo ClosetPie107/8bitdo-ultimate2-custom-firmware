@@ -50,10 +50,10 @@ static inline __attribute__((always_inline)) void dinput_34b_pack_payload(
     else if (d == 0x080u) hat = 6u;
     else if (d == 0x280u) hat = 7u;
 
-    /* Hair-trigger (tactile microswitch) mode zeroes the Hall ADC byte (0x0101f3bc)
+    /* Hair-trigger (tactile microswitch) mode zeroes the Hall ADC byte (0x0101f3c8)
      * while asserting B_ZL (bit 14) / B_ZR (bit 15). In normal analog mode, B_ZL/B_ZR
-     * only assert well above 31 (0x010289c6: > 85), so snapping < 31 (matching stock
-     * Mode 1 at 0x01022cee) gives instant full-scale 255 in hair-trigger mode for both
+     * only assert well above 31 (0x010289d2: > 85), so snapping < 31 (matching stock
+     * Mode 1 at 0x01022cfa) gives instant full-scale 255 in hair-trigger mode for both
      * BT D-Input and 2.4G dongle D-Input while keeping analog travel 0..255 smooth. */
     if ((btn & 0x00004000u) && lt < 31u) lt = 255u;
     if ((btn & 0x00008000u) && rt < 31u) rt = 255u;

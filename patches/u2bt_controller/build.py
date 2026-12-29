@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Build the Xbox Elite Series 2 (Bluetooth Classic) patch for the Ultimate 2
-Bluetooth controller (type 97, YC3121-L), on top of stock public v2.01.
+Bluetooth controller (type 97, YC3121-L), on top of stock public v2.02.
 
 Compiles patches/u2bt_controller/ (elite.c, hooks.S, link.ld) with arm-none-eabi-gcc,
 optionally exports a redistribution-safe JSON patch (zero proprietary 8BitDo bytes)
-to dist/u2bt-controller-v2.01-elite.patch.json, and/or writes a flashable section-1 .dat.
+to dist/u2bt-controller-v2.02-elite.patch.json, and/or writes a flashable section-1 .dat.
 
 Usage:
     python3 patches/u2bt_controller/build.py --fetch \
-        --export-patch dist/u2bt-controller-v2.01-elite.patch.json
-    python3 patches/u2bt_controller/build.py --base backups/u2bt-controller-stock-v2.01.dat \
+        --export-patch dist/u2bt-controller-v2.02-elite.patch.json
+    python3 patches/u2bt_controller/build.py --base backups/u2bt-controller-stock-v2.02.dat \
         -o /tmp/u2bt-elite.dat
 """
 
@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import u2bt_ctrl_patch as cp  # noqa: E402
 import u2bt_ctrl_repack as rp  # noqa: E402
 
-DEFAULT_CACHE = ROOT / "backups" / "u2bt-controller-stock-v2.01.dat"
+DEFAULT_CACHE = ROOT / "backups" / "u2bt-controller-stock-v2.02.dat"
 
 CC = [
     "arm-none-eabi-gcc", "-mcpu=cortex-m0", "-mthumb", "-Os", "-ffreestanding",
@@ -65,8 +65,8 @@ PROFILES = {
         "extra_hooks": [
             # Distinct mode-3 BD_ADDR so switching between elite (0b05) and one-s (02fd)
             # never collides with cached Windows/macOS/Linux Bluetooth SDP/HID entries:
-            # 0x0101f096: `adds r1, r1, #1` (0x1c49) -> `adds r1, r1, #7` (0x1dc9).
-            (0x0101F096, bytes.fromhex("c91d"), "mode 3 BD_ADDR salt for one-s"),
+            # 0x0101f0a2: `adds r1, r1, #1` (0x1c49) -> `adds r1, r1, #7` (0x1dc9).
+            (0x0101F0A2, bytes.fromhex("c91d"), "mode 3 BD_ADDR salt for one-s"),
         ],
     },
 }
@@ -121,110 +121,110 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
     # Input stock app is already SHA-256 pinned by validate_stock_dat(), so no
     # stock instruction preimages need to be embedded here or in the JSON patch.
     hook_specs = [
-        (0x0101F250, thumb_bl(0x0101F250, syms["elite_bt_mode"]),
+        (0x0101F25C, thumb_bl(0x0101F25C, syms["elite_bt_mode"]),
          "selector: BT -> mode 0/1/3"),
-        (0x0102A5CC, thumb_bl(0x0102A5CC, syms["elite_boot_select"]),
+        (0x0102A5D8, thumb_bl(0x0102A5D8, syms["elite_boot_select"]),
          "boot: restore 4-slot BT state + select"),
-        (0x01023CB8, thumb_bl(0x01023CB8, syms["elite_tick_select"]),
+        (0x01023CC4, thumb_bl(0x01023CC4, syms["elite_tick_select"]),
          "main loop: power-on 4-slot chord window"),
-        (0x01028BBC, thumb_bl(0x01028BBC, syms["elite_keep_reboot"]),
+        (0x01028BC8, thumb_bl(0x01028BC8, syms["elite_keep_reboot"]),
          "reconnect retry: keep active BT slot across reboot"),
-        (0x0101C432, thumb_bl(0x0101C432, syms["elite_keep_reboot"]),
+        (0x0101C43E, thumb_bl(0x0101C43E, syms["elite_keep_reboot"]),
          "pair button: keep active BT slot across reboot"),
-        (0x0101F04E, thumb_bl(0x0101F04E, syms["elite_get_bdaddr"]),
+        (0x0101F05A, thumb_bl(0x0101F05A, syms["elite_get_bdaddr"]),
          "BT init BD_ADDR: per-slot salt"),
-        (0x0101D41E, thumb_bl(0x0101D41E, syms["elite_get_bdaddr"]),
+        (0x0101D42A, thumb_bl(0x0101D42A, syms["elite_get_bdaddr"]),
          "WakeUpNS BD_ADDR: per-slot salt"),
-        (0x0102AFE0, thumb_bl(0x0102AFE0, syms["elite_get_bdaddr"]),
+        (0x0102AFEC, thumb_bl(0x0102AFEC, syms["elite_get_bdaddr"]),
          "Switch Device Info BD_ADDR: per-slot salt"),
         (0x0101A594, thumb_bl(0x0101A594, syms["elite_write_pairing_slot"]),
          "BT pairing save: write to active flash slot"),
-        (0x0102A7D0, thumb_bl(0x0102A7D0, syms["elite_write_pairing_slot"]),
+        (0x0102A7DC, thumb_bl(0x0102A7DC, syms["elite_write_pairing_slot"]),
          "A6 06 pairing save: write to active flash slot"),
-        (0x01028A18, thumb_bl(0x01028A18, syms["elite_reconnect_slot"]),
+        (0x01028A24, thumb_bl(0x01028A24, syms["elite_reconnect_slot"]),
          "BT reconnect: index active flash slot"),
-        (0x0102BE62, thumb_bl(0x0102BE62, syms["elite_read_wakeup_slot"]),
+        (0x0102BE6E, thumb_bl(0x0102BE6E, syms["elite_read_wakeup_slot"]),
          "WakeUpNS: copy active flash slot record"),
-        (0x0101DA22, thumb_bl(0x0101DA22, syms["elite_read_sw2_wake"]),
+        (0x0101DA2E, thumb_bl(0x0101DA2E, syms["elite_read_sw2_wake"]),
          "Switch 2 BLE wake read: gate to flash slot 0 (Right)"),
-        (0x0102913A, thumb_bl(0x0102913A, syms["elite_check_sw2_wake"]),
+        (0x01029146, thumb_bl(0x01029146, syms["elite_check_sw2_wake"]),
          "Switch 2 wake host-change check: gate to flash slot 0"),
-        (0x0101C42C, thumb_bl(0x0101C42C, syms["elite_clear_sw2_wake"]),
+        (0x0101C438, thumb_bl(0x0101C438, syms["elite_clear_sw2_wake"]),
          "Switch 2 wake Pair clear: gate to flash slot 0"),
-        (0x01024942, thumb_bl(0x01024942, syms["elite_save_sw2_wake"]),
+        (0x0102494e, thumb_bl(0x0102494e, syms["elite_save_sw2_wake"]),
          "Switch 2 wake save: gate to flash slot 0"),
-        (0x01023B80, bytes.fromhex("052817d0"),
+        (0x01023B8C, bytes.fromhex("052817d0"),
          "pair button: enable in all BT modes 0/1/3 (cmp r0,#5; beq skip)"),
         # Mode 1 (D-Input + 6-axis gyro + rumble over BT Classic, 2dc8:6012)
-        (0x01028C66, bytes.fromhex("02e0"),
+        (0x01028C72, bytes.fromhex("02e0"),
          "mode 1: keep stock LMP features (skip BT_ResetFeatures)"),
-        (0x01028C76, thumb_bl(0x01028C76, syms["dinput_name"]),
+        (0x01028C82, thumb_bl(0x01028C82, syms["dinput_name"]),
          "mode 1 Bluetooth name"),
-        (0x01028C8A, thumb_bl(0x01028C8A, syms["dinput_set_sdp"]),
-         "mode 1 SDP blob in cave (leaves stock 0x01037cea untouched for mode 5)"),
-        (0x01028CA0, bytes.fromhex("0c21"),
+        (0x01028C96, thumb_bl(0x01028C96, syms["dinput_set_sdp"]),
+         "mode 1 SDP blob in cave (leaves stock 0x01037cf6 untouched for mode 5)"),
+        (0x01028CAC, bytes.fromhex("0c21"),
          "mode 1: BT_SetSniff(1, 12) (7.5 ms / 133.3 Hz; keep LMP features intact)"),
-        (0x01026FDA, thumb_bl(0x01026FDA, syms["dinput_bt_build"]),
+        (0x01026FE6, thumb_bl(0x01026FE6, syms["dinput_bt_build"]),
          "mode 1 34-byte D-Input + 6-axis IMU builder"),
-        (0x01026FE6, bytes((35, 0x22)),
+        (0x01026FF2, bytes((35, 0x22)),
          "mode 1 report length 13 -> 35 (0xa1 0x01 + 33 payload bytes)"),
-        (0x01024F44, thumb_bl(0x01024F44, syms["dinput_hid_rx"]),
+        (0x01024F50, thumb_bl(0x01024F50, syms["dinput_hid_rx"]),
          "mode 1 Report 0x05 rumble on BT Interrupt OUT (0xa2 0x05)"),
         (0x0101A3B8, thumb_bl(0x0101A3B8, syms["dinput_ctrl_rx"]),
          "mode 1 Report 0x05 rumble on BT Control SET_REPORT (0x52 0x05)"),
         (0x0101A646, thumb_bl(0x0101A646, syms["bt_sniff_systick"]),
          "BT sniff SysTick: 7 ms -> 7.6 ms (364800 cyc) so 12-slot Sniff keeps 0-packet queue"),
-        (0x0102A61E, bytes.fromhex("21e0"),
+        (0x0102A62A, bytes.fromhex("21e0"),
          "mode 1 boot: skip hidden R+B+USB factory test-mode check"),
         # Wired USB mode switching (Hold B=D-Input / X=XInput / Y=Switch + saved mode)
         # and upgraded 333 Hz (3 ms) wired D-Input + 6-axis gyro + rumble (2dc8:6012)
-        (0x010242C6, thumb_bl(0x010242C6, syms["wired_usb_connect"]),
+        (0x010242D2, thumb_bl(0x010242D2, syms["wired_usb_connect"]),
          "USB connect: Hold B/X/Y wired mode switch + remembered wired mode"),
-        (0x01024322, thumb_bl(0x01024322, syms["wired_usb_unplug"]),
+        (0x0102432e, thumb_bl(0x0102432e, syms["wired_usb_unplug"]),
          "USB unplug: clear wired latch + stop rumble motors"),
-        (0x010244F4, thumb_bl(0x010244F4, syms["wired_dinput_enum"]),
+        (0x01024500, thumb_bl(0x01024500, syms["wired_dinput_enum"]),
          "wired D-Input enum: raise SysTick to 3 ms (333 Hz)"),
-        (0x0102724E, thumb_bl(0x0102724E, syms["dinput_bt_build"]),
+        (0x0102725A, thumb_bl(0x0102725A, syms["dinput_bt_build"]),
          "wired D-Input: 34-byte report + live 6-axis IMU + hair-trigger snap"),
-        (0x01027252, bytes((34, 0x21)),
+        (0x0102725e, bytes((34, 0x21)),
          "wired D-Input report length 12 -> 34 (0x01 + 33 payload bytes)"),
-        (0x0102E616, thumb_bl(0x0102E616, syms["wired_dinput_out"]),
+        (0x0102E622, thumb_bl(0x0102E622, syms["wired_dinput_out"]),
          "wired D-Input EP2 OUT: Report 0x05 rumble (keep 0x81 vendor intact)"),
-        (0x0102898E, thumb_bl(0x0102898E, syms["wired_want_digital_triggers"])
+        (0x0102899A, thumb_bl(0x0102899A, syms["wired_want_digital_triggers"])
          + bytes.fromhex("002822d012e0"),
          "trigger scan: gate analog->digital ZL/ZR on USB_MODE while wired"),
-        (0x01036853, bytes.fromhex("1260"),
+        (0x0103685f, bytes.fromhex("1260"),
          "wired D-Input USB PID 0x600f -> 0x6012"),
-        (0x01036AF3, bytes.fromhex("01"),
+        (0x01036AFF, bytes.fromhex("01"),
          "wired D-Input USB HID descriptor: Report ID 0x03 -> 0x01"),
-        (0x01036B4C, bytes.fromhex("17"),
+        (0x01036B58, bytes.fromhex("17"),
          "wired D-Input USB HID descriptor: 1 -> 23 byte battery+IMU block (136 B)"),
         # Wired XInput (USB_MODE = 3): EP 0x81 already has bInterval = 1 ms; lower SysTick
         # from 4 ms (250 Hz) to 3 ms (333 Hz, matching wired D-Input) on both connect paths
         # while keeping stock usb_ep_ready handshake and ~270 ms stall grace intact.
-        (0x0102F1B2, bytes.fromhex("0320"),
+        (0x0102F1BE, bytes.fromhex("0320"),
          "wired XInput: SysTick 4 ms (250 Hz) -> 3 ms (333 Hz)"),
-        (0x0102793C, thumb_bl(0x0102793C, syms["wired_xinput_alt_enum"]),
+        (0x01027948, thumb_bl(0x01027948, syms["wired_xinput_alt_enum"]),
          "wired XInput vendor-cmd connect: set SysTick 3 ms (333 Hz) + EP1 ready once"),
-        (0x01021EBA, bytes.fromhex("0e28"),
+        (0x01021EC6, bytes.fromhex("0e28"),
          "wired XInput EP1 IN stall reset: 10 -> 14 ticks (keep ~270 ms grace at 3 ms)"),
-        # Wired Switch Pro (USB_MODE = 0, config desc 0x01036a9a): EP 0x81 IN uses
+        # Wired Switch Pro (USB_MODE = 0, config desc 0x01036aa6): EP 0x81 IN uses
         # bInterval = 4 ms in stock, so any drift/jitter past an 8 ms SysTick boundary
         # slips a full 4 ms to 12 ms (or skips a tick to 16 ms), averaging ~107 Hz.
         # Lower bInterval to 1 ms (matching wired D-Input and XInput) while keeping the
         # stock 8 ms SysTick report cadence (<= 125 Hz) intact for Switch 1/2 safety.
-        (0x01036ABB, bytes.fromhex("01"),
+        (0x01036AC7, bytes.fromhex("01"),
          "wired Switch Pro EP 0x81 IN bInterval: 4 ms -> 1 ms"),
         # Mode 3 (Xbox Bluetooth Classic)
-        (0x01027074, thumb_bl(0x01027074, syms["elite_build"]),
+        (0x01027080, thumb_bl(0x01027080, syms["elite_build"]),
          "mode 3 input builder"),
-        (0x010270BC, bytes((rlen, 0x22)),
+        (0x010270C8, bytes((rlen, 0x22)),
          f"mode 3 report length 17 -> {rlen}"),
-        (0x01028CB6, thumb_bl(0x01028CB6, syms["elite_name"]),
+        (0x01028CC2, thumb_bl(0x01028CC2, syms["elite_name"]),
          "mode 3 Bluetooth name"),
-        (0x01028CE4, bytes.fromhex("02e0"),
+        (0x01028CF0, bytes.fromhex("02e0"),
          "mode 3: keep stock LMP features (skip BT_ResetFeatures for Windows stability)"),
-        (0x01028CEC, bytes.fromhex("0c210120"),
+        (0x01028CF8, bytes.fromhex("0c210120"),
          "mode 3: BT_SetSniff(1, 12) (7.5 ms / 133.3 Hz)"),
         # 2.4G Switch/IMU radio mode (RAD_MODE = 0): raise SysTick report timer from 10 ms (100 Hz)
         # to 4 ms (250 Hz), matching XInput/D-Input so patched D-Input gyro streams ~240 Hz with
@@ -238,7 +238,7 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
         cp.apply_patch_bytes(app, addr, new, what, expected_len=len(new))
 
     # Sanity-check the in-place patched 136-byte wired USB D-Input HID report descriptor.
-    usb_rdesc_off = 0x01036AEC - cp.BASE
+    usb_rdesc_off = 0x01036AF8 - cp.BASE
     if bytes(app[usb_rdesc_off:usb_rdesc_off + 136]) != cp.RDESC_34B_USB:
         sys.exit("patched wired USB D-Input report descriptor does not match RDESC_34B_USB")
 
@@ -326,18 +326,18 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     src_g = ap.add_mutually_exclusive_group(required=True)
     src_g.add_argument("--fetch", action="store_true",
-                       help="fetch stock public v2.01 from 8BitDo API (cached under backups/)")
-    src_g.add_argument("--base", type=Path, help="local stock type 97 v2.01 .dat")
+                       help="fetch stock public v2.02 from 8BitDo API (cached under backups/)")
+    src_g.add_argument("--base", type=Path, help="local stock type 97 v2.02 .dat")
     ap.add_argument("--xbox", choices=tuple(PROFILES), default=DEFAULT_XBOX,
                     help=f"Xbox Bluetooth Classic profile for -o/--app-out (default: {DEFAULT_XBOX})")
     ap.add_argument("--export-patch", type=Path,
                     help="write redistribution-safe JSON patch with all --xbox profiles "
-                         "(e.g. dist/u2bt-controller-v2.01-elite.patch.json)")
+                         "(e.g. dist/u2bt-controller-v2.02-elite.patch.json)")
     ap.add_argument("-o", "--output", type=Path, help="write repacked section-1 .dat")
     ap.add_argument("--app-out", type=Path, help="also write patched plaintext app")
     a = ap.parse_args()
 
-    raw = cp.fetch_public_201(cache_path=DEFAULT_CACHE) if a.fetch else cp.load_stock_dat(a.base)
+    raw = cp.fetch_stock_dat(cache_path=DEFAULT_CACHE) if a.fetch else cp.load_stock_dat(a.base)
     stock_app = cp.validate_stock_dat(raw)
 
     if a.export_patch:
@@ -345,7 +345,7 @@ def main() -> int:
         def_doc = built[DEFAULT_XBOX]["choice_doc"]
         doc = {
             "format": cp.PATCH_FORMAT,
-            "target": "8BitDo Ultimate 2 Bluetooth Controller (type 97, YC3121-L, v2.01)",
+            "target": "8BitDo Ultimate 2 Bluetooth Controller (type 97, YC3121-L, v2.02)",
             "base_dat_sha256": cp.STOCK_DAT_SHA256,
             "base_app_sha256": cp.STOCK_APP_SHA256,
             "cave_addr": cp.CAVE,

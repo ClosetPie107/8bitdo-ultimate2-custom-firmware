@@ -34,6 +34,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import u2bt_fetch  # noqa: E402
 import u2bt_patch as up  # noqa: E402
 
 try:
@@ -376,7 +377,10 @@ def resolve_target_dat(args: argparse.Namespace) -> tuple[bytes, str]:
         return raw, f"pre-built .dat ({args.dat})"
 
     if args.fetch:
-        stock_dat = up.fetch_public_103(cache_path=args.backup_out)
+        try:
+            stock_dat = up.fetch_public_103(cache_path=args.backup_out)
+        except u2bt_fetch.FirmwareUnavailable as exc:
+            raise SystemExit(f"ERROR: {exc}") from None
     elif args.base is not None:
         stock_dat = up.load_stock_dat(args.base, require_exact_v103=args.restore)
     elif args.backup_out.is_file():

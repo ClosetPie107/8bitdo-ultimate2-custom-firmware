@@ -13,11 +13,11 @@ import os
 import struct
 import sys
 import tempfile
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import u2bt_ctrl_repack as rp  # noqa: E402
+import u2bt_fetch  # noqa: E402
 
 PATCH_FORMAT = "u2bt-ctrl-yc3121-patch-v1"
 
@@ -25,23 +25,25 @@ BASE = rp.APP_ADDR                        # 0x01018000
 CAVE = 0x01038C00                         # stock section-1 end (0x20c00 bytes)
 STOCK_APP_LEN = CAVE - BASE               # 0x20c00
 
-STOCK_DAT_SHA256 = "313f4ce6e21cdbc5aa4e4402dc70080bdbfee5d499cf7aa99f1db29a1306964b"
-STOCK_APP_SHA256 = "e1b3ea0876e2eec43c6945e8380564869e531db5305747eeef1699838b01522c"
+STOCK_VERSION = "2.02"
+STOCK_DAT_URL = "https://support.8bitdo.com/bd-uploads/files/2026-12/c44ea845044d0250b4254fca6eefd817.dat"
+STOCK_DAT_SHA256 = "11e9d5d26d9b75eb0fd6fc7dd0896d2b34b994d060a4e39476b094ada1ecc30e"
+STOCK_APP_SHA256 = "c687eb37adeabe2ae75329af494a45fa1d20a93c42b8d6f041865a9c75336228"
 
-SDP_ADDR, SDP_LEN = 0x01037A11, 0x2D9     # stock mode-3 SDP blob (HID + PnP records)
-SDP_PTR_LIT = 0x01028E08                  # literal: blob address (SET_SDP + log)
-SDP_LEN_ADDS = (0x01028CC6, 0x01028CD4)   # `adds r1, #0xb0` after ldr r1, =0x229
+SDP_ADDR, SDP_LEN = 0x01037A1D, 0x2D9     # stock mode-3 SDP blob (HID + PnP records)
+SDP_PTR_LIT = 0x01028E14                  # literal: blob address (SET_SDP + log)
+SDP_LEN_ADDS = (0x01028CD2, 0x01028CE0)   # `adds r1, #0xb0` after ldr r1, =0x229
 DESC_OFF, DESC_LEN = 0xE3, 306            # HID descriptor inside the stock SDP blob
 DESC_TAIL = 140                           # stock reports 2/3/4, kept verbatim
 SDP_LEN_FIELDS = (0x0D, 0xD8, 0xDB, 0xE0)
-PNP_OFF = 0x01037CD3 - 0x01037A11         # 09 02 02 09 <pid be>
+PNP_OFF = 0x01037CDF - 0x01037A1D         # 09 02 02 09 <pid be>
 
 # Stock mode-1 ("GAMEPAD_J_M") SDP blob (shared by mode 5, so mode 1 uses a cave copy).
-MODE1_SDP_ADDR, MODE1_SDP_LEN = 0x01037CEA, 0x1F6
+MODE1_SDP_ADDR, MODE1_SDP_LEN = 0x01037CF6, 0x1F6
 MODE1_DESC_OFF, MODE1_DESC_LEN = 0xD8, 116
 MODE1_PNP_OFF = 0x1DF                     # 09 02 02 09 60 0f
 PNP_PID_DINPUT = bytes.fromhex("6012")
-USB_PID_DINPUT_ADDR = 0x01036853          # wired D-Input device descriptor idProduct (little-endian)
+USB_PID_DINPUT_ADDR = 0x0103685f          # wired D-Input device descriptor idProduct (little-endian)
 # 0x6012 = Ultimate 2 Wireless (works with older SDL/Steam); 0x6011 = Ultimate 2 Bluetooth receiver
 # (SDL 3.4.22+; Steam only has a generic profile for it).
 DEFAULT_DINPUT_PID = 0x6012
@@ -60,7 +62,7 @@ RDESC_34B_BT = bytes.fromhex(
 )
 
 # 136-byte wired USB D-Input HID Report Descriptor (RDESC_34B_BT + stock 0x02/0x81
-# vendor reports, identical in layout and length to stock 0x01036aec & dongle RDESC_34B).
+# vendor reports, identical in layout and length to stock 0x01036af8 & dongle RDESC_34B).
 RDESC_34B_USB = RDESC_34B_BT[:-1] + bytes.fromhex(
     "850209027508953f8103858109037508953f9183c0"
 )
@@ -139,64 +141,24 @@ def atomic_write_bytes(path: Path, data: bytes, *, mode: int = 0o644) -> None:
         raise
 
 
-def fetch_public_201(*, cache_path: Path | None = None) -> bytes:
-    """Download stock public v2.01 (type 97) .dat directly from 8BitDo's official API."""
-    if cache_path is not None and cache_path.is_file():
+def fetch_stock_dat(*, cache_path: Path) -> bytes:
+    """Return stock public v2.02 (type 97) .dat from cache_path, or download it from 8BitDo."""
+    if cache_path.is_file():
         cached = cache_path.read_bytes()
         if sha256(cached) == STOCK_DAT_SHA256:
             return cached
-
-    ua = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-    sel_req = urllib.request.Request(
-        "https://support.8bitdo.com/restapi/link/v1/client/firmware/select",
-        data=json.dumps({"firmware_type": 97, "beta": 0}).encode("utf-8"),
-        headers={"Content-Type": "application/json", "User-Agent": ua},
-    )
-    with urllib.request.urlopen(sel_req, timeout=20) as resp:
-        info = json.loads(resp.read().decode("utf-8"))
-    items = info.get("data") or info.get("list") or []
-    if not items:
-        raise RuntimeError(f"Unexpected 8BitDo API response: {info}")
-
-    chosen = None
-    for item in items:
-        ver_s = str(item.get("file_version") or item.get("version") or "").lstrip("vV")
-        if ver_s == "2.01":
-            chosen = item
-            break
-    if chosen is None:
-        available = [str(i.get("file_version") or i.get("version") or "?") for i in items]
-        raise RuntimeError(
-            f"Pinned stock v2.01 not found in 8BitDo API (available: {available}). "
-            "Provide a local stock v2.01 .dat via --base."
-        )
-
-    url = chosen.get("fileURL") or chosen.get("filePathName") or chosen.get("url")
-    if not url:
-        raise RuntimeError(f"No download URL in 8BitDo API item: {chosen}")
-    if not url.startswith("http"):
-        url = "https://support.8bitdo.com" + ("" if url.startswith("/") else "/") + url
-    print(f"Fetching stock public firmware v2.01 from {url}...")
-    dl_req = urllib.request.Request(url, headers={"User-Agent": ua})
-    with urllib.request.urlopen(dl_req, timeout=30) as resp:
-        raw = resp.read()
-    actual = sha256(raw)
-    if actual != STOCK_DAT_SHA256:
-        raise ValueError(
-            f"Downloaded .dat SHA-256 mismatch: {actual} != {STOCK_DAT_SHA256}\n"
-            "  If 8BitDo updated their download archive, pass a local stock v2.01 .dat via --base."
-        )
-    validate_stock_dat(raw)
-    if cache_path is not None:
-        atomic_write_bytes(cache_path, raw)
+    raw = u2bt_fetch.fetch_stock(97, STOCK_VERSION, STOCK_DAT_URL, STOCK_DAT_SHA256)
+    atomic_write_bytes(cache_path, raw)
     return raw
 
 
 def validate_stock_dat(raw: bytes) -> bytes:
-    """Validate a stock type 97 v2.01 .dat and return its plaintext application."""
+    """Validate a stock type 97 v2.02 .dat and return its plaintext application."""
     if sha256(raw) != STOCK_DAT_SHA256:
+        _, sec = rp.app_section(raw)
         raise ValueError(
-            f"Stock .dat SHA-256 mismatch: {sha256(raw)} != {STOCK_DAT_SHA256}"
+            f"this patch needs the original stock v{STOCK_VERSION} .dat, but this file is "
+            f"v{sec['id'] / 100:.2f} or was modified (SHA-256 {sha256(raw)})"
         )
     app = rp.extract_app(raw)
     if len(app) != STOCK_APP_LEN or sha256(app) != STOCK_APP_SHA256:
@@ -382,7 +344,7 @@ def apply_patch_file(
     options: dict[str, str] | None = None,
     dinput_pid: int = DEFAULT_DINPUT_PID,
 ) -> tuple[bytes, bytes]:
-    """Apply a redistribution-safe u2bt-ctrl-yc3121-patch-v1 JSON file onto stock v2.01 .dat.
+    """Apply a redistribution-safe u2bt-ctrl-yc3121-patch-v1 JSON file onto stock v2.02 .dat.
 
     dinput_pid replaces the D-Input product ID (wired and Bluetooth) after the image hash is checked.
     Returns (repacked_section1_dat, patched_plaintext_app).
@@ -395,9 +357,9 @@ def apply_patch_file(
     if doc.get("format") != PATCH_FORMAT:
         raise ValueError(f"unsupported patch format: {doc.get('format')!r}")
     if doc.get("base_dat_sha256") != STOCK_DAT_SHA256:
-        raise ValueError("patch base_dat_sha256 does not match stock v2.01")
+        raise ValueError("patch base_dat_sha256 does not match stock v2.02")
     if doc.get("base_app_sha256") != sha256(stock_app):
-        raise ValueError("patch base_app_sha256 does not match stock v2.01 app")
+        raise ValueError("patch base_app_sha256 does not match stock v2.02 app")
     if doc.get("cave_addr") != CAVE:
         raise ValueError(f"unexpected cave_addr {doc.get('cave_addr')!r}")
 

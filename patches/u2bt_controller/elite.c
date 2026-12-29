@@ -1,7 +1,7 @@
 /* Multi-mode Bluetooth Classic personalities (Switch, D-Input + 6-axis gyro
  * 2dc8:6012, and Xbox One S 045e:02fd / Elite Series 2 045e:0b05) + 4 universal
  * Bluetooth device slots for the 8BitDo Ultimate 2 Bluetooth controller
- * (type 97, stock v2.01).
+ * (type 97, stock v2.02).
  *
  * The stock image carries two dormant Bluetooth Classic modes alongside Switch
  * (mode 0):
@@ -21,14 +21,14 @@
  *
  * Persisted in the unused trailing 4 bytes (+0x9c..+0x9f, RAM 0x000250f4..f7,
  * flash 0x0107d09c..9f) of the stock 160-byte user-settings struct at 0x0107d000,
- * flushed by stock's own 0x01030f70:
+ * flushed by stock's own 0x01030f7c:
  *   +0x9c..+0x9d (RAM 0x000250f4): remembered wired USB mode (0xA500/0xA501/0xA503)
  *   +0x9e..+0x9f (RAM 0x000250f6): v3 4-slot BT state (migrates v2 0xE5xx / v1 0xE258)
  */
 #include <stdint.h>
 #include "../u2bt_common/dinput_34b.h"
 
-/* Stock button word bits (from the D-Input report-3 builder 0x01022bb4). */
+/* Stock button word bits (from the D-Input report-3 builder 0x01022bc0). */
 #define B_PLUS   (1u << 0)
 #define B_L3     (1u << 1)
 #define B_R3     (1u << 2)
@@ -304,51 +304,51 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
 
 #ifndef HOST_TEST
 
-/* Stock v2.01 functions (Thumb addresses, bit 0 set). */
-#define STOCK_SELECT             ((int (*)(int))0x0101f231)       /* slider -> mode, debounced */
-#define STOCK_POSITIONAL         ((int (*)(void))0x0102654d)      /* A/B X/Y swap flag */
-#define STOCK_CFG_WORD           ((uint32_t (*)(void))0x0101fab9) /* bits 14/15: digital triggers */
-#define STOCK_GPIO_IN            ((int (*)(int, uint32_t))0x0101e249)
-#define STOCK_GET_BDADDR         ((void (*)(uint8_t *, int))0x0101f059)
-#define STOCK_BATT_PCT           ((uint8_t (*)(void))0x0101efb5)
-#define STOCK_IS_CHARGING        ((int (*)(void))0x01026af7)
-#define STOCK_IMU_READ           ((int (*)(void *))0x0101f461)    /* 12-byte 6-axis raw IMU */
+/* Stock v2.02 functions (Thumb addresses, bit 0 set). */
+#define STOCK_SELECT             ((int (*)(int))0x0101f23d)       /* slider -> mode, debounced */
+#define STOCK_POSITIONAL         ((int (*)(void))0x01026559)      /* A/B X/Y swap flag */
+#define STOCK_CFG_WORD           ((uint32_t (*)(void))0x0101fac5) /* bits 14/15: digital triggers */
+#define STOCK_GPIO_IN            ((int (*)(int, uint32_t))0x0101e255)
+#define STOCK_GET_BDADDR         ((void (*)(uint8_t *, int))0x0101f065)
+#define STOCK_BATT_PCT           ((uint8_t (*)(void))0x0101efc1)
+#define STOCK_IS_CHARGING        ((int (*)(void))0x01026b03)
+#define STOCK_IMU_READ           ((int (*)(void *))0x0101f46d)    /* 12-byte 6-axis raw IMU */
 #define STOCK_SET_SDP            ((int (*)(const void *, uint32_t))0x0101ad05)
-#define STOCK_MODE15_HID_RX      ((void (*)(uint8_t *, uint16_t, uint32_t))0x0101d4bd)
-#define STOCK_CTRL_HID_RX        ((void (*)(uint8_t *, uint16_t, uint32_t))0x01024da9)
-#define STOCK_MOTOR_DIRECT       ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t))0x0102f249)
-#define STOCK_FLASH_READ         ((int (*)(uint32_t, void *, uint32_t))0x01032a41)
-#define STOCK_WRITE_PAIRING_SLOT ((int (*)(const void *, int))0x010290ed)
-#define STOCK_READ_SW2_WAKE      ((int (*)(void *))0x0101fb31)
-#define STOCK_CHECK_SW2_WAKE     ((void (*)(const void *))0x01029979)
-#define STOCK_CLEAR_SW2_WAKE     ((void (*)(void))0x0101c7b9)
-#define STOCK_SAVE_SW2_WAKE      ((void (*)(const void *, const void *, uint32_t))0x01029a99)
-#define STOCK_MS_TO_TICKS        ((uint32_t (*)(uint32_t))0x010301e1)
-#define STOCK_REBOOT_MODE        ((void (*)(int))0x0101c069)
-#define STOCK_RAW_BTNS           ((uint32_t (*)(void))0x01028755)
-#define STOCK_SET_USB_MODE       ((void (*)(uint8_t))0x0102a79d)
-#define STOCK_GET_USB_MODE       ((uint8_t (*)(void))0x0101fb0d)
-#define STOCK_USB_ENUMERATED     ((uint8_t (*)(void))0x0101fb01)
-#define STOCK_USB_ACTIVE         ((int (*)(void))0x01026ac1)
-#define STOCK_GET_RAD_MODE       ((uint8_t (*)(void))0x0101fb75)
-#define STOCK_SET_PROBE_MODE     ((void (*)(uint8_t))0x0102a369)
-#define STOCK_USB_CONNECT        ((int (*)(void))0x0102445d)
-#define STOCK_USB_DISCONNECT     ((void (*)(void))0x01024471)
-#define STOCK_USB_CONNECTED      ((void (*)(void))0x01024239)
-#define STOCK_USB_UNPLUG_RESET   ((void (*)(void))0x0102e51d)
-#define STOCK_SET_SYSTICK_MS     ((void (*)(uint32_t))0x0101fd89)
-#define STOCK_SYSTICK_CONFIG     ((void (*)(uint32_t))0x0102b951)
-#define STOCK_SAVE_SETTINGS      ((void (*)(void))0x01030f71)
-#define STOCK_VENDOR_OUT         ((void (*)(uint32_t, uint32_t, uint8_t *, uint32_t))0x0102e929)
-#define STOCK_USB_EP_READY_SET   ((void (*)(void))0x0101d6d9)
-#define STOCK_XINPUT_POST_CONN   ((void (*)(void))0x01026021)
+#define STOCK_MODE15_HID_RX      ((void (*)(uint8_t *, uint16_t, uint32_t))0x0101d4c9)
+#define STOCK_CTRL_HID_RX        ((void (*)(uint8_t *, uint16_t, uint32_t))0x01024db5)
+#define STOCK_MOTOR_DIRECT       ((void (*)(uint32_t, uint32_t, uint32_t, uint32_t))0x0102f255)
+#define STOCK_FLASH_READ         ((int (*)(uint32_t, void *, uint32_t))0x01032a4d)
+#define STOCK_WRITE_PAIRING_SLOT ((int (*)(const void *, int))0x010290f9)
+#define STOCK_READ_SW2_WAKE      ((int (*)(void *))0x0101fb3d)
+#define STOCK_CHECK_SW2_WAKE     ((void (*)(const void *))0x01029985)
+#define STOCK_CLEAR_SW2_WAKE     ((void (*)(void))0x0101c7c5)
+#define STOCK_SAVE_SW2_WAKE      ((void (*)(const void *, const void *, uint32_t))0x01029aa5)
+#define STOCK_MS_TO_TICKS        ((uint32_t (*)(uint32_t))0x010301ed)
+#define STOCK_REBOOT_MODE        ((void (*)(int))0x0101c075)
+#define STOCK_RAW_BTNS           ((uint32_t (*)(void))0x01028761)
+#define STOCK_SET_USB_MODE       ((void (*)(uint8_t))0x0102a7a9)
+#define STOCK_GET_USB_MODE       ((uint8_t (*)(void))0x0101fb19)
+#define STOCK_USB_ENUMERATED     ((uint8_t (*)(void))0x0101fb0d)
+#define STOCK_USB_ACTIVE         ((int (*)(void))0x01026acd)
+#define STOCK_GET_RAD_MODE       ((uint8_t (*)(void))0x0101fb81)
+#define STOCK_SET_PROBE_MODE     ((void (*)(uint8_t))0x0102a375)
+#define STOCK_USB_CONNECT        ((int (*)(void))0x01024469)
+#define STOCK_USB_DISCONNECT     ((void (*)(void))0x0102447d)
+#define STOCK_USB_CONNECTED      ((void (*)(void))0x01024245)
+#define STOCK_USB_UNPLUG_RESET   ((void (*)(void))0x0102e529)
+#define STOCK_SET_SYSTICK_MS     ((void (*)(uint32_t))0x0101fd95)
+#define STOCK_SYSTICK_CONFIG     ((void (*)(uint32_t))0x0102b95d)
+#define STOCK_SAVE_SETTINGS      ((void (*)(void))0x01030f7d)
+#define STOCK_VENDOR_OUT         ((void (*)(uint32_t, uint32_t, uint8_t *, uint32_t))0x0102e935)
+#define STOCK_USB_EP_READY_SET   ((void (*)(void))0x0101d6e5)
+#define STOCK_XINPUT_POST_CONN   ((void (*)(void))0x0102602d)
 
 /* Stock RAM. */
 #define BUTTONS           (*(volatile uint32_t *)0x0002016cu)
 #define USB_STATE         (*(volatile uint8_t  *)0x00020189u)
 #define BT_CONN_STATE     (*(volatile uint8_t  *)0x0002018au)
 #define CURRENT_MODE      (*(volatile uint8_t  *)0x000201beu)
-#define NOW_TICKS         (*(volatile uint32_t *)0x00020200u)      /* stock tick (0x0101faa0) */
+#define NOW_TICKS         (*(volatile uint32_t *)0x00020200u)      /* stock tick (0x0101faac) */
 #define SETTINGS_DIRTY    (*(volatile uint8_t  *)0x00020218u)
 #define LAST_BTNS         (*(volatile uint32_t *)0x00020268u)      /* guide-change tracking */
 #define SYSTICK_MS_RAM    (*(volatile uint8_t  *)0x000202c5u)      /* current SysTick period (ms) */
@@ -401,14 +401,14 @@ static void clear_pairing_slot(uint8_t fslot) {
 }
 
 /* Preserves active BT slot & mode table across stock soft-reboots that should
- * stay on the current slot (6 s reconnect retries in 0x01028b78 and Pair
- * button in 0x0101c39c). */
+ * stay on the current slot (6 s reconnect retries in 0x01028b84 and Pair
+ * button in 0x0101c3a8). */
 void elite_keep_reboot(int mode) {
     PENDING = PEND_PREFIX | (uint32_t)cur_state();
     STOCK_REBOOT_MODE(mode);
 }
 
-/* Replaces STOCK_SELECT(0) in the boot init (0x0102a5cc). Restores the saved
+/* Replaces STOCK_SELECT(0) in the boot init (0x0102a5d8). Restores the saved
  * 4-slot Bluetooth state from 0x0107d09e (or the pending soft-reboot token). */
 int elite_boot_select(int n) {
     uint32_t pend = PENDING;
@@ -430,7 +430,7 @@ int elite_boot_select(int n) {
     return STOCK_SELECT(n);
 }
 
-/* Replaces STOCK_SELECT(10) in the main loop (0x01023cb8). During the first
+/* Replaces STOCK_SELECT(10) in the main loop (0x01023cc4). During the first
  * 1.5 s after start-up with the slider at Bluetooth, recognizes U2W-style
  * universal slot chords:
  *   - D-pad only           : recall that slot in its saved mode
@@ -512,8 +512,8 @@ int elite_tick_select(int n) {
     return STOCK_SELECT(n);
 }
 
-/* Replaces calls to STOCK_GET_BDADDR (0x0101f058) from BT init (0x0101f04e),
- * WakeUpNS (0x0101d41e), and Switch Pro Device Info (0x0102afe0). */
+/* Replaces calls to STOCK_GET_BDADDR (0x0101f064) from BT init (0x0101f05a),
+ * WakeUpNS (0x0101d42a), and Switch Pro Device Info (0x0102afec). */
 void elite_get_bdaddr(uint8_t *buf, int mode) {
     STOCK_GET_BDADDR(buf, mode);
     if (SLIDER_AT_BT())
@@ -527,7 +527,7 @@ int elite_write_pairing_slot(const void *data, int slot) {
     return STOCK_WRITE_PAIRING_SLOT(data, slot);
 }
 
-/* Replaces `ldr r0, [0x000201be]; ldrb r0, [r0]` at 0x01028a18 (BT reconnect). */
+/* Replaces `ldr r0, [0x000201be]; ldrb r0, [r0]` at 0x01028a24 (BT reconnect). */
 int elite_reconnect_slot(void) {
     uint8_t m = CURRENT_MODE;
     if (m == 5u || !SLIDER_AT_BT())
@@ -535,7 +535,7 @@ int elite_reconnect_slot(void) {
     return (int)active_flash_slot();
 }
 
-/* Replaces STOCK_FLASH_READ at 0x0102be62 inside WakeUpNS (0x0102be44).
+/* Replaces STOCK_FLASH_READ at 0x0102be6e inside WakeUpNS (0x0102be50).
  * Copies the active flash slot's 28-byte record into slot 0 of the local stack
  * buffer so Switch-mode WakeUpNS pages the active slot's host, never slot 0's. */
 int elite_read_wakeup_slot(uint32_t addr, uint8_t *buf, uint32_t len) {
@@ -582,12 +582,12 @@ void elite_save_sw2_wake(const void *a, const void *b, uint32_t c) {
  * ============================================================================ */
 
 /* Patched by build.py / apply_patch_file() with the cave address of the Mode 1
- * SDP blob (fixed 0x1f6 bytes, leaving stock 0x01037cea untouched for Mode 5).
+ * SDP blob (fixed 0x1f6 bytes, leaving stock 0x01037cf6 untouched for Mode 5).
  * Lives in .rodata (since link.ld discards .data) and is read through a
  * volatile pointer so GCC cannot constant-fold the placeholder address. */
 const uint32_t dinput_sdp_meta[2] __attribute__((used)) = { 0x44495344u, 0x000001F6u };
 
-/* Replaces BT_SetSDP_SERVICE call at 0x01028c8a (Mode 1 only). */
+/* Replaces BT_SetSDP_SERVICE call at 0x01028c96 (Mode 1 only). */
 int dinput_set_sdp(const void *stock_sdp, uint32_t stock_len) {
     (void)stock_sdp;
     (void)stock_len;
@@ -595,7 +595,7 @@ int dinput_set_sdp(const void *stock_sdp, uint32_t stock_len) {
     return STOCK_SET_SDP((const void *)meta[0], meta[1]);
 }
 
-/* Replaces stock Mode 1 builder call 0x01022bb4 at 0x01026fda (BT Mode 1 only).
+/* Replaces stock Mode 1 builder call 0x01022bc0 at 0x01026fe6 (BT Mode 1 only).
  * out[0..1] = HIDP header 0xa1 0x01; out[2..34] = 33-byte Ultimate 2 payload
  * (35 bytes total on wire; 34-byte HID report with Report ID 0x01). */
 void dinput_bt_build(uint32_t b, uint32_t sticks, uint32_t trig, uint8_t *out) {
@@ -618,7 +618,7 @@ void dinput_bt_build(uint32_t b, uint32_t sticks, uint32_t trig, uint8_t *out) {
     STOCK_IMU_READ(out + 16); /* dst[14..25]: 12-byte raw 6-axis IMU */
 }
 
-/* Replaces STOCK_SET_SYSTICK_MS (0x0101fd88) call at 0x0101a646 (IPC 0xb8
+/* Replaces STOCK_SET_SYSTICK_MS (0x0101fd94) call at 0x0101a646 (IPC 0xb8
  * sniff-interval callback). Stock truncates 12-slot Sniff (7.50 ms = 133.3 Hz)
  * to 7 ms (142.9 Hz), outpacing the radio and building a standing IPC queue.
  * Run SysTick at 7.60 ms (364800 cycles @ 48 MHz = 131.6 Hz, strictly slower
@@ -633,9 +633,9 @@ void bt_sniff_systick(uint32_t ms) {
     STOCK_SET_SYSTICK_MS(ms);
 }
 
-/* Replaces STOCK_MODE15_HID_RX (0x0101d4bc) call at 0x01024f44 (Interrupt channel).
+/* Replaces STOCK_MODE15_HID_RX (0x0101d4c8) call at 0x01024f50 (Interrupt channel).
  * Handles D-Input Report ID 0x05 rumble over BT Interrupt OUT (0xa2 0x05 L R)
- * directly via 0x0102f248 (full 0..255 range without stock's 2.5x clipping). */
+ * directly via 0x0102f254 (full 0..255 range without stock's 2.5x clipping). */
 void dinput_hid_rx(uint8_t *data, uint16_t len, uint32_t chan) {
     if (chan == 2u && CURRENT_MODE == 1u && len >= 4u &&
         data[0] == 0xA2u && data[1] == 0x05u) {
@@ -645,7 +645,7 @@ void dinput_hid_rx(uint8_t *data, uint16_t len, uint32_t chan) {
     STOCK_MODE15_HID_RX(data, len, chan);
 }
 
-/* Replaces STOCK_CTRL_HID_RX (0x01024da8) call at 0x0101a3b8 (Control channel).
+/* Replaces STOCK_CTRL_HID_RX (0x01024db4) call at 0x0101a3b8 (Control channel).
  * Handles D-Input Report ID 0x05 rumble sent via BT Control SET_REPORT
  * (0x52 0x05 L R), then always calls stock so HIDP HANDSHAKE_SUCCESSFUL is sent. */
 void dinput_ctrl_rx(uint8_t *data, uint16_t len, uint32_t chan) {
@@ -663,8 +663,8 @@ const char *dinput_name(void) { return dinput_bt_name; }
  * Wired USB mode switching, persistence & 333 Hz D-Input (2dc8:6012)
  * ============================================================================ */
 
-/* Replaces STOCK_USB_CONNECT (0x0102445c) call at 0x010242c6 (the sole caller).
- * Runs in the main loop after settings_load (0x01024b98) and before USB pull-up:
+/* Replaces STOCK_USB_CONNECT (0x01024468) call at 0x010242d2 (the sole caller).
+ * Runs in the main loop after settings_load (0x01024ba4) and before USB pull-up:
  * latches Hold B (D-Input) / X (XInput) / Y (Switch) or restores the remembered
  * wired mode from 0x0107d09c (RAM 0x000250f4). Re-enumerations during stock's
  * XInput <-> Switch auto-probe keep WIRED_LATCHED == 1 and pass straight through. */
@@ -687,14 +687,14 @@ int wired_usb_connect(void) {
     return STOCK_USB_CONNECT();
 }
 
-/* Replaces STOCK_USB_UNPLUG_RESET (0x0102e51c) call at 0x01024322. */
+/* Replaces STOCK_USB_UNPLUG_RESET (0x0102e528) call at 0x0102432e. */
 void wired_usb_unplug(void) {
     WIRED_LATCHED = 0u;
     STOCK_MOTOR_DIRECT(0u, 0u, 40u, 3u);
     STOCK_USB_UNPLUG_RESET();
 }
 
-/* Replaces STOCK_USB_CONNECTED (0x01024238) call at 0x010244f4 (USB_MODE == 1
+/* Replaces STOCK_USB_CONNECTED (0x01024244) call at 0x01024500 (USB_MODE == 1
  * enumeration after host fetches the 136-byte HID report descriptor). Raises
  * SysTick from 10 ms (100 Hz) to 3 ms (333 Hz) for wired D-Input + live IMU. */
 void wired_dinput_enum(void) {
@@ -702,8 +702,8 @@ void wired_dinput_enum(void) {
     STOCK_SET_SYSTICK_MS(3u);
 }
 
-/* Replaces bl 0x01026020 inside stock USB XInput vendor-command connect path
- * (0x0102793c): ensures wired XInput keeps SysTick at 3 ms (333 Hz nominal) and
+/* Replaces bl 0x0102602c inside stock USB XInput vendor-command connect path
+ * (0x01027948): ensures wired XInput keeps SysTick at 3 ms (333 Hz nominal) and
  * EP1 ready when entered via vendor/profile commands without the LED block. */
 void wired_xinput_alt_enum(void) {
     STOCK_XINPUT_POST_CONN();
@@ -713,7 +713,7 @@ void wired_xinput_alt_enum(void) {
     }
 }
 
-/* Replaces 0x0102898e..0x010289bd in stock button/trigger scan (0x01028754):
+/* Replaces 0x0102899a..0x010289c9 in stock button/trigger scan (0x01028760):
  * gate analog->digital ZL/ZR synthesis on USB_MODE while wired so wired XInput
  * launched from a BT Switch/D-Input slot keeps full 0..255 analog travel. */
 int wired_want_digital_triggers(void) {
@@ -727,7 +727,7 @@ int wired_want_digital_triggers(void) {
     );
 }
 
-/* Replaces STOCK_VENDOR_OUT (0x0102e928) call at 0x0102e616 (USB EP2 OUT in
+/* Replaces STOCK_VENDOR_OUT (0x0102e934) call at 0x0102e622 (USB EP2 OUT in
  * USB_MODE == 1). Stock passed buf+1 (stripping Report ID); intercept Report ID
  * 0x05 rumble while forwarding 0x81 vendor/Ultimate Software packets unchanged. */
 void wired_dinput_out(uint32_t dev_id, uint32_t flag, uint8_t *payload, uint32_t len) {
@@ -761,7 +761,7 @@ static uint16_t trig10(uint8_t v) {
 #define XBOX_REPORT_DATA_LEN 38u
 #endif
 
-/* Replaces the stock mode-3 builder 0x01022d94 (same arguments). out[0..1]
+/* Replaces the stock mode-3 builder 0x01022da0 (same arguments). out[0..1]
  * holds the HIDP header a1 01; the report data starts at out[2] (SDL data[1]).
  * Returns nonzero when the Home state changed (the caller then sends report 2). */
 int elite_build(uint32_t b, uint32_t sticks, uint32_t trig, uint8_t *out) {
