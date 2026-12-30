@@ -154,6 +154,11 @@ SECTIONS
     . = 0x00016d0c;
     .hook_phy_update : { *(.hook_phy_update) }
 
+    /* Preferred connection parameters (0x2a04) in the stock ATT table: 7.5 ms, latency 59, timeout 2 s, the
+     * same as the request at 0xd496. Stock says 25-50 ms; BlueZ switches to that the first time it
+     * sees the controller after starting, which overlaps with the request: the connection stays at 45 ms. */
+    .ble_conn_params 0x0001b558 : { SHORT(6) SHORT(6) SHORT(59) SHORT(200) }
+
     .elite_name_ptr 0x0001b61c : { LONG(elite_name_ram) }
     .elite_pnp_ptr 0x0001b724 : { LONG(elite_pnp_ram) }
     .elite_rumble_ptr 0x0001b8f0 : { LONG(elite_entry_rumble + 1) }
