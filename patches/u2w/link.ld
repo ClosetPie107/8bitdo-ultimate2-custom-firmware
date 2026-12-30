@@ -66,6 +66,8 @@ SECTIONS
     }
 
     /* Connect callback hooks (0xd448) */
+    . = 0x0000d482;
+    .hook_conn_pair_save : { *(.hook_conn_pair_save) }
     . = 0x0000d48a;
     .hook_conn_mtu : { *(.hook_conn_mtu) }
     . = 0x0000d496;

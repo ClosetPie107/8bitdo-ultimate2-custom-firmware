@@ -71,6 +71,7 @@ STOCK_HOOK_BYTES = {
         "da f7 04 c5 80 a2 12 f1 11 38 02 03 11 32"),
     ".hook_batt_refresh": "ff 97 a8 9e",  # tjl 0xdf24 at 0xe1d0
     ".imu_poll_interval": "c0 d4 01 00",  # 120000 ticks (7.5 ms / 133.3 Hz) at 0xe5bc
+    ".hook_conn_pair_save": "02 90 c7 9a",  # tjl 0xfa14 at 0xd482
     ".hook_adv_enable": "08 90 99 98",  # tjl 0x15768 at 0xd632
     ".elite_name_ptr": "68 b4 01 00",
     ".elite_pnp_ptr": "4c b5 01 00",

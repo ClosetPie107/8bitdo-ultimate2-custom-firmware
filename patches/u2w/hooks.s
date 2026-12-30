@@ -175,6 +175,15 @@ _hook_bond_count:
 _hook_adv_enable:
     tjl     s2_adv_enable_hook
 
+    /* Stock saves its address record (flash 0x7c000) when a host connects in pairing mode, for the new address
+     * of that pairing. .hook_pair_mac_inc already turned that new address off, so this erased a sector to
+     * write the same data. The erase blocks the radio for about 75 ms, and a Switch 2 gives up after 6
+     * unanswered packets, 15 ms apart: pairing sometimes failed. */
+    .section .hook_conn_pair_save, "ax"
+    .global _hook_conn_pair_save
+_hook_conn_pair_save:
+    tjl     stock_noop
+
     .section .hook_conn_mtu, "ax"
     .global _hook_conn_mtu
 _hook_conn_mtu:

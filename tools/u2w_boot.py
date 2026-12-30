@@ -75,6 +75,7 @@ PATCH_SECTIONS: list[tuple[str, int, int]] = [
     (".hook_profile_leds", 0x057D4, 4),
     (".elite_stack_top", 0x050D4, 4),
     (".cave", CAVE_FLASH_START, CAVE_FLASH_END - CAVE_FLASH_START),
+    (".hook_conn_pair_save", 0x0D482, 4),
     (".hook_conn_mtu", 0x0D48A, 4),
     (".hook_conn_param", 0x0D496, 4),
     (".hook_disconn", 0x0D4EA, 4),
