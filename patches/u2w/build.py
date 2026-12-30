@@ -46,7 +46,6 @@ STOCK_HOOK_BYTES = {
     ".hook_rf_stick_send": "00 90 65 9d",  # tjl 0xe40 at RAM 0x0372
     ".hook_rf_ack": "0f 90 f9 98",  # tjl 0xfea4 at RAM 0x0cae
     ".hook_rf_imu_tx": "f2 97 43 9f",  # tjl 0x1360 at 0xe4d6
-    ".hook_rf_imu_poll": "0b 09 8c 02",  # r1 = [0xe5bc]; cmp r4, r1 at 0xe58c
     ".hook_rf_scan": "fa a3 9b f1",  # r3 = 250 << 6 at RAM 0x0794
     ".hook_peer_uart_init": "02 90 f9 99",  # tjl 0xfce4 at 0xd8ee
     ".hook_peer_uart_rx": "80 a3 5b f0",  # r3 = 128 << 1 at RAM 0x0992
@@ -70,7 +69,13 @@ STOCK_HOOK_BYTES = {
         "5a f7 04 c5 80 a2 d2 f1 11 38 02 03 11 32 1a f7 04 c5 80 a2 d2 f0 11 38 02 03 11 32 "
         "da f7 04 c5 80 a2 12 f1 11 38 02 03 11 32"),
     ".hook_batt_refresh": "ff 97 a8 9e",  # tjl 0xdf24 at 0xe1d0
-    ".imu_poll_interval": "c0 d4 01 00",  # 120000 ticks (7.5 ms / 133.3 Hz) at 0xe5bc
+    ".imu_poll": (  # the whole IMU poller at 0xe528, with its constants
+        "10 65 81 60 20 0b 1b 48 00 ab 01 c0 01 60 10 6d 00 90 de 9c 00 a8 15 c1 1c 0a 14 58 1c 0b "
+        "19 58 64 ea 1c 09 8c 02 f1 c9 12 58 1a 50 1a 0b 1b 48 01 ab eb c1 00 30 17 a0 00 a1 00 a2 "
+        "17 0b 01 90 79 9f e3 87 02 90 92 9c 00 a8 df c1 14 0b 1b 48 01 bb 1b f6 1b fe 01 ab d8 c8 "
+        "0c 0a 14 58 0c 0b 19 58 64 ea 0b 09 8c 02 d0 c9 12 58 1a 50 0a 0b 1b 48 01 ab ca c1 00 30 "
+        "17 a0 00 a1 00 a2 09 0b 01 90 58 9f c2 87 c0 46 40 60 84 00 40 07 80 00 a4 5f 84 00 c0 d4 "
+        "01 00 84 5f 84 00 b5 e4 00 00 5d 61 84 00 cd e4 00 00"),
     ".hook_conn_pair_save": "02 90 c7 9a",  # tjl 0xfa14 at 0xd482
     ".hook_adv_enable": "08 90 99 98",  # tjl 0x15768 at 0xd632
     ".elite_name_ptr": "68 b4 01 00",

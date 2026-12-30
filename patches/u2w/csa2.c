@@ -643,6 +643,55 @@ int s2_rf_stick_tx_hook(uint32_t type, const void *buf, uint32_t len, uint32_t a
     return queued;
 }
 
+#ifdef SW1_MODE
+#define IMU_EXT_CODE __attribute__((noinline))
+#elif defined(S2_RF_DIAG)
+#define IMU_EXT_CODE __attribute__((noinline, section(".imu_poll")))        /* no room elsewhere in that build */
+#else
+#define IMU_EXT_CODE __attribute__((noinline, section(".cave.ext.text")))   /* .cave is nearly full */
+#endif
+
+#define IMU_CB_STORE   0x0000e4b5u     /* stock reply callbacks: store it at 0x846d04 */
+#define IMU_CB_RF      0x0000e4cdu     /* send it to the dongle */
+
+/* Is it time to ask the peer MCU for IMU data? Returns the reply callback, or 0. Not in modes without gyro
+ * data: stock asks in every Bluetooth mode, and in wired XInput with the rear switch on BT. Each request
+ * blocks the peer for ~0.5 ms, and if its sensor bus ever hangs, for tens of ms, which also stalls the
+ * sticks. */
+IMU_EXT_CODE static uint32_t s2_imu_poll_due(uint32_t elapsed) {
+#ifdef S2_RF_DIAG                                               /* only for 2.4G tests */
+    return !USB_REGS[12] && stock_is_non_ble() && s2_rf_imu_poll_due(elapsed) ? IMU_CB_RF : 0u;
+#else
+    uint8_t wired = USB_REGS[12], persona = USB_REGS[3];
+    if (wired && persona) {                                     /* D-Input or Switch, either switch position */
+        if (persona == USB_MODE_DINPUT) return s2_imu_poll_400_due(elapsed) ? IMU_CB_STORE : 0u;
+    } else if (stock_is_non_ble()) {
+        if (wired || (uint8_t)(REG_24G_MODE - 1u) > 1u) return 0u;  /* XInput */
+        return s2_rf_imu_poll_due(elapsed) ? IMU_CB_RF : 0u;
+    } else {
+        if (!REG_APP_CONNECTED) return 0u;                      /* also wired XInput */
+        uint8_t latch = S2_STOCK_BT;
+        if (latch >= S2_BT_ELITE_LATCH) return 0u;              /* Xbox modes */
+#ifdef SW1_MODE
+        if (!latch && !(S2_STATE->input_mode == 0x30u && S2_STATE->imu_enabled)) return 0u;
+#else
+        if (!latch && !(S2_STATE->enabled_features & S2_FEATURE_MOTION)) return 0u;
+#endif
+    }
+    return elapsed > 48000u ? IMU_CB_STORE : 0u;                /* 3 ms = 333 Hz; stock: 7.5 ms */
+#endif
+}
+
+/* Replaces the stock poller at 0xe528, called on every main loop pass (UART cmd 0x17). */
+__attribute__((section(".imu_poll.entry"))) void s2_imu_poll(void) {
+    if (REG8(0x00846040u)) return;                              /* stock's own 50 ms poller runs */
+    uint32_t now = REG_SYSTEM_TICK;
+    uint32_t cb = s2_imu_poll_due(now - REG32(0x00845fa4u));
+    if (!cb) return;
+    REG32(0x00845fa4u) = now;
+    if (REG8(0x00845f84u) == 1u) stock_uart_request(0x17u, 0, 0u, (const void *)cb, 0u);
+}
+
 #ifndef S2_BOND_DIAGNOSTICS
 /* Wired USB D-Input (2dc8:6012) hooks.
  * Hold B while plugging in USB (cold boot or hot-plug) to enumerate as 34-byte
@@ -768,34 +817,10 @@ int s2_usb_vbus_hook(int update) {
     return stock_usb_vbus_poll(update);
 }
 
-/* Stock IMU poller 0xe528 (RAM task 0x408) asks the peer MCU for IMU data (UART cmd 0x17,
- * reply stored at 0x846d04 by callback 0xe4b5) every 3.0 ms (333 Hz, patched at 0xe5bc;
- * stock was 7.5 ms / 133.3 Hz) in the BT switch position, but skips it entirely in the 2.4G
- * position while USB is active. Fill exactly that gap for the wired Switch latch, reusing
- * stock's poll timestamp (0x845fa4) and peer-ready flag (0x845f84).
- * D-Input polls at 400 Hz in both switch positions, right after a stick frame (rf_combo.c). As the
- * timestamp is shared, stock's 3 ms poll then rarely gets its turn.
- * 0x846040 != 0 is stock's own 50 ms poller (0xe4dc), so leave it alone. */
-#ifndef S2_RF_DIAG  /* no room in that build, which is only for 2.4G tests */
-USB_EXT_CODE static void s2_usb_imu_poll(void) {
-    int dinput = USB_REGS[3] == USB_MODE_DINPUT;
-    uint32_t now = REG_SYSTEM_TICK;
-    uint32_t elapsed = now - REG32(0x00845fa4u);
-    if (USB_REGS[12] && REG8(0x00846040u) == 0u && (dinput || stock_is_non_ble()) &&
-        REG8(0x00845f84u) == 1u && (dinput ? s2_imu_poll_400_due(elapsed) : elapsed > 48000u)) {
-        REG32(0x00845fa4u) = now;
-        stock_uart_request(0x17u, 0, 0u, (const void *)0x0000e4b5u, 0u);
-    }
-}
-#endif
-
 /* Hooked at 0xd9a8 (replaces `tjl 0x112c0`). */
 void s2_usb_poll_hook(void) {
     if (USB_REGS[3]) {
         s2_usb_ep_bufs();
-#ifndef S2_RF_DIAG
-        s2_usb_imu_poll();
-#endif
     }
     if (!USB_REGS[3]) {
         stock_usb_poll();

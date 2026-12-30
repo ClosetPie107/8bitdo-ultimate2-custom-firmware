@@ -566,7 +566,6 @@ static S2_EXT_CODE void s2_handle_pairing(
     }
 }
 
-#define S2_FEATURE_MOTION      0x04u
 #define S2_FEATURE_RUMBLE      0x20u
 #define S2_RUMBLE_REPORT_SIZE  33u
 #define S2_RUMBLE_HOLD_TICKS   5u /* 50 ms at the stock 10 ms motor tick */

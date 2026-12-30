@@ -256,6 +256,8 @@ static inline uint8_t s2_slot_mode_set(uint8_t slot_modes, uint8_t slot, uint8_t
     return (uint8_t)((slot_modes & (uint8_t)~(3u << shift)) | ((mode & 3u) << shift));
 }
 
+#define S2_FEATURE_MOTION      0x04u    /* bit in enabled_features */
+
 #define S2_BOND_VALID          0x01u
 #define S2_BOND_DIRTY          0x02u
 #define S2_BOND_READY          0x04u

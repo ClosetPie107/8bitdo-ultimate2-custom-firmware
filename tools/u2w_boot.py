@@ -65,7 +65,6 @@ PATCH_SECTIONS: list[tuple[str, int, int]] = [
     (".hook_rf_stick_send", 0x05372, 4),
     (".hook_rf_ack", 0x05CAE, 4),
     (".hook_rf_imu_tx", 0x0E4D6, 4),
-    (".hook_rf_imu_poll", 0x0E58C, 4),
     (".hook_rf_scan", 0x05794, 4),
     (".hook_peer_uart_init", 0x0D8EE, 4),
     (".hook_peer_uart_send", 0x10530, 4),
@@ -98,7 +97,7 @@ PATCH_SECTIONS: list[tuple[str, int, int]] = [
     (".hook_batt_refresh", 0x0E1D0, 4),
     (".dinput_square", 0x0E2D8, 42),
     (".hook_elite_notify", 0x0E460, 4),
-    (".imu_poll_interval", 0x0E5BC, 4),
+    (".imu_poll", 0x0E528, 168),
     (".hook_pair_mac_inc", 0x0FAB0, 4),
     (".hook_usb_out", 0x13B0E, 4),
     (".hook_usb_cfg_desc", 0x13700, 4),
@@ -128,6 +127,11 @@ PATCH_SECTIONS: list[tuple[str, int, int]] = [
 PATCH_SECTION_MAP: dict[str, tuple[int, int]] = {
     name: (addr, max_len) for name, addr, max_len in PATCH_SECTIONS
 }
+# Sections of older patches (v1.2.0 and before), now part of .imu_poll.
+PATCH_SECTION_MAP.update({
+    ".hook_rf_imu_poll": (0x0E58C, 4),
+    ".imu_poll_interval": (0x0E5BC, 4),
+})
 
 
 def sha256(data: bytes) -> str:

@@ -36,7 +36,6 @@ SECTIONS
     .hook_peer_uart_send 0x00010530 : { *(.hook_peer_uart_send) }
     /* In relocated code: UART receive interrupt (0x930), after it has stored the received bytes. */
     .hook_peer_uart_rx 0x00000992 : { *(.hook_peer_uart_rx) }
-    .hook_rf_imu_poll 0x0000e58c : { *(.hook_rf_imu_poll) }
 
     /* In relocated code: 1 ms button/stick scan timer (0x788); scan when a stick frame arrives instead. */
     .hook_rf_scan 0x00000794 : { *(.hook_rf_scan) }
@@ -127,8 +126,8 @@ SECTIONS
 
     .hook_elite_notify 0x0000e460 : { *(.hook_elite_notify) }
 
-    /* Stock IMU poll interval literal (0xe5bc in 0xe528: 120000 -> 48000 = 3.0 ms / 333 Hz). */
-    .imu_poll_interval 0x0000e5bc : { LONG(48000) }
+    /* Our version of the stock IMU poller (0xe528..0xe5d0), in the same place. */
+    .imu_poll 0x0000e528 : { *(.imu_poll.entry) *(.imu_poll) . = 168; }
 
     /* Suppress global Pair MAC increment at 0xfab0 (replaced by per-slot mac_gen). */
     . = 0x0000fab0;
