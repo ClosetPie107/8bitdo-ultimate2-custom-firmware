@@ -1,0 +1,1597 @@
+{
+ "u2bt-custom-24g-dinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 18.071,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 6.01,
+    "Interval, longest (ms)": 15.295,
+    "Interval, median (ms)": 4.0,
+    "Late reports per second": 16.737,
+    "Longest gyro freeze (ms)": 15.295,
+    "Longest stick freeze (ms)": 15.295,
+    "New gyro data per second": 246.227,
+    "New stick data per second": 246.227,
+    "Noise left X, peak to peak": 0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 246.227,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 16.168,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 6.011,
+    "Interval, longest (ms)": 16.037,
+    "Interval, median (ms)": 4.0,
+    "Late reports per second": 18.635,
+    "Longest gyro freeze (ms)": 16.037,
+    "Longest stick freeze (ms)": 16.037,
+    "New gyro data per second": 245.327,
+    "New stick data per second": 245.327,
+    "Reports per second": 245.327,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  }
+ ],
+ "u2bt-custom-24g-switch": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.033,
+    "Different values per stick axis": 1808,
+    "Interval, 99% within (ms)": 8.013,
+    "Interval, longest (ms)": 19.453,
+    "Interval, median (ms)": 8.0,
+    "Late reports per second": 0.033,
+    "Longest gyro freeze (ms)": 19.453,
+    "Longest stick freeze (ms)": 19.453,
+    "New gyro data per second": 124.996,
+    "New stick data per second": 124.996,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise right X, peak to peak": 0.187,
+    "Noise right X, std dev": 0.028,
+    "Noise right Y, peak to peak": 0.436,
+    "Noise right Y, std dev": 0.078,
+    "Reports per second": 124.996,
+    "Stick resolution (bits)": 11.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.067,
+    "Different values per stick axis": 1796,
+    "Interval, 99% within (ms)": 8.014,
+    "Interval, longest (ms)": 14.016,
+    "Interval, median (ms)": 8.0,
+    "Late reports per second": 0.067,
+    "Longest gyro freeze (ms)": 14.016,
+    "Longest stick freeze (ms)": 14.016,
+    "New gyro data per second": 124.996,
+    "New stick data per second": 124.996,
+    "Reports per second": 124.996,
+    "Stick resolution (bits)": 11.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  }
+ ],
+ "u2bt-custom-24g-xinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 1.634,
+    "Different values per stick axis": 2726,
+    "Interval, 99% within (ms)": 6.001,
+    "Interval, longest (ms)": 7.008,
+    "Interval, median (ms)": 4.0,
+    "Late reports per second": 5.134,
+    "Longest stick freeze (ms)": 7.008,
+    "New stick data per second": 250.009,
+    "Reports per second": 250.009,
+    "Stick resolution (bits)": 12.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 2.067,
+    "Different values per stick axis": 2757,
+    "Interval, 99% within (ms)": 6.001,
+    "Interval, longest (ms)": 7.006,
+    "Interval, median (ms)": 4.0,
+    "Late reports per second": 5.001,
+    "Longest stick freeze (ms)": 7.006,
+    "New stick data per second": 250.243,
+    "Reports per second": 250.243,
+    "Stick resolution (bits)": 12.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120).",
+    "The PC was too slow and lost events 1 times: measure again."
+   ]
+  }
+ ],
+ "u2bt-custom-bt-dinput": [
+  {
+   "connection": "Bluetooth",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 8.102,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 14.991,
+    "Interval, longest (ms)": 23.611,
+    "Interval, median (ms)": 7.984,
+    "Late reports per second": 9.469,
+    "Longest gyro freeze (ms)": 23.611,
+    "Longest stick freeze (ms)": 23.611,
+    "New gyro data per second": 131.935,
+    "New stick data per second": 131.935,
+    "Noise left X, peak to peak": 0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 131.935,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "Bluetooth",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 8.368,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 14.983,
+    "Interval, longest (ms)": 18.307,
+    "Interval, median (ms)": 7.983,
+    "Late reports per second": 9.902,
+    "Longest gyro freeze (ms)": 18.307,
+    "Longest stick freeze (ms)": 18.307,
+    "New gyro data per second": 131.926,
+    "New stick data per second": 131.926,
+    "Reports per second": 131.926,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  }
+ ],
+ "u2bt-custom-bt-switch": [
+  {
+   "connection": "Bluetooth",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 8.771,
+    "Different values per stick axis": 1724,
+    "Interval, 99% within (ms)": 14.996,
+    "Interval, longest (ms)": 21.008,
+    "Interval, median (ms)": 7.982,
+    "Late reports per second": 10.439,
+    "Longest gyro freeze (ms)": 21.008,
+    "Longest stick freeze (ms)": 21.008,
+    "New gyro data per second": 131.566,
+    "New stick data per second": 131.566,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise right X, peak to peak": 0.125,
+    "Noise right X, std dev": 0.058,
+    "Noise right Y, peak to peak": 0.062,
+    "Noise right Y, std dev": 0.029,
+    "Reports per second": 131.566,
+    "Stick resolution (bits)": 11.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "Bluetooth",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 8.404,
+    "Different values per stick axis": 1637,
+    "Interval, 99% within (ms)": 14.996,
+    "Interval, longest (ms)": 20.981,
+    "Interval, median (ms)": 7.981,
+    "Late reports per second": 10.005,
+    "Longest gyro freeze (ms)": 20.981,
+    "Longest stick freeze (ms)": 20.981,
+    "New gyro data per second": 131.732,
+    "New stick data per second": 131.732,
+    "Reports per second": 131.732,
+    "Stick resolution (bits)": 11.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  }
+ ],
+ "u2bt-custom-bt-xbox": [
+  {
+   "connection": "Bluetooth",
+   "mode": "Xbox One S",
+   "values": {
+    "Bunched reports per second": 8.236,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 14.997,
+    "Interval, longest (ms)": 15.994,
+    "Interval, median (ms)": 7.982,
+    "Late reports per second": 9.669,
+    "Longest stick freeze (ms)": 15.994,
+    "New stick data per second": 131.935,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0.0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0.0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0.0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0.0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 131.935,
+    "Stick resolution (bits)": 8.006
+   },
+   "warnings": []
+  },
+  {
+   "connection": "Bluetooth",
+   "mode": "Xbox One S",
+   "values": {
+    "Bunched reports per second": 7.735,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 14.985,
+    "Interval, longest (ms)": 21.0,
+    "Interval, median (ms)": 7.983,
+    "Late reports per second": 9.169,
+    "Longest stick freeze (ms)": 21.0,
+    "New stick data per second": 131.869,
+    "Reports per second": 131.869,
+    "Stick resolution (bits)": 8.006
+   },
+   "warnings": []
+  }
+ ],
+ "u2bt-custom-wired-dinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 0.367,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 4.004,
+    "Interval, longest (ms)": 6.051,
+    "Interval, median (ms)": 3.0,
+    "Late reports per second": 1.033,
+    "Longest gyro freeze (ms)": 6.051,
+    "Longest stick freeze (ms)": 6.051,
+    "New gyro data per second": 333.292,
+    "New stick data per second": 333.959,
+    "Noise left X, peak to peak": 0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 334.159,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 0.3,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 4.004,
+    "Interval, longest (ms)": 14.086,
+    "Interval, median (ms)": 3.0,
+    "Late reports per second": 1.067,
+    "Longest gyro freeze (ms)": 14.086,
+    "Longest stick freeze (ms)": 14.086,
+    "New gyro data per second": 333.381,
+    "New stick data per second": 333.947,
+    "Reports per second": 334.181,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 0.467,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 4.011,
+    "Interval, longest (ms)": 11.108,
+    "Interval, median (ms)": 3.0,
+    "Late reports per second": 1.334,
+    "Longest gyro freeze (ms)": 11.108,
+    "Longest stick freeze (ms)": 11.108,
+    "New gyro data per second": 333.682,
+    "New stick data per second": 334.115,
+    "Noise left X, peak to peak": 0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 334.215,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 0.2,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 4.002,
+    "Interval, longest (ms)": 7.066,
+    "Interval, median (ms)": 3.0,
+    "Late reports per second": 0.967,
+    "Longest gyro freeze (ms)": 7.066,
+    "Longest stick freeze (ms)": 7.066,
+    "New gyro data per second": 333.659,
+    "New stick data per second": 334.059,
+    "Reports per second": 334.193,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  }
+ ],
+ "u2bt-custom-wired-switch": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.033,
+    "Different values per stick axis": 1718,
+    "Interval, 99% within (ms)": 10.015,
+    "Interval, longest (ms)": 17.906,
+    "Interval, median (ms)": 8.0,
+    "Late reports per second": 0.033,
+    "Longest gyro freeze (ms)": 17.906,
+    "Longest stick freeze (ms)": 17.906,
+    "New gyro data per second": 125.347,
+    "New stick data per second": 125.347,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise right X, peak to peak": 0.0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0.0,
+    "Noise right Y, std dev": 0.0,
+    "Reports per second": 125.347,
+    "Stick resolution (bits)": 11.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.133,
+    "Different values per stick axis": 1807,
+    "Interval, 99% within (ms)": 10.016,
+    "Interval, longest (ms)": 16.424,
+    "Interval, median (ms)": 8.0,
+    "Late reports per second": 0.133,
+    "Longest gyro freeze (ms)": 16.424,
+    "Longest stick freeze (ms)": 16.424,
+    "New gyro data per second": 125.338,
+    "New stick data per second": 125.338,
+    "Reports per second": 125.338,
+    "Stick resolution (bits)": 11.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  }
+ ],
+ "u2bt-custom-wired-xinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.033,
+    "Different values per stick axis": 3009,
+    "Interval, 99% within (ms)": 5.0,
+    "Interval, longest (ms)": 6.249,
+    "Interval, median (ms)": 3.0,
+    "Late reports per second": 6.734,
+    "Longest stick freeze (ms)": 6.249,
+    "New stick data per second": 323.835,
+    "Reports per second": 323.835,
+    "Stick resolution (bits)": 12.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.067,
+    "Different values per stick axis": 2973,
+    "Interval, 99% within (ms)": 5.0,
+    "Interval, longest (ms)": 5.999,
+    "Interval, median (ms)": 3.0,
+    "Late reports per second": 6.634,
+    "Longest stick freeze (ms)": 5.999,
+    "New stick data per second": 324.18,
+    "Reports per second": 324.18,
+    "Stick resolution (bits)": 12.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  }
+ ],
+ "u2bt-stock-24g-xinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 1.0,
+    "Different values per stick axis": 2559,
+    "Interval, 99% within (ms)": 7.001,
+    "Interval, longest (ms)": 9.001,
+    "Interval, median (ms)": 4.0,
+    "Late reports per second": 32.406,
+    "Longest stick freeze (ms)": 9.001,
+    "New stick data per second": 230.941,
+    "Reports per second": 230.941,
+    "Stick resolution (bits)": 12.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 1.4,
+    "Different values per stick axis": 2630,
+    "Interval, 99% within (ms)": 7.001,
+    "Interval, longest (ms)": 10.001,
+    "Interval, median (ms)": 4.0,
+    "Late reports per second": 32.268,
+    "Longest stick freeze (ms)": 10.001,
+    "New stick data per second": 230.91,
+    "Reports per second": 230.91,
+    "Stick resolution (bits)": 12.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120).",
+    "The controller was also in use by python3: measure again without it."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 1.234,
+    "Different values per stick axis": 2567,
+    "Interval, 99% within (ms)": 7.001,
+    "Interval, longest (ms)": 10.0,
+    "Interval, median (ms)": 4.0,
+    "Late reports per second": 32.172,
+    "Longest stick freeze (ms)": 10.0,
+    "New stick data per second": 231.207,
+    "Reports per second": 231.207,
+    "Stick resolution (bits)": 12.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120).",
+    "The controller was also in use by python3: measure again without it."
+   ]
+  }
+ ],
+ "u2bt-stock-bt-switch": [
+  {
+   "connection": "Bluetooth",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 20.553,
+    "Different values per stick axis": 1210,
+    "Interval, 99% within (ms)": 44.032,
+    "Interval, longest (ms)": 51.991,
+    "Interval, median (ms)": 9.0,
+    "Late reports per second": 33.732,
+    "Longest gyro freeze (ms)": 51.991,
+    "Longest stick freeze (ms)": 51.991,
+    "New gyro data per second": 76.471,
+    "New stick data per second": 76.471,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise right X, peak to peak": 0.062,
+    "Noise right X, std dev": 0.025,
+    "Noise right Y, peak to peak": 0.062,
+    "Noise right Y, std dev": 0.025,
+    "Reports per second": 76.471,
+    "Stick resolution (bits)": 11.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "Bluetooth",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 20.269,
+    "Different values per stick axis": 1208,
+    "Interval, 99% within (ms)": 45.006,
+    "Interval, longest (ms)": 56.011,
+    "Interval, median (ms)": 9.0,
+    "Late reports per second": 33.893,
+    "Longest gyro freeze (ms)": 56.011,
+    "Longest stick freeze (ms)": 56.011,
+    "New gyro data per second": 75.767,
+    "New stick data per second": 75.767,
+    "Reports per second": 75.767,
+    "Stick resolution (bits)": 11.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  }
+ ],
+ "u2bt-stock-wired-switch": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.033,
+    "Different values per stick axis": 1454,
+    "Interval, 99% within (ms)": 16.002,
+    "Interval, longest (ms)": 19.661,
+    "Interval, median (ms)": 8.001,
+    "Late reports per second": 12.571,
+    "Longest gyro freeze (ms)": 19.661,
+    "Longest stick freeze (ms)": 19.661,
+    "New gyro data per second": 101.338,
+    "New stick data per second": 101.338,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise right X, peak to peak": 0.0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0.0,
+    "Noise right Y, std dev": 0.0,
+    "Reports per second": 101.338,
+    "Stick resolution (bits)": 11.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120).",
+    "The controller was also in use by python3: measure again without it."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.067,
+    "Different values per stick axis": 1417,
+    "Interval, 99% within (ms)": 16.004,
+    "Interval, longest (ms)": 19.12,
+    "Interval, median (ms)": 8.001,
+    "Late reports per second": 13.705,
+    "Longest gyro freeze (ms)": 19.12,
+    "Longest stick freeze (ms)": 19.12,
+    "New gyro data per second": 100.905,
+    "New stick data per second": 100.905,
+    "Reports per second": 100.905,
+    "Stick resolution (bits)": 11.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120).",
+    "The controller was also in use by python3: measure again without it."
+   ]
+  }
+ ],
+ "u2bt-stock-wired-xinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 2383,
+    "Interval, 99% within (ms)": 8.0,
+    "Interval, longest (ms)": 8.016,
+    "Interval, median (ms)": 4.0,
+    "Late reports per second": 56.355,
+    "Longest stick freeze (ms)": 8.016,
+    "New stick data per second": 213.514,
+    "Reports per second": 213.514,
+    "Stick resolution (bits)": 12.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 2392,
+    "Interval, 99% within (ms)": 8.0,
+    "Interval, longest (ms)": 9.009,
+    "Interval, median (ms)": 4.0,
+    "Late reports per second": 56.945,
+    "Longest stick freeze (ms)": 9.009,
+    "New stick data per second": 213.712,
+    "Reports per second": 213.712,
+    "Stick resolution (bits)": 12.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  }
+ ],
+ "u2w-custom-24g-dinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 0.967,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 1.005,
+    "Interval, longest (ms)": 5.085,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 0.567,
+    "Longest gyro freeze (ms)": 10.0,
+    "Longest stick freeze (ms)": 8.0,
+    "New gyro data per second": 394.679,
+    "New stick data per second": 737.589,
+    "Noise left X, peak to peak": 0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 999.631,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 2.433,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 1.005,
+    "Interval, longest (ms)": 9.285,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 0.967,
+    "Longest gyro freeze (ms)": 10.287,
+    "Longest stick freeze (ms)": 10.285,
+    "New gyro data per second": 395.346,
+    "New stick data per second": 739.023,
+    "Reports per second": 999.997,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  }
+ ],
+ "u2w-custom-24g-switch": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.067,
+    "Different values per stick axis": 1784,
+    "Interval, 99% within (ms)": 8.019,
+    "Interval, longest (ms)": 12.009,
+    "Interval, median (ms)": 8.0,
+    "Late reports per second": 0.133,
+    "Longest gyro freeze (ms)": 12.009,
+    "Longest stick freeze (ms)": 12.009,
+    "New gyro data per second": 124.916,
+    "New stick data per second": 124.916,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise right X, peak to peak": 0.0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0.0,
+    "Noise right Y, std dev": 0.0,
+    "Reports per second": 124.916,
+    "Stick resolution (bits)": 11.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.167,
+    "Different values per stick axis": 1865,
+    "Interval, 99% within (ms)": 8.02,
+    "Interval, longest (ms)": 17.403,
+    "Interval, median (ms)": 8.0,
+    "Late reports per second": 0.3,
+    "Longest gyro freeze (ms)": 17.403,
+    "Longest stick freeze (ms)": 17.403,
+    "New gyro data per second": 124.933,
+    "New stick data per second": 124.933,
+    "Reports per second": 124.933,
+    "Stick resolution (bits)": 11.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  }
+ ],
+ "u2w-custom-24g-xinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 13974,
+    "Interval, 99% within (ms)": 2.0,
+    "Interval, longest (ms)": 2.911,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 22.701,
+    "Longest stick freeze (ms)": 2.911,
+    "New stick data per second": 977.297,
+    "Reports per second": 977.297,
+    "Stick resolution (bits)": 14.415
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120).",
+    "The PC was too slow and lost events 1 times: measure again."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.033,
+    "Different values per stick axis": 13821,
+    "Interval, 99% within (ms)": 2.0,
+    "Interval, longest (ms)": 2.849,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 21.734,
+    "Longest stick freeze (ms)": 2.849,
+    "New stick data per second": 978.264,
+    "Reports per second": 978.264,
+    "Stick resolution (bits)": 14.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120).",
+    "The PC was too slow and lost events 1 times: measure again."
+   ]
+  }
+ ],
+ "u2w-custom-bt-8bitdo": [
+  {
+   "connection": "Bluetooth",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 0.233,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 9.009,
+    "Interval, longest (ms)": 16.851,
+    "Interval, median (ms)": 7.472,
+    "Late reports per second": 0.4,
+    "Longest gyro freeze (ms)": 16.851,
+    "Longest stick freeze (ms)": 16.851,
+    "New gyro data per second": 133.206,
+    "New stick data per second": 133.206,
+    "Noise left X, peak to peak": 0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 133.206,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "Bluetooth",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 0.2,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 8.116,
+    "Interval, longest (ms)": 15.03,
+    "Interval, median (ms)": 7.761,
+    "Late reports per second": 0.367,
+    "Longest gyro freeze (ms)": 15.03,
+    "Longest stick freeze (ms)": 15.03,
+    "New gyro data per second": 133.162,
+    "New stick data per second": 133.162,
+    "Noise left X, peak to peak": 0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 133.162,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "Bluetooth",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 0.333,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 9.017,
+    "Interval, longest (ms)": 17.014,
+    "Interval, median (ms)": 7.725,
+    "Late reports per second": 0.834,
+    "Longest gyro freeze (ms)": 17.014,
+    "Longest stick freeze (ms)": 17.014,
+    "New gyro data per second": 132.829,
+    "New stick data per second": 132.829,
+    "Reports per second": 132.829,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  }
+ ],
+ "u2w-custom-bt-switch1": [
+  {
+   "connection": "Bluetooth",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 9.016,
+    "Interval, longest (ms)": 15.008,
+    "Interval, median (ms)": 7.818,
+    "Late reports per second": 0.167,
+    "Longest gyro freeze (ms)": 15.008,
+    "Longest stick freeze (ms)": 15.008,
+    "New gyro data per second": 133.131,
+    "New stick data per second": 133.164,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise right X, peak to peak": 0.0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0.0,
+    "Noise right Y, std dev": 0.0,
+    "Reports per second": 133.164,
+    "Stick resolution (bits)": 8.005
+   },
+   "warnings": []
+  },
+  {
+   "connection": "Bluetooth",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.167,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 9.292,
+    "Interval, longest (ms)": 16.002,
+    "Interval, median (ms)": 7.973,
+    "Late reports per second": 0.967,
+    "Longest gyro freeze (ms)": 16.002,
+    "Longest stick freeze (ms)": 16.002,
+    "New gyro data per second": 132.498,
+    "New stick data per second": 132.498,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise right X, peak to peak": 0.0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0.0,
+    "Noise right Y, std dev": 0.0,
+    "Reports per second": 132.498,
+    "Stick resolution (bits)": 8.005
+   },
+   "warnings": []
+  },
+  {
+   "connection": "Bluetooth",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.267,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 9.022,
+    "Interval, longest (ms)": 16.997,
+    "Interval, median (ms)": 7.632,
+    "Late reports per second": 0.7,
+    "Longest gyro freeze (ms)": 16.997,
+    "Longest stick freeze (ms)": 16.997,
+    "New gyro data per second": 132.94,
+    "New stick data per second": 132.94,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise right X, peak to peak": 0.0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0.0,
+    "Noise right Y, std dev": 0.0,
+    "Reports per second": 132.94,
+    "Stick resolution (bits)": 8.005
+   },
+   "warnings": []
+  }
+ ],
+ "u2w-custom-bt-xbox": [
+  {
+   "connection": "Bluetooth",
+   "mode": "Xbox Series",
+   "values": {
+    "Bunched reports per second": 0.433,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 9.006,
+    "Interval, longest (ms)": 18.127,
+    "Interval, median (ms)": 7.331,
+    "Late reports per second": 0.467,
+    "Longest stick freeze (ms)": 18.127,
+    "New stick data per second": 133.331,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0.0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0.0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0.0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0.0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 133.331,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "Bluetooth",
+   "mode": "Xbox Series",
+   "values": {
+    "Bunched reports per second": 0.267,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 9.032,
+    "Interval, longest (ms)": 16.008,
+    "Interval, median (ms)": 7.371,
+    "Late reports per second": 0.333,
+    "Longest stick freeze (ms)": 16.008,
+    "New stick data per second": 133.296,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0.0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0.0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0.0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0.0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 133.296,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "Bluetooth",
+   "mode": "Xbox Series",
+   "values": {
+    "Bunched reports per second": 0.367,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 9.006,
+    "Interval, longest (ms)": 15.026,
+    "Interval, median (ms)": 7.504,
+    "Late reports per second": 0.433,
+    "Longest stick freeze (ms)": 15.026,
+    "New stick data per second": 133.264,
+    "Reports per second": 133.264,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  }
+ ],
+ "u2w-custom-wired-dinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 2.333,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 2.001,
+    "Interval, longest (ms)": 20.18,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 23.168,
+    "Longest gyro freeze (ms)": 20.182,
+    "Longest stick freeze (ms)": 20.18,
+    "New gyro data per second": 389.684,
+    "New stick data per second": 933.074,
+    "Noise left X, peak to peak": 0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 977.576,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 1.467,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 2.001,
+    "Interval, longest (ms)": 12.004,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 24.534,
+    "Longest gyro freeze (ms)": 12.008,
+    "Longest stick freeze (ms)": 12.004,
+    "New gyro data per second": 389.45,
+    "New stick data per second": 932.274,
+    "Reports per second": 976.009,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 1.2,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 2.001,
+    "Interval, longest (ms)": 5.058,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 24.734,
+    "Longest gyro freeze (ms)": 6.174,
+    "Longest stick freeze (ms)": 5.058,
+    "New gyro data per second": 388.85,
+    "New stick data per second": 931.774,
+    "Noise left X, peak to peak": 0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 975.709,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": [
+    "The controller was also in use by steam: measure again without it."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 1.133,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 2.001,
+    "Interval, longest (ms)": 14.471,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 23.268,
+    "Longest gyro freeze (ms)": 15.472,
+    "Longest stick freeze (ms)": 14.471,
+    "New gyro data per second": 389.717,
+    "New stick data per second": 930.074,
+    "Reports per second": 976.976,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  }
+ ],
+ "u2w-custom-wired-switch1": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 8.015,
+    "Interval, longest (ms)": 8.03,
+    "Interval, median (ms)": 8.0,
+    "Late reports per second": 0.0,
+    "Longest gyro freeze (ms)": 8.03,
+    "Longest stick freeze (ms)": 8.03,
+    "New gyro data per second": 124.997,
+    "New stick data per second": 124.997,
+    "Reports per second": 124.997,
+    "Stick resolution (bits)": 8.005
+   },
+   "warnings": []
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.067,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 8.018,
+    "Interval, longest (ms)": 15.152,
+    "Interval, median (ms)": 8.0,
+    "Late reports per second": 0.067,
+    "Longest gyro freeze (ms)": 15.152,
+    "Longest stick freeze (ms)": 15.152,
+    "New gyro data per second": 124.997,
+    "New stick data per second": 124.997,
+    "Reports per second": 124.997,
+    "Stick resolution (bits)": 8.005
+   },
+   "warnings": []
+  }
+ ],
+ "u2w-custom-wired-switch2": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch 2 Pro",
+   "values": {
+    "Bunched reports per second": 0.3,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 4.015,
+    "Interval, longest (ms)": 14.167,
+    "Interval, median (ms)": 4.0,
+    "Late reports per second": 0.267,
+    "Longest gyro freeze (ms)": 14.167,
+    "Longest stick freeze (ms)": 14.167,
+    "New gyro data per second": 249.594,
+    "New stick data per second": 249.994,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise right X, peak to peak": 0.0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0.0,
+    "Noise right Y, std dev": 0.0,
+    "Reports per second": 249.994,
+    "Stick resolution (bits)": 8.005
+   },
+   "warnings": []
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch 2 Pro",
+   "values": {
+    "Bunched reports per second": 0.3,
+    "Different values per stick axis": 256,
+    "Interval, 99% within (ms)": 4.013,
+    "Interval, longest (ms)": 15.029,
+    "Interval, median (ms)": 4.0,
+    "Late reports per second": 0.233,
+    "Longest gyro freeze (ms)": 15.029,
+    "Longest stick freeze (ms)": 15.029,
+    "New gyro data per second": 249.327,
+    "New stick data per second": 249.994,
+    "Reports per second": 249.994,
+    "Stick resolution (bits)": 8.005
+   },
+   "warnings": []
+  }
+ ],
+ "u2w-custom-wired-xinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 15074,
+    "Interval, 99% within (ms)": 2.0,
+    "Interval, longest (ms)": 3.31,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 13.701,
+    "Longest stick freeze (ms)": 3.31,
+    "New stick data per second": 986.209,
+    "Reports per second": 986.209,
+    "Stick resolution (bits)": 14.415
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 14522,
+    "Interval, 99% within (ms)": 2.0,
+    "Interval, longest (ms)": 2.002,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 13.301,
+    "Longest stick freeze (ms)": 2.002,
+    "New stick data per second": 986.676,
+    "Reports per second": 986.676,
+    "Stick resolution (bits)": 14.415
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  }
+ ],
+ "u2w-stock-24g-dinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 1.133,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 1.003,
+    "Interval, longest (ms)": 14.148,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 0.4,
+    "Longest gyro freeze (ms)": 24.001,
+    "Longest stick freeze (ms)": 14.148,
+    "New gyro data per second": 119.468,
+    "New stick data per second": 839.842,
+    "Noise left X, peak to peak": 0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 999.844,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 0.967,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 1.003,
+    "Interval, longest (ms)": 10.828,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 0.2,
+    "Longest gyro freeze (ms)": 24.001,
+    "Longest stick freeze (ms)": 11.0,
+    "New gyro data per second": 115.168,
+    "New stick data per second": 845.076,
+    "Reports per second": 999.911,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  }
+ ],
+ "u2w-stock-24g-switch": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 1065,
+    "Interval, 99% within (ms)": 16.019,
+    "Interval, longest (ms)": 20.021,
+    "Interval, median (ms)": 16.0,
+    "Late reports per second": 0.0,
+    "Longest gyro freeze (ms)": 32.002,
+    "Longest stick freeze (ms)": 20.021,
+    "New gyro data per second": 62.357,
+    "New stick data per second": 62.457,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise right X, peak to peak": 0.0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0.0,
+    "Noise right Y, std dev": 0.0,
+    "Reports per second": 62.457,
+    "Stick resolution (bits)": 10.416
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 1015,
+    "Interval, 99% within (ms)": 16.016,
+    "Interval, longest (ms)": 20.009,
+    "Interval, median (ms)": 16.0,
+    "Late reports per second": 0.0,
+    "Longest gyro freeze (ms)": 32.012,
+    "Longest stick freeze (ms)": 20.009,
+    "New gyro data per second": 62.29,
+    "New stick data per second": 62.457,
+    "Reports per second": 62.457,
+    "Stick resolution (bits)": 10.416
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  }
+ ],
+ "u2w-stock-24g-xinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 14584,
+    "Interval, 99% within (ms)": 2.0,
+    "Interval, longest (ms)": 3.001,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 36.135,
+    "Longest stick freeze (ms)": 3.001,
+    "New stick data per second": 963.342,
+    "Reports per second": 963.342,
+    "Stick resolution (bits)": 14.415
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 14391,
+    "Interval, 99% within (ms)": 2.0,
+    "Interval, longest (ms)": 3.0,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 35.268,
+    "Longest stick freeze (ms)": 3.0,
+    "New stick data per second": 964.376,
+    "Reports per second": 964.376,
+    "Stick resolution (bits)": 14.415
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  }
+ ],
+ "u2w-stock-bt-8bitdo": [
+  {
+   "connection": "Bluetooth",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 5.135,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 15.01,
+    "Interval, longest (ms)": 22.0,
+    "Interval, median (ms)": 7.992,
+    "Late reports per second": 17.737,
+    "Longest gyro freeze (ms)": 28.001,
+    "Longest stick freeze (ms)": 22.0,
+    "New gyro data per second": 120.461,
+    "New stick data per second": 120.595,
+    "Noise left X, peak to peak": 0,
+    "Noise left X, std dev": 0.0,
+    "Noise left Y, peak to peak": 0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left trigger, peak to peak": 0,
+    "Noise left trigger, std dev": 0.0,
+    "Noise right X, peak to peak": 0,
+    "Noise right X, std dev": 0.0,
+    "Noise right Y, peak to peak": 0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right trigger, peak to peak": 0,
+    "Noise right trigger, std dev": 0.0,
+    "Reports per second": 120.661,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  },
+  {
+   "connection": "Bluetooth",
+   "mode": "D-Input",
+   "values": {
+    "Bunched reports per second": 4.636,
+    "Different values per stick axis": 255,
+    "Interval, 99% within (ms)": 15.014,
+    "Interval, longest (ms)": 22.002,
+    "Interval, median (ms)": 7.992,
+    "Late reports per second": 17.343,
+    "Longest gyro freeze (ms)": 22.002,
+    "Longest stick freeze (ms)": 22.002,
+    "New gyro data per second": 120.364,
+    "New stick data per second": 120.631,
+    "Reports per second": 120.664,
+    "Stick resolution (bits)": 8.0
+   },
+   "warnings": []
+  }
+ ],
+ "u2w-stock-wired-xinput": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 13938,
+    "Interval, 99% within (ms)": 2.0,
+    "Interval, longest (ms)": 3.001,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 38.368,
+    "Longest stick freeze (ms)": 3.001,
+    "New stick data per second": 961.378,
+    "Reports per second": 961.378,
+    "Stick resolution (bits)": 14.415
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 14285,
+    "Interval, 99% within (ms)": 2.0,
+    "Interval, longest (ms)": 3.001,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 37.968,
+    "Longest stick freeze (ms)": 3.001,
+    "New stick data per second": 961.545,
+    "Reports per second": 961.545,
+    "Stick resolution (bits)": 14.415
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  }
+ ],
+ "u2w-stock-wired-xinput-sliderbt": [
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.0,
+    "Different values per stick axis": 13651,
+    "Interval, 99% within (ms)": 2.0,
+    "Interval, longest (ms)": 3.001,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 46.702,
+    "Longest stick freeze (ms)": 3.001,
+    "New stick data per second": 951.277,
+    "Reports per second": 951.277,
+    "Stick resolution (bits)": 14.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "XInput",
+   "values": {
+    "Bunched reports per second": 0.033,
+    "Different values per stick axis": 13602,
+    "Interval, 99% within (ms)": 2.0,
+    "Interval, longest (ms)": 5.0,
+    "Interval, median (ms)": 1.0,
+    "Late reports per second": 45.269,
+    "Longest stick freeze (ms)": 5.0,
+    "New stick data per second": 953.243,
+    "Reports per second": 953.243,
+    "Stick resolution (bits)": 14.0
+   },
+   "warnings": [
+    "Too few samples to see every stick value: the real resolution can be higher. For a better number, measure longer (--move 120)."
+   ]
+  }
+ ]
+}

@@ -56,6 +56,8 @@ On Linux, while moving both sticks. Your adapter and distance to the receiver af
 | Bluetooth, Xbox `series` | ~133 | ~133 | – |
 | Bluetooth, Switch 1 mode | ~133 | ~133 | ~133 |
 
+Every mode compared with stock: [Measurements](measurements.md).
+
 ## Recommended Bluetooth Mode by Host
 
 | Host | Recommended | Notes |

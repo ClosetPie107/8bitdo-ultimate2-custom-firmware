@@ -24,7 +24,7 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Cont
 - **Choose the USB mode while plugging in** (stock picks XInput or Switch Pro by itself)
   - Hold `B` for D-Input, `X` for XInput or `Y` for Switch Pro. The controller remembers your choice.
 - **Faster wired XInput:** a report every 3 ms instead of 4 ms. Wired D-Input runs at 3 ms too.
-- **Faster Bluetooth Switch Pro mode on PC:** ~132 reports per second. Without this, Linux got only ~69, unevenly spaced.
+- **Faster Bluetooth Switch Pro mode on PC:** ~132 reports per second. On stock, Linux gets only ~76, unevenly spaced.
 - **Faster 2.4G gyro:** 250 Hz instead of 100 Hz. D-Input over 2.4G needs the [custom receiver firmware](u2bt-dongle.md).
 
 ### Measured Speed
@@ -33,15 +33,17 @@ On Linux. Your Bluetooth adapter and distance affect the wireless numbers.
 
 | Connection | Reports per second | New gyro data per second | Stock |
 | --- | --- | --- | --- |
-| Wired D-Input | ~301 | ~301 | not in stock |
-| Wired XInput | ~283 | – | 250 *(4 ms, nominal)* |
-| Wired Switch Pro | 125 | 125 | ~107 |
-| 2.4G D-Input, custom receiver firmware | ~238 | ~238 | not in stock *(100 with custom receiver)* |
-| 2.4G XInput | ~243 | – | ~243 |
-| 2.4G Switch Pro, custom receiver firmware | 125 | 125 | 83 |
+| Wired D-Input | ~334 | ~334 | not in stock |
+| Wired XInput | ~324 | – | ~214 |
+| Wired Switch Pro | 125 | 125 | ~101 |
+| 2.4G D-Input, custom receiver firmware | ~246 | ~246 | not in stock *(100 with custom receiver)* |
+| 2.4G XInput | ~250 | – | ~231 |
+| 2.4G Switch Pro, custom receiver firmware | 125 | 125 | 83 *(from its 12 ms timer, not measured)* |
 | Bluetooth, D-Input | ~132 | ~132 | not in stock |
 | Bluetooth, Xbox | ~132 | – | not in stock |
-| Bluetooth, Switch Pro | ~132 | ~132 | not measured yet |
+| Bluetooth, Switch Pro | ~132 | ~132 | ~76 |
+
+Every mode compared with stock: [Measurements](measurements.md).
 
 In the D-Input modes, every report has new gyro data; in Switch Pro mode, each report's three motion slots form a sliding window with one new sample per report. On Linux, Bluetooth drops to about 90 reports per second while a game sends rumble commands non-stop, and recovers within half a second.
 

@@ -42,8 +42,10 @@ Flash this instead of the command above; it includes the other fixes too. It onl
 
 | D-Input, both sticks moving | Stock controller | Standard patch | Faster patch |
 | --- | --- | --- | --- |
-| New stick positions per second | ~837 | ~650 | 785–860 |
-| New gyro data per second | ~117 | ~325 | ~400 |
+| New stick positions per second | ~840 | ~650 | ~740 |
+| New gyro data per second | ~117 | ~325 | ~395 |
+
+Every mode compared with stock: [Measurements](measurements.md).
 
 To go back, run the standard command again.
 

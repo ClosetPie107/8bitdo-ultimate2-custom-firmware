@@ -30,6 +30,7 @@ Unofficial open-source firmware patches for all four **8BitDo Ultimate 2** hardw
 ## More Guides
 
 - [Using the Square button in D-Input](docs/square-button.md): map it to screenshots or another action, on all four devices
+- [Measurements](docs/measurements.md): report rates of stock and custom firmware compared, in every mode
 
 ## Repository Layout
 
