@@ -33,6 +33,7 @@ const uint8_t stock_hid_name[26] = "Stock name";
 
 volatile uint8_t g_elite_test_mode_latch, g_elite_test_output_report_ref;
 volatile uint32_t g_elite_test_raw_buttons;
+volatile uint32_t g_elite_test_sticks[2];
 uint8_t elite_map_ram[113], elite_pnp_ram[7], elite_name_ram[26];
 uint8_t elite_hidmap_ram[MAP_LEN];
 
@@ -111,6 +112,17 @@ static void test_map(void) {
     assert(elite_pnp_ram[0] == 2u && elite_pnp_ram[1] == 1u);
 }
 
+/* The report takes the sticks from the raw words, so derive those from the stock report's 8-bit values. */
+static void set_sticks(const uint8_t stock[33]) {
+    for (unsigned i = 0; i < 2u; ++i)
+        g_elite_test_sticks[i] = (stock[1 + 2 * i] * 0x101u ^ 0xffffu) | (uint32_t)(stock[2 + 2 * i] * 0x101u) << 16;
+}
+
+static void pack(uint8_t *out, const uint8_t stock[33]) {
+    set_sticks(stock);
+    elite_pack_report(out, stock);
+}
+
 static void test_report(void) {
     uint8_t stock[33] = {
         7, 0x00, 0x80, 0xff, 0x12, 0x40, 0xff, 0xff, 0xff, 3,
@@ -119,8 +131,8 @@ static void test_report(void) {
 
     memset(report, 0xaa, sizeof(report));
     g_elite_test_raw_buttons = 0u;
-    elite_pack_report(report, stock);
-    const uint8_t head[15] = {0, 0, 0x80, 0x80, 0xff, 0xff, 0x12, 0x12, 0xff, 3, 1, 1, 8, 0xdb, 0x7c};
+    pack(report, stock);
+    const uint8_t head[15] = {0, 0, 0x8f, 0x80, 0xff, 0xff, 0x1f, 0x12, 0xff, 3, 1, 1, 8, 0xdb, 0x7c};
     assert(memcmp(report, head, sizeof(head)) == 0);
 
 #ifdef ELITE_MODERN
@@ -129,20 +141,20 @@ static void test_report(void) {
     for (unsigned m = 0; m < 16u; ++m) {
         stock[7] = (uint8_t)(((m & 2u) ? 4u : 0u) | ((m & 8u) ? 32u : 0u));
         stock[9] = (uint8_t)(((m & 1u) ? 2u : 0u) | ((m & 4u) ? 1u : 0u));
-        elite_pack_report(report, stock);
+        pack(report, stock);
         assert(report[18] == m);
         assert((report[13] & 0x24u) == 0u);
     }
     g_elite_test_raw_buttons = 1u << 27;
-    elite_pack_report(report, stock);
+    pack(report, stock);
     assert(report[15] == 0u); /* no Share field on the Elite */
 #else
     assert(report[15] == 0u);
     g_elite_test_raw_buttons = 1u << 27; /* Square (Map) */
-    elite_pack_report(report, stock);
+    pack(report, stock);
     assert(report[15] == 1u);
     g_elite_test_raw_buttons = ~(1u << 27);
-    elite_pack_report(report, stock);
+    pack(report, stock);
     assert(report[15] == 0u);
 #endif
 }

@@ -400,8 +400,8 @@ int main(void) {
     g_s2_test_state.cccd_pro2[0] = 0x01;
     g_s2_test_state.enabled_features = 0x2f;
     mock_btn = (1u << 12) | (1u << 9) | (1u << 6) | (1u << 16);
-    /* LS: X=0x00 (byte 1 -> inverted to 0xff -> 0xfff), Y=0xff (byte 3 -> inverted to 0x00 -> 0x000) */
-    mock_ls = (0x00u << 8) | (0xffu << 24);
+    /* LS: X=0x0000 (inverted: 0xfff), Y=0xffff (inverted: 0x000) */
+    mock_ls = 0xffff0000u;
     mock_rs = (0x80u << 8) | (0x80u << 24);
     mock_trig = (0x80u << 8) | 0x00u; /* High byte > 0x4d -> ZR only, not ZL */
     s2_send_input_report();
@@ -411,6 +411,12 @@ int main(void) {
     assert(last_noti_buf[4] == 0x02u); /* Capture */
     /* LS packed 12-bit: xv=0xfff, yv=0x000 -> [0xff, 0x0f, 0x00] */
     assert(last_noti_buf[5] == 0xff && last_noti_buf[6] == 0x0f && last_noti_buf[7] == 0x00);
+    mock_ls = 0x7fff7fffu;  /* at rest: 0x800, 0x800 */
+    mock_rs = 0x1234abcdu;  /* all 12 bits: 0xfff - 0xabc = 0x543, 0xfff - 0x123 = 0xedc */
+    s2_send_input_report();
+    assert(last_noti_buf[5] == 0x00 && last_noti_buf[6] == 0x08 && last_noti_buf[7] == 0x80);
+    assert(last_noti_buf[8] == 0x43 && last_noti_buf[9] == 0xc5 && last_noti_buf[10] == 0xed);
+    mock_ls = 0xffff0000u;
     mock_btn = 1u << 26;
     s2_send_input_report();
     assert(last_noti_buf[4] == 0x08u); /* Left paddle sends GL alone. */

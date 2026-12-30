@@ -325,6 +325,9 @@ int main(void) {
     assert(last_noti_buf[0] == 0x01u && last_noti_buf[2] == 1u);
     assert(last_noti_buf[3] == 0xffu && last_noti_buf[4] == 0xffu); /* LX = +max */
     assert(last_noti_buf[5] == 0x00u && last_noti_buf[6] == 0x00u); /* LY = Up (0) */
+    /* Right stick, raw 0x8000: just past the centre (0x7fff), low nibble 0xf */
+    assert(last_noti_buf[7] == 0xf0u && last_noti_buf[8] == 0x7fu);
+    assert(last_noti_buf[9] == 0x0fu && last_noti_buf[10] == 0x80u);
     /* Unchanged state suppresses redundant 0x3F packets until idle keepalive */
     sw1_send_input_report();
     assert(noti_calls == 1);
@@ -359,7 +362,7 @@ int main(void) {
 
     mock_bat = 90u;
     mock_btn = (1u << 13) | (1u << 9) | (1u << 6) | (1u << 16); /* South (bit13=Xbox A -> 0x04 B), Up, Right, Capture */
-    mock_ls = (0x00u << 8) | (0xffu << 24); /* X inv->0xff (0xFFF), Y inv->0x00 (0x000) */
+    mock_ls = 0xffff0000u; /* X inverted: 0xfff, Y inverted: 0x000 */
     mock_rs = (0x80u << 8) | (0x80u << 24);
     mock_trig = (0x80u << 8) | 0x00u; /* ZR > 0x4d only */
     mock_imu[0] = -526; mock_imu[1] = -100; mock_imu[2] = 4120;

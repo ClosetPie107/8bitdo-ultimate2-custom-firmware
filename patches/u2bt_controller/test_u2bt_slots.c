@@ -425,7 +425,26 @@ static void test_lights_skip_wait(void) {
     assert(!lights_skip_wait(0, WIRED_MODE_XINPUT, 1u) && !lights_skip_wait(0, WIRED_MODE_XINPUT, 3u));
 }
 
+static void test_xbox_axis(void) {
+    /* 12-bit value and its own top 8 bits: every step counts, exact ends and centre */
+    uint32_t last = 0, values = 0;
+    for (uint32_t v = 0; v < 4096u; ++v) {
+        uint32_t out = xbox_axis((uint8_t)(v >> 4), (uint16_t)v);
+        assert(v == 0u || out >= last);
+        values += v == 0u || out != last;
+        assert(v == 0x7ffu || v == 0x800u ? out == 0x8000u : out >> 4 == v);
+        last = out;
+    }
+    assert(values == 4095u && xbox_axis(0, 0) == 0u && last == 0xffffu);
+    /* Sticks changed by stock: the same result as before from the 8 bits alone */
+    for (uint32_t v = 0; v < 256u; ++v) {
+        uint32_t out = xbox_axis((uint8_t)v, (uint16_t)((v ^ 0x40u) << 4));
+        assert(out == (v == 0x7fu || v == 0x80u ? 0x8000u : v ? (v << 8 | 0xffu) : 0u));
+    }
+}
+
 int main(void) {
+    test_xbox_axis();
     test_lights_skip_wait();
     test_stick_request_before_send();
     test_next_report_tick();

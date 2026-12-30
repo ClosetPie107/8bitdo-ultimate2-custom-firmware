@@ -9,6 +9,7 @@
 
 #include <stdint.h>
 #include "s2_state.h"
+#include "stick12.h"
 
 #ifdef HOST_TEST
 #include <string.h>
@@ -1590,14 +1591,6 @@ S2_EXT_CODE static int s2_send_common_report(uint8_t rep[63], uint8_t pct) {
  * 63-byte Pro Controller 2 input report (0x09 on handle 0x000e)
  * ========================================================================= */
 
-static void pack_stick_word(uint8_t *dst, uint32_t raw) {
-    uint8_t x = (uint8_t)~(raw >> 8);
-    uint8_t y = (uint8_t)~(raw >> 24);
-    dst[0] = (uint8_t)((x << 4) | (x >> 4));
-    dst[1] = (uint8_t)((y & 0xf0u) | (x >> 4));
-    dst[2] = y;
-}
-
 int s2_send_input_report(void) {
     s2_state_t *s = S2_STATE;
     /* H5: retry any queued command response before streaming input reports */
@@ -1672,9 +1665,9 @@ int s2_send_input_report(void) {
     if ((trig & 0xffu) > 0x4du) rep[3] |= 0x20u; /* Analog ZL */
     if (raw_btn & (1u << 27))  rep[4] |= 0x02u; /* Physical Square (Map) -> Capture */
 
-    /* Sticks (H3: X=byte 1 inv, Y=byte 3 inv for Switch up=+Y) */
-    pack_stick_word(&rep[5], ls);
-    pack_stick_word(&rep[8], rs);
+    /* Sticks (H3: both axes inverted for Switch right/up = +) */
+    stick12_pack(&rep[5], ls);
+    stick12_pack(&rep[8], rs);
 
     if (common) {
         return s2_send_common_report(rep, pct);

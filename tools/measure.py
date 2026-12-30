@@ -17,7 +17,7 @@ in which something changed, so there the rate is only valid while the sticks mov
 resting noise is not available.
 
 Resting noise is in steps of 1/255 of the full range. Switch reports have 12-bit sticks,
-the other modes only 8-bit. The U2W firmware fills only 8 of those 12 bits.
+D-Input only 8-bit. The Xbox modes have 16-bit fields, of which our firmware uses 12 bits.
 
 Stick resolution comes from the typical step between the values that were seen, for the coarsest
 of the 4 stick axes. So 8-bit sticks count as 8 bits, also in a 12-bit or 16-bit report. Fine

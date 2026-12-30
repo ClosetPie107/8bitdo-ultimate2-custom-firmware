@@ -3,6 +3,7 @@
  */
 #include <stdint.h>
 #include "s2_state.h"
+#include "stick12.h"
 
 #ifdef HOST_TEST
 #include <string.h>
@@ -13,6 +14,9 @@ extern volatile uint8_t g_elite_test_mode_latch, g_elite_test_output_report_ref;
 #define elite_fill(dst, v, len) memset((dst), (v), (len))
 extern volatile uint32_t g_elite_test_raw_buttons;
 #define ELITE_RAW_BUTTONS g_elite_test_raw_buttons
+extern volatile uint32_t g_elite_test_sticks[2];
+#define ELITE_RAW_STICKS g_elite_test_sticks
+#define ELITE_STICK_CODE
 #else
 extern void stock_copy_bytes(void *dst, const void *src, unsigned len);
 #define ELITE_MODE_LATCH S2_STOCK_BT
@@ -23,6 +27,12 @@ extern void stock_fill_bytes(void *dst, unsigned value, unsigned len);
 #define elite_fill(dst, v, len) stock_fill_bytes((dst), (v), (len))
 /* Raw button word; bit 27 is the physical Square (Map) button (as in s2_proto.c). */
 #define ELITE_RAW_BUTTONS (*(const volatile uint32_t *)0x00845fe8u)
+#define ELITE_RAW_STICKS ((const volatile uint32_t *)0x00846d48u)
+#ifdef S2_RF_DIAG
+#define ELITE_STICK_CODE
+#else
+#define ELITE_STICK_CODE __attribute__((noinline, section(".imu_poll"))) /* little room in .cave_elite */
+#endif
 #endif
 
 #ifdef ELITE_MODERN
@@ -38,10 +48,13 @@ extern void stock_fill_bytes(void *dst, unsigned value, unsigned len);
 #define ELITE_REPORT_SIZE 38u
 #endif
 
+/* The stock report has only the top 8 bits of each axis, so take the sticks from their source. */
+ELITE_STICK_CODE static void elite_pack_sticks(uint8_t out[8]) {
+    stick12_hid(out, ELITE_RAW_STICKS);
+}
+
 void elite_pack_report(uint8_t out[ELITE_REPORT_SIZE], const uint8_t stock[33]) {
-    for (unsigned i = 0; i < 4u; ++i) {
-        out[i * 2u] = out[i * 2u + 1u] = stock[i + 1u];
-    }
+    elite_pack_sticks(out);
     for (unsigned i = 0; i < 2u; ++i) {
         uint8_t trigger = stock[6u - i];
         out[8u + i * 2u] = (uint8_t)((trigger << 2) | (trigger >> 6));

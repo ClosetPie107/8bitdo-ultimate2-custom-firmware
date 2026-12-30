@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <stdint.h>
 #include <string.h>
+#include "stick12.h"
 
 void elite_pack_report(uint8_t out[38], const uint8_t stock[33]);
 unsigned elite_test_motor_scale(uint8_t strength, uint8_t loop_count);
@@ -10,36 +11,49 @@ void elite_gatt_init(void);
 int elite_notify_hook(uint16_t conn, uint16_t handle, const uint8_t *value, int len);
 int elite_rumble_hook(void *p);
 
+extern volatile uint32_t g_elite_test_sticks[2];
+
+/* The report takes the sticks from the raw words, so derive those from the stock report's 8-bit values. */
+static void set_sticks(const uint8_t stock[33]) {
+    for (unsigned i = 0; i < 2u; ++i)
+        g_elite_test_sticks[i] = (stock[1 + 2 * i] * 0x101u ^ 0xffffu) | (uint32_t)(stock[2 + 2 * i] * 0x101u) << 16;
+}
+
+static void pack(uint8_t *out, const uint8_t stock[33]) {
+    set_sticks(stock);
+    elite_pack_report(out, stock);
+}
+
 static void test_examples(void) {
     uint8_t stock[33] = {
         7, 0x00, 0x80, 0xff, 0x12, 0x40, 0xff, 0xff, 0xff, 3, 0, 0, 0, 0,
         0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0, 0x21, 0x43, 0x65, 0x87,
     };
     const uint8_t expected[38] = {
-        0, 0, 0x80, 0x80, 0xff, 0xff, 0x12, 0x12, 0xff, 3, 1, 1,
+        0, 0, 0x8f, 0x80, 0xff, 0xff, 0x1f, 0x12, 0xff, 3, 1, 1,
         8, 0xdb, 0x7c, 0, 0x0f, 0, 0, 0, 0, 0,
         0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xde, 0xf0, 0x21, 0x43, 0x65, 0x87,
         0, 0, 0, 0,
     };
     uint8_t report[38];
     memset(report, 0xff, sizeof(report));
-    elite_pack_report(report, stock);
+    pack(report, stock);
     assert(memcmp(report, expected, sizeof(report)) == 0);
 
     stock[0] = 15;
     stock[7] = 0;
     stock[9] = 2;
-    elite_pack_report(report, stock);
+    pack(report, stock);
     assert(report[12] == 0 && report[16] == 1); /* R4 */
     stock[9] = 1;
-    elite_pack_report(report, stock);
+    pack(report, stock);
     assert(report[16] == 4); /* L4 */
     stock[9] = 0;
     stock[7] = 4;
-    elite_pack_report(report, stock);
+    pack(report, stock);
     assert(report[16] == 2); /* PR */
     stock[7] = 32;
-    elite_pack_report(report, stock);
+    pack(report, stock);
     assert(report[16] == 8); /* PL */
 
     uint8_t packet[17] = { [2] = 11, [9] = 15, 25, 9, 0, 100, 10, 0, 0 };
@@ -59,7 +73,11 @@ static void test_examples(void) {
 
 static void ref_pack_report(uint8_t out[38], const uint8_t stock[33]) {
     for (unsigned i = 0; i < 4u; ++i) {
-        out[i * 2u] = out[i * 2u + 1u] = stock[i + 1u];
+        unsigned v = stock[i + 1u] * 0x101u;
+        if (i & 1u) v = v < 16u ? 0u : v | 0xfu;
+        else v = v >= 0xfff0u ? 0xffffu : v & 0xfff0u;
+        out[i * 2u] = (uint8_t)v;
+        out[i * 2u + 1u] = (uint8_t)(v >> 8);
     }
     for (unsigned i = 0; i < 2u; ++i) {
         uint8_t trigger = stock[6u - i];
@@ -74,6 +92,38 @@ static void ref_pack_report(uint8_t out[38], const uint8_t stock[33]) {
     out[16] = ((stock[9] & 2u) >> 1) | ((stock[7] & 4u) >> 1)
             | ((stock[9] & 1u) << 2) | ((stock[7] & 32u) >> 2);
     for (unsigned i = 0; i < 12u; ++i) out[22u + i] = stock[14u + i];
+}
+
+/* Every raw value of every axis: 4096 steps, never backwards, exact ends and centre. */
+static void test_sticks(void) {
+    const uint8_t stock[33] = {0};
+    uint8_t out[REPORT_SIZE], p[3];
+    for (unsigned stick = 0; stick < 2u; ++stick) {
+        unsigned last_x = 0x10000u, last_y = 0u, steps = 1u;
+        for (uint32_t raw = 0; raw < 0x10000u; ++raw) {
+            uint32_t y_raw = raw, word = raw | y_raw << 16;
+            g_elite_test_sticks[stick] = word;
+            g_elite_test_sticks[!stick] = 0x7fff7fffu;
+            elite_pack_report(out, stock);
+            const uint8_t *a = out + 4u * stick, *b = out + 4u * !stick;
+            unsigned x = a[0] | (unsigned)a[1] << 8, y = a[2] | (unsigned)a[3] << 8;
+            assert((b[0] | b[1] << 8) == 0x8000 && (b[2] | b[3] << 8) == 0x7fff);
+            assert(x <= last_x && y >= last_y && x == 0xffffu - y);
+            assert(y >> 4 == raw >> 4);
+            steps += raw && y != last_y;
+            last_x = x, last_y = y;
+            stick12_pack(p, word);
+            unsigned px = p[0] | (p[1] & 0x0fu) << 8, py = p[1] >> 4 | p[2] << 4;
+            assert(px == 0xfffu - (raw >> 4) && py == px);
+            if (raw == 0u) assert(x == 0xffffu && y == 0u && px == 0xfffu);
+            if (raw == 0x7fffu) assert(x == 0x8000u && y == 0x7fffu && px == 0x800u);
+            if (raw == 0xffffu) assert(x == 0u && y == 0xffffu && px == 0u);
+        }
+        assert(steps == 4096u);
+    }
+    /* X and Y do not mix */
+    stick12_pack(p, 0x1234abcdu);
+    assert((p[0] | (p[1] & 0x0fu) << 8) == 0xfff - 0xabc && (p[1] >> 4 | p[2] << 4) == 0xfff - 0x123);
 }
 
 static uint8_t ref_motor_scale(uint8_t strength, uint8_t loop_count) {
@@ -111,6 +161,7 @@ const uint8_t stock_hid_name[26] = "Stock name";
 
 volatile uint8_t g_elite_test_mode_latch, g_elite_test_output_report_ref;
 volatile uint32_t g_elite_test_raw_buttons;
+volatile uint32_t g_elite_test_sticks[2];
 uint8_t elite_map_ram[113], elite_pnp_ram[7], elite_name_ram[26];
 static uint8_t ref_map_ram[113], ref_pnp_ram[7], ref_name_ram[26];
 static uint8_t ref_output_report_ref;
@@ -164,7 +215,7 @@ static void check_report(const uint8_t stock[33]) {
     memset(expected, 0x5a, sizeof(expected));
     memset(actual, 0xa5, sizeof(actual));
     ref_pack_report(expected, stock);
-    elite_pack_report(actual, stock);
+    pack(actual, stock);
     assert(memcmp(actual, expected, sizeof(actual)) == 0);
 }
 
@@ -269,6 +320,7 @@ static void test_hooks(void) {
     for (unsigned i = 0; i < sizeof(stock); ++i) stock[i] = random_byte();
     uint8_t report[REPORT_SIZE];
     ref_pack_report(report, stock);
+    set_sticks(stock);
     uint8_t packet[17] = {[2] = 11, [10] = 77, [13] = 22};
     assert(ref_decode_rumble(packet, expected_motors));
     expected_rumble_packet = packet;
@@ -295,6 +347,7 @@ static void test_hooks(void) {
 
 int main(void) {
     test_examples();
+    test_sticks();
     test_report_differential();
     test_motor_scale_differential();
     test_rumble_differential();

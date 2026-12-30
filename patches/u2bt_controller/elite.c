@@ -349,6 +349,18 @@ static int lights_skip_wait(int usb_active, uint8_t usb_mode, uint8_t cur_mode) 
     return cur_mode == 5u;
 }
 
+/* One axis for the Xbox report, 16 bits. fine is the stock 12-bit value. v8 are its top 8 bits, unless
+ * stock changed the sticks for this report (a stick used as a button, for example): then only v8 counts.
+ * The centre (0x7ff or 0x800) becomes 0x8000. The stock mode-3 builder used only v8, in the same way. */
+static uint16_t xbox_axis(uint8_t v8, uint16_t fine) {
+    if ((fine >> 4) != v8) {
+        if (v8 == 0x7fu || v8 == 0x80u) return 0x8000u;
+        return v8 ? (uint16_t)((v8 << 8) | 0xffu) : 0u;
+    }
+    if (fine == 0x7ffu || fine == 0x800u) return 0x8000u;
+    return fine ? (uint16_t)((fine << 4) | 0xfu) : 0u;
+}
+
 #ifndef HOST_TEST
 
 /* Stock v2.02 functions (Thumb addresses, bit 0 set). */
@@ -403,6 +415,7 @@ static int lights_skip_wait(int usb_active, uint8_t usb_mode, uint8_t cur_mode) 
 #define CURRENT_MODE      (*(volatile uint8_t  *)0x000201beu)
 #define NOW_TICKS         (*(volatile uint32_t *)0x00020200u)      /* stock tick (0x0101faac) */
 #define TIMER_TICKS       (*(volatile uint32_t *)0x000205b8u)      /* tick counter of the timer list */
+#define STICKS_12BIT      ((volatile uint16_t *)0x00024f00u)       /* LX, LY, RX, RY; from 0x01026c30 */
 #define SETTINGS_DIRTY    (*(volatile uint8_t  *)0x00020218u)
 #define LAST_BTNS         (*(volatile uint32_t *)0x00020268u)      /* guide-change tracking */
 #define SYSTICK_MS_RAM    (*(volatile uint8_t  *)0x000202c5u)      /* current SysTick period (ms) */
@@ -901,13 +914,6 @@ void wired_dinput_out(uint32_t dev_id, uint32_t flag, uint8_t *payload, uint32_t
  * Mode 3: Xbox Bluetooth Classic (One S 045e:02fd / Elite Series 2 045e:0b05)
  * ============================================================================ */
 
-static uint8_t axis_hi(uint8_t v, uint8_t *lo) {
-    /* Same 8 -> 16 bit expansion as the stock mode-3 builder. */
-    if (v == 0x7f || v == 0x80) { *lo = 0x00; return 0x80; }
-    *lo = v ? 0xff : 0x00;
-    return v;
-}
-
 static uint16_t trig10(uint8_t v) {
     uint32_t t = (uint32_t)v << 2;
     if (t) t += 15u;
@@ -927,8 +933,11 @@ int elite_build(uint32_t b, uint32_t sticks, uint32_t trig, uint8_t *out) {
     uint8_t *d = out + 1;                 /* d[i] == SDL data[i] */
     for (unsigned i = 1; i <= XBOX_REPORT_DATA_LEN; ++i) d[i] = 0;
 
-    for (unsigned i = 0; i < 4u; ++i)
-        d[2 + 2 * i] = axis_hi((uint8_t)(sticks >> (8 * i)), &d[1 + 2 * i]);
+    for (unsigned i = 0; i < 4u; ++i) {
+        uint16_t v = xbox_axis((uint8_t)(sticks >> (8 * i)), STICKS_12BIT[i]);
+        d[1 + 2 * i] = (uint8_t)v;
+        d[2 + 2 * i] = (uint8_t)(v >> 8);
+    }
 
     uint8_t raw_lt = (uint8_t)(trig >> 8), raw_rt = (uint8_t)trig;
     uint16_t lt = trig10(raw_lt), rt = trig10(raw_rt);

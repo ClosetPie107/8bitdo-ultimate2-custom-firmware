@@ -25,6 +25,7 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Cont
   - Hold `B` for D-Input, `X` for XInput or `Y` for Switch Pro. The controller remembers your choice.
 - **Faster wired XInput:** a report every 3 ms instead of 4 ms. Wired D-Input runs at 3 ms too.
 - **Faster Bluetooth Switch Pro mode on PC:** 133 Hz and evenly spaced. On stock, Linux gets far fewer reports, at irregular times.
+- **Finer sticks in Xbox mode:** 12 bits (4096 steps) instead of 8 (256 steps).
 - **Faster 2.4G gyro:** 250 Hz instead of 100 Hz. D-Input over 2.4G needs the [custom receiver firmware](u2bt-dongle.md).
 
 Report rates of every mode, compared with stock: [Measurements](measurements.md).
@@ -135,6 +136,7 @@ python3 tools/u2bt_ctrl_flash.py --restore --execute
   - **Product ID (`--pid 0x6011`):** The flasher checks the normal image against its SHA-256, then changes the ID in the USB device descriptor (`0x0103685f`) and in the cave copy of the SDP PnP record.
 - **Bluetooth and rumble on Linux:** For every packet it sends, Linux takes the link out of Sniff mode for about 150–450 ms. So the report rate drops while a game keeps sending rumble commands, and recovers within half a second. A steady rumble does not affect it.
 - **Xbox profiles & Windows stability fix:**
+  - **12-bit sticks:** The stock builder uses the 8-bit stick values. `elite_build` takes the 12-bit ones that stock keeps for Switch and XInput (`0x00024f00`), except when stock changed the sticks for the report, for example when a stick works as a button.
   - `--xbox one-s` (`045e:02fd`): genuine Xbox One S fw 4.8+ Bluetooth Classic HID descriptor (16-byte input report, `X`/`Y`/`Z`/`Rz` sticks, 10-bit `Brake`/`Accelerator` triggers with hair-trigger snap, hat, sparse 15-button layout + `AC Back`, Report 2 `AC Home` Guide, Report 3 rumble).
   - `--xbox elite` (`045e:0b05`): 231-byte Report 1 HID descriptor for a 39-byte Elite Series 2 Bluetooth input report exposing `P1`–`P4` as both Consumer Assign Selection (SDL/Steam/xpadneo) and Buttons 21–24 (Linux `hid-generic`/Android).
   - Skips dormant mode 3's `BT_ResetFeatures` (keeping LMP Sniff advertised for Windows stability) and replaces `BT_SetSniff(0, 0)` with **`BT_SetSniff(1, 12)`** (7.50 ms / 133.3 Hz).

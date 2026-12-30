@@ -10,6 +10,7 @@
 
 #include <stdint.h>
 #include "s2_state.h"
+#include "stick12.h"
 
 #ifdef HOST_TEST
 extern int      host_gatt_notify(uint16_t conn_h, uint16_t att_h, const uint8_t *p, int len);
@@ -106,16 +107,6 @@ static uint8_t sw1_bat_conn_byte(uint8_t pct) {
     return (uint8_t)(step << 4);
 }
 
-static void sw1_pack_stick12(uint8_t dst[3], uint32_t raw) {
-    uint8_t x8 = (uint8_t)(255u - ((raw >> 8) & 0xffu));
-    uint8_t y8 = (uint8_t)(255u - ((raw >> 24) & 0xffu));
-    uint16_t xv = (uint16_t)(((uint16_t)x8 << 4) | (x8 >> 4));
-    uint16_t yv = (uint16_t)(((uint16_t)y8 << 4) | (y8 >> 4));
-    dst[0] = (uint8_t)(xv & 0xffu);
-    dst[1] = (uint8_t)(((yv & 0x0fu) << 4) | ((xv >> 8) & 0x0fu));
-    dst[2] = (uint8_t)((yv >> 4) & 0xffu);
-}
-
 /* Pack common 12-byte Switch 1 state block (without Report ID):
  *   out[0]:     timer
  *   out[1]:     battery + connection info
@@ -160,8 +151,8 @@ static void sw1_fill_common_state(uint8_t out[SW1_BODY_LEN]) {
     if ((trig & 0xffu) > 0x4du) out[4] |= 0x80u; /* Analog ZL */
     if (raw_btn & (1u << 27))  out[3] |= 0x20u; /* Physical Square (Map) -> Capture */
 
-    sw1_pack_stick12(&out[5], ls);
-    sw1_pack_stick12(&out[8], rs);
+    stick12_pack(&out[5], ls);
+    stick12_pack(&out[8], rs);
     out[11] = s->vib_enabled ? (uint8_t)(0x80u | ((s->vib_cnt++ & 3u) << 4)) : 0x00u;
 }
 
@@ -504,14 +495,8 @@ static int sw1_send_simple_report(void) {
     out[2] = sw1_dpad_hat(btn);
 
     /* Simple mode 16-bit unsigned sticks: 0..65535 (X: right=+, Y: down=+ for HID) */
-    uint8_t lx8 = (uint8_t)(255u - ((ls >> 8) & 0xffu));
-    uint8_t ly8 = (uint8_t)((ls >> 24) & 0xffu);
-    uint8_t rx8 = (uint8_t)(255u - ((rs >> 8) & 0xffu));
-    uint8_t ry8 = (uint8_t)((rs >> 24) & 0xffu);
-    out[3]  = lx8; out[4]  = lx8;
-    out[5]  = ly8; out[6]  = ly8;
-    out[7]  = rx8; out[8]  = rx8;
-    out[9]  = ry8; out[10] = ry8;
+    const uint32_t sticks[2] = { ls, rs };
+    stick12_hid(&out[3], sticks);
 
     uint8_t changed = !s->has_last_simple;
     for (unsigned i = 0; i < SW1_SIMPLE_BODY_LEN; i++) {
