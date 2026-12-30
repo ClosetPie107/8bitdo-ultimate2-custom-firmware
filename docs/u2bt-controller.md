@@ -24,6 +24,7 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Cont
 - **Choose the USB mode while plugging in** (stock picks XInput or Switch Pro by itself)
   - Hold `B` for D-Input, `X` for XInput or `Y` for Switch Pro. The controller remembers your choice.
 - **Faster wired XInput:** a report every 3 ms instead of 4 ms. Wired D-Input runs at 3 ms too.
+- **Faster Bluetooth Switch Pro mode on PC:** ~132 reports per second. Without this, Linux got only ~69, unevenly spaced.
 - **Faster 2.4G gyro:** 250 Hz instead of 100 Hz. D-Input over 2.4G needs the [custom receiver firmware](u2bt-dongle.md).
 
 ### Measured Speed
@@ -40,6 +41,7 @@ On Linux. Your Bluetooth adapter and distance affect the wireless numbers.
 | 2.4G Switch Pro, custom receiver firmware | 125 | 125 | 83 |
 | Bluetooth, D-Input | ~132 | ~132 | not in stock |
 | Bluetooth, Xbox | ~132 | – | not in stock |
+| Bluetooth, Switch Pro | ~132 | ~132 | not measured yet |
 
 In the D-Input modes, every report has new gyro data; in Switch Pro mode, each report's three motion slots form a sliding window with one new sample per report. On Linux, Bluetooth drops to about 90 reports per second while a game sends rumble commands non-stop, and recovers within half a second.
 
@@ -151,7 +153,8 @@ python3 tools/u2bt_ctrl_flash.py --restore --execute
 - **Xbox profiles & Windows stability fix:**
   - `--xbox one-s` (`045e:02fd`): genuine Xbox One S fw 4.8+ Bluetooth Classic HID descriptor (16-byte input report, `X`/`Y`/`Z`/`Rz` sticks, 10-bit `Brake`/`Accelerator` triggers with hair-trigger snap, hat, sparse 15-button layout + `AC Back`, Report 2 `AC Home` Guide, Report 3 rumble).
   - `--xbox elite` (`045e:0b05`): 231-byte Report 1 HID descriptor for a 39-byte Elite Series 2 Bluetooth input report exposing `P1`–`P4` as both Consumer Assign Selection (SDL/Steam/xpadneo) and Buttons 21–24 (Linux `hid-generic`/Android).
-  - Skips dormant mode 3's `BT_ResetFeatures` (keeping LMP Sniff advertised for Windows stability) and replaces `BT_SetSniff(0, 0)` with **`BT_SetSniff(1, 12)` (`7.50 ms` / 133.3 Hz; ~132.8 Hz steady-state and ~131.8 Hz during steady rumble with `p95 = 9.0 ms`)**. Mode 0 (Switch) remains completely stock.
+  - Skips dormant mode 3's `BT_ResetFeatures` (keeping LMP Sniff advertised for Windows stability) and replaces `BT_SetSniff(0, 0)` with **`BT_SetSniff(1, 12)` (`7.50 ms` / 133.3 Hz; ~132.8 Hz steady-state and ~131.8 Hz during steady rumble with `p95 = 9.0 ms`)**.
+- **Bluetooth Switch Pro (mode 0):** Stock sends no Sniff request in this mode. On Linux the link then had no steady rhythm: 69 reports/s, with reports in bunches and gaps up to 57 ms. The jump at `0x01028c5a` also runs `BT_SetSniff(1, 12)`, like D-Input: 132 reports/s, longest gap 21 ms. A Switch can set its own interval, so the rate there may not change. Tested on a Switch 2: buttons, sticks, rumble, gyro and wake.
 - **Wired USB mode switching:**
   - Hooks stock's only USB connect call (`0x010242d2` → `wired_usb_connect`) and unplug reset (`0x0102432e` → `wired_usb_unplug`). A per-attach `WIRED_LATCHED` guard keeps stock's XInput ↔ Switch auto-probe (`0x000201bf == 5`) working when XInput is selected, while Switch (`0`) and D-Input (`1`) stay locked.
   - Scans buttons via `0x01028760`, and ignores Bluetooth power-on chords while VBUS (`GPIO(0, 2)`) is high.

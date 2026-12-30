@@ -166,6 +166,10 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          "mode 1 SDP blob in cave (leaves stock 0x01037cf6 untouched for mode 5)"),
         (0x01028CAC, bytes.fromhex("0c21"),
          "mode 1: BT_SetSniff(1, 12) (7.5 ms / 133.3 Hz; keep LMP features intact)"),
+        # Mode 0 (Switch): stock never asks for Sniff here, only prints a log line.
+        # Continue at mode 1's BT_SetSniff(1, 12) instead.
+        (0x01028C5A, bytes.fromhex("27e0"),
+         "mode 0: also BT_SetSniff(1, 12) (b.n 0x01028cac)"),
         (0x01026FE6, thumb_bl(0x01026FE6, syms["dinput_bt_build"]),
          "mode 1 34-byte D-Input + 6-axis IMU builder"),
         (0x01026FF2, bytes((35, 0x22)),
