@@ -32,7 +32,7 @@ Unofficial open-source firmware patches for the **8BitDo Ultimate 2 Wireless Con
 - **Faster Bluetooth:** 133 reports per second in 8BitDo, Xbox and Switch 1 mode, evenly spaced. Stock is slower and only has 8BitDo mode.
 - **Square (Map) as Capture over 2.4G** in the receiver's Switch mode, together with the [receiver patch](u2w-dongle.md).
 - **Square (Map) as an extra button in D-Input:** wired, over Bluetooth (8BitDo mode), and over 2.4G with the [receiver patch](u2w-dongle.md). Steam does not show it, but remapping apps can use it, for example for screenshots. See [Using the Square Button](square-button.md).
-- **Finer sticks:** 12 bits (4096 steps) instead of 8 (256 steps) in Switch 2, Switch 1 and Xbox mode. D-Input stays at 8 bits.
+- **Finer sticks:** 12 bits (4096 steps) instead of 8 (256 steps) in Switch 2, Switch 1 and Xbox mode. D-Input [stays at 8 bits](measurements.md#stick-resolution).
 - **Stick freeze fix:** a bug in the controller's stick chip could stop both sticks for about 17 ms now and then. This firmware works around it.
 - **Steam Input over Bluetooth on Linux:** Steam now recognises the controller in 8BitDo mode, with gyro and all 4 extra buttons (`L4`, `R4`, `PL`, `PR`).
 - **Switch 1 mode over Bluetooth for PC and Mac** (`--variant switch1`): replaces the Switch 2 mode with a Switch 1 Pro Controller for macOS, Linux and other PCs. If gyro does not work there, another app such as Steam may have turned it off.

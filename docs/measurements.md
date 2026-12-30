@@ -2,7 +2,9 @@
 
 [← Back to README](../README.md)
 
-Report rates of all four devices with stock firmware and with **custom firmware v1.2.0**, measured on 30 December 2026 with [`tools/measure.py`](../tools/measure.py) on one [Linux PC](#test-setup), while circling both sticks. Each mode was measured at least twice, and the runs of a mode agreed within 1% (gyro in stock 2.4G D-Input: 4%). The tables show averages; [`measurements.json`](measurements.json) has the results of every run, with `stock` or `v1.2.0` in each name.
+Report rates of all four devices with stock firmware and with **custom firmware v1.2.0**, measured on 30 December 2026 with [`tools/measure.py`](../tools/measure.py) on one [Linux PC](#test-setup), while circling both sticks. Each mode was measured at least twice, and the runs of a mode agreed within 1% (gyro in stock 2.4G D-Input: 4%). The tables show averages; [`measurements.json`](measurements.json) has the results of every run, with `stock`, `v1.2.0` or `v1.3.0` in each name.
+
+v1.3.0 has [finer sticks](#stick-resolution) in some modes. The report rates of those modes stayed the same, so the rate tables still show v1.2.0.
 
 - **New stick data:** reports in which the sticks changed. A report that repeats the previous position does not count.
 - **Late:** reports that came more than 1.5 times the normal interval after the previous one. Lower is better.
@@ -65,9 +67,28 @@ Stock: controller v2.02, receiver v1.03. v1.2.0: both devices with custom firmwa
 - **Bluetooth Switch mode** is about a PC. A Switch chooses the Bluetooth timing itself, so the rate there can be different. It has not been measured.
 - **Rumble over Bluetooth on Linux:** with 20 rumble commands per second, the rate drops to about 90 reports per second. Measured with an older version.
 
+## Stick Resolution
+
+How finely the reports describe a stick position, per axis: 8 bits is 256 steps, 12 bits is 4096. The hardware measures the sticks with 12 bits. Values finer than that come from averaging, and part of the extra detail is noise.
+
+| Device | Mode | v1.2.0 | v1.3.0 |
+| --- | --- | --- | --- |
+| **U2W** | Switch 2, wired and Bluetooth | 8 bits | **12 bits** |
+| | Switch 1, wired and Bluetooth | 8 bits | **12 bits** |
+| | Xbox, Bluetooth | 8 bits | **12 bits** |
+| | XInput, wired and 2.4G | 12 bits or more | same |
+| | Switch, 2.4G | 12 bits | same |
+| **U2BT** | Xbox, Bluetooth | 8 bits | **12 bits** |
+| | XInput and Switch, all connections | 12 bits | same |
+| **Both** | D-Input, all connections (on the U2W also 8BitDo mode over Bluetooth) | 8 bits | same |
+
+- **Measured:** these are the sizes of the values in the reports. In 30 seconds of circling, the script saw 1750 to 2700 different values per axis in the changed modes, instead of 256. That is too short to see every step. Switch 2 over Bluetooth was not measured separately; it uses the same code as over the cable.
+- **Noise at rest:** none, except up to 4 of the 4096 steps on the right stick of the U2BT.
+- **Why D-Input stays at 8 bits:** its report has one byte per stick axis, and SDL, which many games use, [reads exactly those bytes](https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_8bitdo.c) for these controllers. A report with larger stick fields would no longer match and would break the controller there. Extra detail elsewhere in the report would be ignored, unless SDL adds support for it.
+
 ## Effect of Single Changes
 
-Measured while developing v1.2.0 and earlier versions, each time just before and after the change. "Before" is the previous build of this firmware, unless it says stock. These were separate tests, so the numbers can differ slightly from the tables above.
+Measured during development, each time just before and after the change. "Before" is the previous build of this firmware, unless it says stock. These were separate tests, so the numbers can differ slightly from the tables above.
 
 | Device | Change | Measured | Before | After |
 | --- | --- | --- | --- | --- |
@@ -78,6 +99,9 @@ Measured while developing v1.2.0 and earlier versions, each time just before and
 | | Stick scan on the cable | New stick data/s in XInput | 920 | **986** |
 | | | New stick data/s in D-Input | 788 | **932** |
 | | | Reports/s in D-Input | **990** | 977 |
+| | No gyro requests without gyro, one shared poller *(v1.3.0, one run)* | New stick data/s in wired D-Input | 932 | **966** |
+| | | New gyro data/s in wired D-Input | 389 | **400** |
+| | | Reports/s in wired D-Input | **977** | 969 |
 | | Wired reports timed to the host | Reports/s in Switch 1 mode | 120.5 | **125** |
 | | Stick freeze workaround | Freezes in 5 minutes of wired D-Input | up to 6 | **0** |
 | **U2BT** | No skipped wired reports | Reports/s in D-Input | 302 | **334** |
