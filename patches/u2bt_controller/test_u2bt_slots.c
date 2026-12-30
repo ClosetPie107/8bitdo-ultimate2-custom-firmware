@@ -417,7 +417,16 @@ static void test_next_report_tick(void) {
     assert(next_report_tick(0xFFFFFFFFu, 0u) == 0u);        /* tick counter wraps */
 }
 
+static void test_lights_skip_wait(void) {
+    assert(lights_skip_wait(1, WIRED_MODE_DINPUT, 1u) && lights_skip_wait(1, WIRED_MODE_XINPUT, 5u));
+    assert(!lights_skip_wait(1, WIRED_MODE_SW, 5u));
+    assert(lights_skip_wait(0, WIRED_MODE_SW, 5u));         /* 2.4G */
+    assert(!lights_skip_wait(0, WIRED_MODE_DINPUT, 0u));    /* Bluetooth: wait like stock */
+    assert(!lights_skip_wait(0, WIRED_MODE_XINPUT, 1u) && !lights_skip_wait(0, WIRED_MODE_XINPUT, 3u));
+}
+
 int main(void) {
+    test_lights_skip_wait();
     test_stick_request_before_send();
     test_next_report_tick();
     test_stick_requests();

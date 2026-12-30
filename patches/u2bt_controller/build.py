@@ -115,6 +115,7 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
               "wired_dinput_enum", "wired_dinput_out",
               "wired_want_digital_triggers", "stick_poll",
               "stick_parser_done", "stick_take", "report_send", "report_rearm", "wired_dinput_send", "wired_xinput_send",
+              "lights_wait", "flash_begin",
               "elite_build", "elite_name"):
         print(f"  {s} = {syms[s]:#010x}")
 
@@ -165,6 +166,10 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          "mode 1 SDP blob in cave (leaves stock 0x01037cf6 untouched for mode 5)"),
         (0x01028CAC, bytes.fromhex("0c21"),
          "mode 1: BT_SetSniff(1, 12) (7.5 ms / 133.3 Hz; keep LMP features intact)"),
+        # Mode 0 (Switch): stock never asks for Sniff here, only prints a log line.
+        # Continue at mode 1's BT_SetSniff(1, 12) instead.
+        (0x01028C5A, bytes.fromhex("27e0"),
+         "mode 0: also BT_SetSniff(1, 12) (b.n 0x01028cac)"),
         (0x01026FE6, thumb_bl(0x01026FE6, syms["dinput_bt_build"]),
          "mode 1 34-byte D-Input + 6-axis IMU builder"),
         (0x01026FF2, bytes((35, 0x22)),
@@ -254,8 +259,11 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          "report task: plan the next report from the planned time"),
         (0x0101E5F0, thumb_bl(0x0101E5F0, syms["report_rearm"]),
          "report task: plan the next report from the planned time (2nd path)"),
-        (0x0102960E, bytes.fromhex("c046"),
-         "lights: do not wait 0.9 ms until the DMA transfer is done"),
+        (0x01029600, thumb_bl(0x01029600, syms["lights_wait"]) + bytes.fromhex("04e0"),
+         "lights: do not wait 0.9 ms until the DMA transfer is done in 2.4G, wired D-Input and XInput"),
+        (0x01030D22, bytes.fromhex("00b5") + thumb_bl(0x01030D24, syms["flash_begin"])
+         + bytes.fromhex("00bd"),
+         "flash access: let a light transfer finish first"),
         *prof.get("extra_hooks", []),
     ]
 
