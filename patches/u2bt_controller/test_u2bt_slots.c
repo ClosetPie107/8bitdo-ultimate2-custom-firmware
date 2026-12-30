@@ -418,10 +418,11 @@ static void test_next_report_tick(void) {
 }
 
 static void test_lights_skip_wait(void) {
-    assert(lights_skip_wait(1, WIRED_MODE_DINPUT) && lights_skip_wait(1, WIRED_MODE_XINPUT));
-    assert(!lights_skip_wait(1, WIRED_MODE_SW));
-    assert(!lights_skip_wait(0, WIRED_MODE_DINPUT));        /* 2.4G and Bluetooth: wait like stock */
-    assert(!lights_skip_wait(0, WIRED_MODE_XINPUT) && !lights_skip_wait(0, WIRED_MODE_SW));
+    assert(lights_skip_wait(1, WIRED_MODE_DINPUT, 1u) && lights_skip_wait(1, WIRED_MODE_XINPUT, 5u));
+    assert(!lights_skip_wait(1, WIRED_MODE_SW, 5u));
+    assert(lights_skip_wait(0, WIRED_MODE_SW, 5u));         /* 2.4G */
+    assert(!lights_skip_wait(0, WIRED_MODE_DINPUT, 0u));    /* Bluetooth: wait like stock */
+    assert(!lights_skip_wait(0, WIRED_MODE_XINPUT, 1u) && !lights_skip_wait(0, WIRED_MODE_XINPUT, 3u));
 }
 
 int main(void) {

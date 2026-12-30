@@ -341,9 +341,12 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
     return 0;
 }
 
-/* Skip the 0.9 ms wait for the light transfer? Only the 3 ms wired tick is too short for it. */
-static int lights_skip_wait(int usb_active, uint8_t usb_mode) {
-    return usb_active && (usb_mode == WIRED_MODE_DINPUT || usb_mode == WIRED_MODE_XINPUT);
+/* Skip the 0.9 ms wait for the light transfer? Only ticks of 3 ms (wired) and 4 ms (2.4G) are too short
+ * for it. */
+static int lights_skip_wait(int usb_active, uint8_t usb_mode, uint8_t cur_mode) {
+    if (usb_active)
+        return usb_mode == WIRED_MODE_DINPUT || usb_mode == WIRED_MODE_XINPUT;
+    return cur_mode == 5u;
 }
 
 #ifndef HOST_TEST
@@ -486,7 +489,6 @@ int elite_boot_select(int n) {
     CHORD_SEEN = 0u;
     FORCE_REBOOT = 0u;
     WIRED_LATCHED = 0u;
-    LIGHTS_SENDING = 0u;
 
     uint16_t st;
     if ((pend & 0xFFFF0000u) == PEND_PREFIX)
@@ -846,10 +848,10 @@ void report_rearm(uint32_t *timer, uint32_t ms) {
 }
 
 /* Replaces the wait for the light transfer (0x01029600) in 0x010295dc, which only the lights use.
- * Skipping it in every mode made the controller reset while it connected in 2.4G, which also cuts its
- * power (many starts, never with the wait). So only skip it where it costs reports. */
+ * Skip it where it costs reports. Without flash_begin() that made the controller reset on most starts
+ * in 2.4G, just as it connected, and a reset also cuts its power. */
 void lights_wait(void) {
-    if (lights_skip_wait(STOCK_USB_ACTIVE() && STOCK_USB_ENUMERATED(), STOCK_GET_USB_MODE())) {
+    if (lights_skip_wait(STOCK_USB_ACTIVE() && STOCK_USB_ENUMERATED(), STOCK_GET_USB_MODE(), CURRENT_MODE)) {
         LIGHTS_SENDING = 1u;
         return;
     }

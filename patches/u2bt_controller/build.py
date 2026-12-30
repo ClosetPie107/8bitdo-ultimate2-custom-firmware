@@ -256,7 +256,7 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
         (0x0101E5F0, thumb_bl(0x0101E5F0, syms["report_rearm"]),
          "report task: plan the next report from the planned time (2nd path)"),
         (0x01029600, thumb_bl(0x01029600, syms["lights_wait"]) + bytes.fromhex("04e0"),
-         "lights: do not wait 0.9 ms until the DMA transfer is done in wired D-Input and XInput"),
+         "lights: do not wait 0.9 ms until the DMA transfer is done in 2.4G, wired D-Input and XInput"),
         (0x01030D22, bytes.fromhex("00b5") + thumb_bl(0x01030D24, syms["flash_begin"])
          + bytes.fromhex("00bd"),
          "flash access: let a light transfer finish first"),
