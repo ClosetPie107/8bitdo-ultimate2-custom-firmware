@@ -1007,6 +1007,33 @@
     "Stick resolution (bits)": 8.005
    },
    "warnings": []
+  },
+  {
+   "connection": "Bluetooth",
+   "mode": "Switch Pro",
+   "values": {
+    "Reports per second": 132.931,
+    "Interval, median (ms)": 7.97,
+    "Interval, 99% within (ms)": 9.024,
+    "Interval, longest (ms)": 20.932,
+    "Late reports per second": 0.567,
+    "Bunched reports per second": 0.2,
+    "New stick data per second": 132.931,
+    "Longest stick freeze (ms)": 20.932,
+    "Different values per stick axis": 256,
+    "Stick resolution (bits)": 8.005,
+    "New gyro data per second": 132.897,
+    "Longest gyro freeze (ms)": 20.932,
+    "Noise left X, std dev": 0.0,
+    "Noise left X, peak to peak": 0.0,
+    "Noise left Y, std dev": 0.0,
+    "Noise left Y, peak to peak": 0.0,
+    "Noise right X, std dev": 0.0,
+    "Noise right X, peak to peak": 0.0,
+    "Noise right Y, std dev": 0.0,
+    "Noise right Y, peak to peak": 0.0
+   },
+   "warnings": []
   }
  ],
  "u2w-custom-bt-xbox": [
@@ -1226,6 +1253,25 @@
     "New stick data per second": 124.997,
     "Reports per second": 124.997,
     "Stick resolution (bits)": 8.005
+   },
+   "warnings": []
+  },
+  {
+   "connection": "USB (cable or receiver)",
+   "mode": "Switch Pro",
+   "values": {
+    "Reports per second": 124.997,
+    "Interval, median (ms)": 8.0,
+    "Interval, 99% within (ms)": 8.021,
+    "Interval, longest (ms)": 14.856,
+    "Late reports per second": 0.1,
+    "Bunched reports per second": 0.1,
+    "New stick data per second": 124.997,
+    "Longest stick freeze (ms)": 14.856,
+    "Different values per stick axis": 256,
+    "Stick resolution (bits)": 8.005,
+    "New gyro data per second": 124.997,
+    "Longest gyro freeze (ms)": 14.856
    },
    "warnings": []
   }
