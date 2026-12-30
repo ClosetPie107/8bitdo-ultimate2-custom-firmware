@@ -1,5 +1,5 @@
 {
- "u2bt-custom-24g-dinput": [
+ "u2bt-v1.2.0-24g-dinput": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "D-Input",
@@ -51,7 +51,7 @@
    "warnings": []
   }
  ],
- "u2bt-custom-24g-switch": [
+ "u2bt-v1.2.0-24g-switch": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "Switch Pro",
@@ -103,7 +103,7 @@
    ]
   }
  ],
- "u2bt-custom-24g-xinput": [
+ "u2bt-v1.2.0-24g-xinput": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "XInput",
@@ -144,7 +144,7 @@
    ]
   }
  ],
- "u2bt-custom-bt-dinput": [
+ "u2bt-v1.2.0-bt-dinput": [
   {
    "connection": "Bluetooth",
    "mode": "D-Input",
@@ -196,7 +196,7 @@
    "warnings": []
   }
  ],
- "u2bt-custom-bt-switch": [
+ "u2bt-v1.2.0-bt-switch": [
   {
    "connection": "Bluetooth",
    "mode": "Switch Pro",
@@ -248,7 +248,7 @@
    ]
   }
  ],
- "u2bt-custom-bt-xbox": [
+ "u2bt-v1.2.0-bt-xbox": [
   {
    "connection": "Bluetooth",
    "mode": "Xbox One S",
@@ -296,7 +296,7 @@
    "warnings": []
   }
  ],
- "u2bt-custom-wired-dinput": [
+ "u2bt-v1.2.0-wired-dinput": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "D-Input",
@@ -398,7 +398,7 @@
    "warnings": []
   }
  ],
- "u2bt-custom-wired-switch": [
+ "u2bt-v1.2.0-wired-switch": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "Switch Pro",
@@ -450,7 +450,7 @@
    ]
   }
  ],
- "u2bt-custom-wired-xinput": [
+ "u2bt-v1.2.0-wired-xinput": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "XInput",
@@ -697,7 +697,7 @@
    ]
   }
  ],
- "u2w-custom-24g-dinput": [
+ "u2w-v1.2.0-24g-dinput": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "D-Input",
@@ -749,7 +749,7 @@
    "warnings": []
   }
  ],
- "u2w-custom-24g-switch": [
+ "u2w-v1.2.0-24g-switch": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "Switch Pro",
@@ -801,7 +801,7 @@
    ]
   }
  ],
- "u2w-custom-24g-xinput": [
+ "u2w-v1.2.0-24g-xinput": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "XInput",
@@ -843,7 +843,7 @@
    ]
   }
  ],
- "u2w-custom-bt-8bitdo": [
+ "u2w-v1.2.0-bt-8bitdo": [
   {
    "connection": "Bluetooth",
    "mode": "D-Input",
@@ -926,7 +926,7 @@
    "warnings": []
   }
  ],
- "u2w-custom-bt-switch1": [
+ "u2w-v1.2.0-bt-switch1": [
   {
    "connection": "Bluetooth",
    "mode": "Switch Pro",
@@ -1036,7 +1036,7 @@
    "warnings": []
   }
  ],
- "u2w-custom-bt-xbox": [
+ "u2w-v1.2.0-bt-xbox": [
   {
    "connection": "Bluetooth",
    "mode": "Xbox Series",
@@ -1113,7 +1113,7 @@
    "warnings": []
   }
  ],
- "u2w-custom-wired-dinput": [
+ "u2w-v1.2.0-wired-dinput": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "D-Input",
@@ -1217,7 +1217,7 @@
    "warnings": []
   }
  ],
- "u2w-custom-wired-switch1": [
+ "u2w-v1.2.0-wired-switch1": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "Switch Pro",
@@ -1276,7 +1276,7 @@
    "warnings": []
   }
  ],
- "u2w-custom-wired-switch2": [
+ "u2w-v1.2.0-wired-switch2": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "Switch 2 Pro",
@@ -1324,7 +1324,7 @@
    "warnings": []
   }
  ],
- "u2w-custom-wired-xinput": [
+ "u2w-v1.2.0-wired-xinput": [
   {
    "connection": "USB (cable or receiver)",
    "mode": "XInput",
