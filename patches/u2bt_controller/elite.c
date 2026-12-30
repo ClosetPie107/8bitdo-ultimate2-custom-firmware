@@ -341,6 +341,11 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
     return 0;
 }
 
+/* Skip the 0.9 ms wait for the light transfer? Only the 3 ms wired tick is too short for it. */
+static int lights_skip_wait(int usb_active, uint8_t usb_mode) {
+    return usb_active && (usb_mode == WIRED_MODE_DINPUT || usb_mode == WIRED_MODE_XINPUT);
+}
+
 #ifndef HOST_TEST
 
 /* Stock v2.02 functions (Thumb addresses, bit 0 set). */
@@ -418,6 +423,8 @@ static int wired_trigger_digital_enable(int usb_active, uint8_t usb_mode,
 #define CHORD_SEEN    (*(volatile uint32_t *)0x00029418u)         /* latched dpad|bxy bits */
 #define FORCE_REBOOT  (*(volatile uint32_t *)0x0002941cu)         /* force stock save+reboot */
 #define WIRED_LATCHED (*(volatile uint32_t *)0x00029420u)         /* 1 once USB mode latched */
+#define LIGHTS_SENDING (*(volatile uint32_t *)0x0002942cu)        /* 1 = light transfer may still run */
+#define LIGHTS_DMA_DONE() (*(volatile uint32_t *)0x000f8910u & 1u)
 /* Stock parser for stick chip messages */
 #define PARSER_STATE      (*(volatile uint8_t *)0x00020649u)
 #define PARSER_BUSY       (*(volatile uint8_t *)0x0002064bu)
@@ -479,6 +486,7 @@ int elite_boot_select(int n) {
     CHORD_SEEN = 0u;
     FORCE_REBOOT = 0u;
     WIRED_LATCHED = 0u;
+    LIGHTS_SENDING = 0u;
 
     uint16_t st;
     if ((pend & 0xFFFF0000u) == PEND_PREFIX)
@@ -835,6 +843,31 @@ void report_rearm(uint32_t *timer, uint32_t ms) {
     uint32_t planned = timer[1];
     STOCK_SET_TIMER(timer, ms);
     timer[1] = next_report_tick(planned, TIMER_TICKS);
+}
+
+/* Replaces the wait for the light transfer (0x01029600) in 0x010295dc, which only the lights use.
+ * Skipping it in every mode made the controller reset while it connected in 2.4G, which also cuts its
+ * power (many starts, never with the wait). So only skip it where it costs reports. */
+void lights_wait(void) {
+    if (lights_skip_wait(STOCK_USB_ACTIVE() && STOCK_USB_ENUMERATED(), STOCK_GET_USB_MODE())) {
+        LIGHTS_SENDING = 1u;
+        return;
+    }
+    while (!LIGHTS_DMA_DONE()) { }
+    LIGHTS_SENDING = 0u;
+}
+
+/* Replaces 0x01030d22 (read PRIMASK), which every flash read, write and erase calls first. They stop the
+ * code cache and change the clock, so let a light transfer finish before that. The limit (over 1 ms) is
+ * only for a transfer that never reports back. */
+uint32_t flash_begin(void) {
+    if (LIGHTS_SENDING) {
+        for (uint32_t i = 0; i < 10000u && !LIGHTS_DMA_DONE(); ++i) { }
+        LIGHTS_SENDING = 0u;
+    }
+    uint32_t primask;
+    __asm__ volatile("mrs %0, PRIMASK" : "=r"(primask));
+    return primask;
 }
 
 /* Replaces 0x0102899a..0x010289c9 in stock button/trigger scan (0x01028760):
