@@ -28,6 +28,7 @@ Unofficial open-source firmware patches for the **8BitDo Ultimate 2 Wireless Con
   - Defaults: `Up` and `Down` = 8BitDo, `Left` = Xbox, `Right` = Switch 2.
 - **Wired D-Input at 1000 Hz** (hold `B` while plugging in), with gyro, rumble and all 4 extra buttons. Stock only has XInput over USB.
 - **Faster gyro:** 333 Hz instead of 133 Hz over 2.4G. It is **400 Hz** in wired D-Input, and over 2.4G with the optional [faster receiver patch](u2w-dongle.md#optional-faster-24g-d-input).
+- **Fewer repeated stick positions on the cable:** in wired XInput, 1.4% of reports repeat the previous stick position, against 4% on stock.
 - **Faster Bluetooth:** 133 reports per second in 8BitDo, Xbox and Switch 1 mode, up from ~121 on stock (which only has 8BitDo mode) and 115–120 with earlier versions of this firmware.
 - **Square (Map) as Capture over 2.4G** in the receiver's Switch mode, together with the [receiver patch](u2w-dongle.md).
 - **Square (Map) as an extra button in D-Input:** wired, over Bluetooth (8BitDo mode), and over 2.4G with the [receiver patch](u2w-dongle.md). Steam does not show it, but remapping apps can use it, for example for screenshots. See [Using the Square Button](square-button.md).
@@ -44,10 +45,12 @@ On Linux, while moving both sticks. Your adapter and distance to the receiver af
 
 | Connection | Reports per second | New stick positions per second | New gyro data per second |
 | --- | --- | --- | --- |
-| Wired D-Input | 991 | ~790 | ~400 |
-| 2.4G D-Input (stock v1.10) | 1000 | ~837 | ~117 *(130 at rest)* |
+| Wired D-Input | 977 | ~930 | ~390 |
+| Wired XInput (stock v1.10) | 1000 | ~961 | – |
+| Wired XInput | 1000 | ~986 | – |
+| 2.4G D-Input (stock v1.10) | 1000 | ~840 | ~117 *(130 at rest)* |
 | 2.4G D-Input | 1000 | ~650 | ~325 |
-| 2.4G D-Input, faster receiver patch | 1000 | 785–860 | ~400 |
+| 2.4G D-Input, faster receiver patch | 1000 | ~740 | ~395 |
 | Bluetooth, 8BitDo mode (stock v1.10) | ~121 | ~121 | ~121 |
 | Bluetooth, 8BitDo mode | ~133 | ~133 | ~133 |
 | Bluetooth, Xbox `series` | ~133 | ~133 | – |
@@ -177,6 +180,7 @@ Put the controller in USB boot mode first, as above.
 - **Bluetooth slots:** Pairing or changing a slot's mode gives that slot a new Bluetooth address. That is why a console paired to a slot no longer finds it after you pair the slot again with the other `--variant`.
 - **Wired USB:** Switch 2 build enumerates as `057e:2069` (30-byte compact motion at 250 Hz); Switch 1 build enumerates as `057e:2009` (USB handshake + `0x30` full reports); D-Input (`2dc8:6012`) sends 34-byte reports with Report ID `0x05` rumble at 1000 Hz. Both Switch modes prepare each report shortly before the host asks for it, timed from when it collected the previous one. With a free-running timer, wired Switch 1 mode missed a turn 4–5 times a second (120.5 instead of 125 reports/s). Linux 7.4 and newer have a driver for the Switch 2 mode (`hid-nintendo-switch2-usb`); on older kernels a program such as Steam has to start it. Auto-detection alternates XInput (~1 s) and Switch (~3 s) up to 10 times before settling on XInput.
 - **333 Hz IMU & 2.4G radio queue:** Lowers the Telink `UART cmd 0x17` IMU poll interval (`0xe5bc` and wired USB) from `120,000` ticks (7.5 ms / 133.3 Hz) to `48,000` ticks (3.0 ms / 333 Hz), which stays below the ODR the CH32X035 peer MCU already sets on either sensor (400 Hz on BMI160, 800 Hz on ICM-42670-type parts; no peer MCU flash needed). Caps `type 5` stick/button packets in the shared 4-slot 2.4G RF TX ring buffer (`0x06be` / `0x1360`) to 2 queued entries while always admitting one packet so buttons still get through on a weak link. Measured on stock v1.10 in 2.4G D-Input: ~130 IMU updates/s at rest (max gap 16 ms), dropping to ~117 IMU and ~837 stick updates/s over 90 s with both sticks moving, with 11.6% of IMU intervals missing 1–3 samples (14–31 ms) due to stick-packet starvation. Measured with this patch for 25 s with both sticks moving and 100 Hz rumble: ~325 IMU and ~635 stick updates/s, 2 gaps over 10 ms, longest 16 ms.
+- **Stick scan on the cable:** Stock scans buttons and sticks when more than 1 ms has passed since the last scan (RAM `0x794`), so the rest of the main loop pass comes on top: ~960 scans/s on stock, ~920 with this firmware. On the cable, the scan now runs when a new stick frame arrives, as it already did over 2.4G with the faster receiver patch ([`rf_combo.c`](../patches/u2w/rf_combo.c)). New stick data per second: 920 → 986 in XInput and 788 → 932 in D-Input. D-Input pays for it with 1.4% fewer reports (990 → 977) and 2% less gyro data (398 → 390).
 - **400 Hz IMU over 2.4G:** When the receiver supports combined stick + IMU packets ([details](u2w-dongle.md)), the controller polls the IMU every 2.5 ms and sends each sample along with a stick packet ([`rf_combo.c`](../patches/u2w/rf_combo.c)). With any other receiver it keeps sending separate packets at 333 Hz.
 - **1000 Hz wired D-Input:** Stock contains USB descriptors for D-Input, but never turns that mode on (nothing in v1.10 sets the mode flag at `0x84651b`). This firmware does, replaces the HID report descriptor (`0x1bc8c`), lowers the EP4 IN `bInterval` in the configuration descriptor (`0x1be3d`) from 4 to 1 ms, and polls the IMU at 400 Hz in this mode. Also moves the USB buffers of EP4 IN and EP5 OUT apart (`0x00` / `0x40` instead of `0x50` / `0x70`), because each 34-byte report would overwrite the first 2 bytes of a rumble command that is still waiting (earlier versions of this firmware had that bug, at 250 Hz). XInput gets the stock layout back on the next attach.
 - **Square over 2.4G:** The stock button remap drops Square, so a hook in the button scan (`0x569e`) puts the raw bit back before the report is compared and sent. The receiver's Switch mode turns it into Capture, and its D-Input mode into button 16.

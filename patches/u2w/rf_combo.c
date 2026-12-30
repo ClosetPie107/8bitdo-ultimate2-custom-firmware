@@ -49,6 +49,7 @@ extern rf_combo_state_t rf_combo_ram;     /* link.ld: reserved above the stack *
 #define RF_SCAN_NO_FRAME   24000u   /* 1.5 ms: buttons, when no stick frame arrives */
 
 #define RF_STICK_FRAMES (*(volatile uint8_t *)RF_MEM(0x008463fcu)) /* stick frames from the peer MCU */
+#define RF_USB_ACTIVE   (*(volatile uint8_t *)RF_MEM(0x00846524u)) /* the cable carries the reports */
 #define RF_TX_HDR      RF_MEM(0x00846fd8u)              /* u32 DMA length, u8 RF length, payload */
 #define RF_TX_TOTAL    (*(volatile uint32_t *)RF_MEM(0x00846168u))
 #define RF_CHAN_IDX    (*(volatile uint8_t  *)RF_MEM(0x00846178u))
@@ -166,14 +167,15 @@ RF_CODE uint32_t s2_imu_poll_400_due(uint32_t elapsed) {
 
 /* Called from RAM 0x794 on every main loop pass: ticks that must have passed since the last scan.
  * Stock scans once per ms and sends the newest stick frame. Frames arrive about as often, but not
- * evenly while the peer MCU also serves IMU requests, so two could fall between scans and one was lost. */
+ * evenly while the peer MCU also serves IMU requests, so two could fall between scans and one was lost.
+ * On the cable, 1 ms plus the rest of the main loop pass is just too slow as well (~920-960 scans/s). */
 #ifndef HOST_TEST
 __attribute__((section(".text.rf_scan")))
 #endif
 uint32_t s2_rf_scan_interval(uint32_t elapsed) {
     rf_combo_state_t *s = &rf_combo_ram;
     uint8_t frames = RF_STICK_FRAMES;
-    uint32_t limit = !s->cap ? RF_SCAN_STOCK : frames != s->scanned ? RF_SCAN_NEW_FRAME : RF_SCAN_NO_FRAME;
+    uint32_t limit = !s->cap && !RF_USB_ACTIVE ? RF_SCAN_STOCK : frames != s->scanned ? RF_SCAN_NEW_FRAME : RF_SCAN_NO_FRAME;
     if (elapsed > limit) s->scanned = frames;
     return limit;
 }
