@@ -4,7 +4,7 @@
 The type 97 package has two 28-byte-header sections:
 
   0: id 4,   addr 0x40004000, len 0x2200,  pid 0x6010 (unidentified, never rebuilt)
-  1: id 201, addr 0x01018000, len 0x20c00, pid 0x600f (Cortex-M0 application,
+  1: id 202, addr 0x01018000, len 0x20c00, pid 0x600f (Cortex-M0 application,
      Yichip cipher)
 
 This tool decrypts and re-encrypts section 1 only. By default it emits a
@@ -19,13 +19,13 @@ Safety guards:
 
 Usage:
     # Byte-identical round trip of the stock package:
-    python3 tools/u2bt_ctrl_repack.py firmware/u2-type97-2.01.dat --self-test
+    python3 tools/u2bt_ctrl_repack.py firmware/u2-type97-2.02.dat --self-test
 
     # Extract the plaintext application:
-    python3 tools/u2bt_ctrl_repack.py firmware/u2-type97-2.01.dat --extract app.bin
+    python3 tools/u2bt_ctrl_repack.py firmware/u2-type97-2.02.dat --extract app.bin
 
     # Repack a modified application (section 1 only):
-    python3 tools/u2bt_ctrl_repack.py firmware/u2-type97-2.01.dat \
+    python3 tools/u2bt_ctrl_repack.py firmware/u2-type97-2.02.dat \
         --app app_patched.bin -o u2bt-ctrl-patched.dat
 
 The Yichip cipher below is from 8CryptDo v2.0

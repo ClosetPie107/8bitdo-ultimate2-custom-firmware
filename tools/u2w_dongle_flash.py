@@ -43,6 +43,7 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from u2bt_fetch import REPO  # noqa: E402
 import u2w_boot as ub  # noqa: E402
 
 try:
@@ -344,8 +345,9 @@ def check_installed_app(app: bytes, stock: bytes, force: bool) -> None:
     msg = f"installed app (SHA-256 {sha256(app)}) is not stock or patched v1.06"
     if not force:
         raise RuntimeError(
-            f"{msg}; nothing written. If the dongle runs a different official version, flashing would "
-            "downgrade it. To replace it anyway (e.g. after an interrupted flash), rerun with --force."
+            f"{msg}; nothing written.\n"
+            f"  - If the dongle has a newer official version, check for a newer version of this tool: {REPO}\n"
+            "  - To replace it with v1.06 anyway (e.g. after an interrupted flash), rerun with --force."
         )
     print(f"WARNING: {msg}; replacing it because of --force.")
 
@@ -483,7 +485,12 @@ def main(argv: list[str] | None = None) -> int:
             print("Reading stock v1.06 from staging slot (0x13000)...")
             stock = pad.read_range(STAGING_START, IMAGE_SIZE)
             if sha256(stock) != STOCK_IMAGE_SHA256:
-                raise RuntimeError("staging slot 0x13000 does not match stock v1.06")
+                raise RuntimeError(
+                    "the dongle's staging slot (0x13000) does not hold stock v1.06; nothing written.\n"
+                    "  - If the dongle has an older version, update it to v1.06 with 8BitDo's updater first.\n"
+                    f"  - If it has a newer version, check for a newer version of this tool: {REPO}\n"
+                    "  - Or, if you have a copy of stock v1.06, pass it with --stock <file>."
+                )
             backup_path = Path("backups/u2w-dongle-v1.06-stock.bin")
             backup_path.parent.mkdir(parents=True, exist_ok=True)
             backup_path.write_bytes(stock)

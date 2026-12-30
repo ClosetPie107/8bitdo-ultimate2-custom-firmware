@@ -1,0 +1,1106 @@
+{
+  "format": "u2bt-ctrl-yc3121-patch-v1",
+  "target": "8BitDo Ultimate 2 Bluetooth Controller (type 97, YC3121-L, v2.02)",
+  "base_dat_sha256": "11e9d5d26d9b75eb0fd6fc7dd0896d2b34b994d060a4e39476b094ada1ecc30e",
+  "base_app_sha256": "c687eb37adeabe2ae75329af494a45fa1d20a93c42b8d6f041865a9c75336228",
+  "cave_addr": 17009664,
+  "pnp_pid": "02fd",
+  "patched_app_len": 139264,
+  "patched_app_sha256": "885b45113c73c6b891e1183a67fa25a3a1d2ca1f034759966e201807769005fe",
+  "cave_hex": "0323194080084900c0b208411840c31e5a1e93415b42184070470000802201235200904207d008d80233402803d0013b802800d0033b18007047034bc018431e98414342f7e7c04600fefffff0b5830a362b1dd103218208d3b20a408a4200d193430c221a400c2a00d1934330221a40302a00d193439a11032a01d13c32134003229b00024018481a43104380b2f0bdff2302009a43e5231b029a421cd10021022203260b009446840800063440000f02000a41674652003a4037004d00af40aa40bb4313430131dbb20429f0d106489b001c432043d9e7044bc018431e9841034bc018d3e7c04600d8ffffa81dffff86d80000054b10b5186880b2fff7a6ff0322034b1040185c10bdc04614940200b09a0301074b10b50400186880b2fff795ff054b054a034313602000044b984710bdc04614940200000053501094020075c00101002337b51c4a0500106813601b4a1c4913601c4a13601c4a13601c4a13601c4a1360020c120480b28a420bd00193eff310840422174b01a91748984784f310880198000cfff760ff03240100134b21401860fff733ff012804d002384342584140422040b723a5221b0603439202280013600b4b98473ebd1094020004940200000053500c940200189402001c940200209402004d2a03019cd00701149402003df20101f0b5ad4b91b007901868002805d00320aa4b1b78584011b0f0bd0221a84da847041e0bd1a74e3368834205d0a64b1b78012b01d1a54b984700233360a44f3b68002b18d1a34a1168a34a1160a34a1360a34a136001333b60802102208900a8470443009404d1974b1b680193002b08d002233b6001e0012beed00798994b9847c9e7f026984bb6001c68984b264030001c40fff7cffe924d0290202c47d080235b019c4245d0102c45d0431c45d0012252422b68002b04d1864909680800874908600299481c02d089490b403343013202d0884a13402343f02292002b60134202d0824a134209d17a4b78201c687b4b1b68e41a804b98478442bed97f4b28681e68f023794d9b0005401840fff792fe0400202d21d080235b019d421bd0102d00d181e0431ca3d001235b4214e0019abfe70122bde70222bbe72b68002bddd1644b6f481c68644b1b68e41a6a4b9847844292d98ce701230093b0b2fff782fe830805936b461b7d032604930300334002900393631c60d0009be5b2013355d02900fff749fe6b461b7898424ed06d00edb2009aae40aa40049bb3431343dbb20493584b1a5d049b57489b0023431400184380b202233b60029b984200d15ce70122032501004d4b294018604f4b18804f4b1a704f4b504a03431360fff71cfe012804d002384342584140422840b723a5221b06034392021360631c10d0ff23e5b2019909aa53544a1c01921c2af8d12100424b09a89847002d01d1404b98470123254a1360f2e6022395e7039bab4200d11de701225242b5e703990298fff7ebfd6b461e78b04200d111e7009b354d9b00ed182b1d06932b78029819000093fff7dafd86420dd1ff220326059b92009b001340009ad8203240160000021e43304397e7069b0135ab42e5d1039b03995a001c4b04985c5c0323190033409140934088431843c0b2039b80001843d8231b0218437ee7c0461c940200be01020055e2010120940200890102007d4402010494020000020200089402000c940200189402003df201016c010200301000003ffcffffcfefffffed01030114940200dc050000b09a030100d8fffff6500200180202000000535010940200f9900201c5c70101b49a030170b5214b04000d009847802102201f4b89009847002817d1fff7e4fd012d14d10323184025234019434322785340237029234343627853406370c300602040421843a3785840a07070bd002d05d0032dfad12b008343d8b201e0032318400028f2d011234343227853402370132343436278534063700422a378002d00d1023a90404340a370dfe765f0010155e2010170b50c0080210500084b022089009847002806d1012c01d9032c02d1fff79afd040028002100024b984770bd55e20101f990020110b5084b1c78052c01d1200010bd80210220054b890098470028f6d1fff780fdf4e7c046be01020055e2010170b50f4b0c0016009847802105000d4b02208900984700280fd1fff76bfd00280bd01c23421c5a43b24206d8e2184343e05c207001349442fad1280070bdc0464d2a030155e20101802170b5084b0500890002209847041e05d02800054b98470400200070bdfff745fda042f5d0f8e755e201013dfb0101802110b5074b0400890002209847002803d02000044b984710bdfff72ffd0028f7d0f9e755e2010185990201802110b50220064b89009847002802d0044b984710bdfff71bfd0028f8d0f9e755e20101c5c7010170b50d0080210400084b0220890016009847002805d0320029002000044b984770bdfff701fd0028f5d0f9e755e20101a59a020110b5034b18695969024b984710bdc046b09a030105ad0101f0b51c00a123050087b02370a03b63700291654b1600984780222b00d201134005935b04db0f1f005b42104200d1330adbb2019380232a001b021a400492184200d0ade0594b9847594b0390f6b29847002804d08023039a5b421a430392f02380219b0000222b4089008b421bd0403101328b4217d00132402b14d00139ff3901328b420fd0403901328b420bd0803101328b4207d00132802b04d0454a9b185a1e9341da1d059b002b04d0019b1e2b01d8ff230193049b002b02d01e2e00d8ff26029ba270e3701b0a2371029be6711b0c6371029b1b0ea371019b2372ab04db0fea0401d5022213436a0101d504221343ea0601d508221343aa0601d510221343aa0101d5202213436a0501d5402213432a0502d5802252421343049a002a01d0022217432a0701d5042217430821ea07d2170a403a43a90301d510210a43a90701d520210a43690701d540210a43690202d5802149420a43a902c90f6d0001d502200143e17221006372039b2000a2721c310022e3730b0022736273a27323301a7001338342fbd1103420000023237001348c42fbd1074b984707b0f0bd049b1e04f6174de7c5fa0101c1ef0101036b020180fdffff6df4010110b5072806d1054b054898470822054b1a7010bd044b9847fbe7c0465db9020100910500c502020095fd010110b5022a12d10b4b1b78012b0ed103290cd90378a22b09d14378052b06d1c178054c8078023b2632a04710bd034b9847fbe7c046be01020055f20201c9d40101f8b504000d001600022a11d10b4b1b78012b0dd103290bd90378522b08d14378052b05d1c17828228078054f023bb847320029002000034b9847f8bdbe01020055f20201b54d020100487047c89a0301f8b51f4b1d68002d27d101241c601d4b98471d4f1d4b3e881840202820d0303b984222d0102823d0ff2332009a43a5231b029a4220d1f4b2012c1dd820003500134b98472000134b9847b54205d00122114b3d801a70114b9847114b9847f8bd2800a5252d020400eae720000d4dfae703200d4d0524e3e735000320fae7c0462094020061870201f450020030100000a9a7020175a30201180202007d0f03016944020101a5000003a50000002010b5044b2822186001000323034ca047034b984710bd2094020055f2020129e5020110b5034b98470320024b984710bdc0464542020195fd010110b5074b9847074b9847032807d1064b1b78834203d0054b9847054b984710bd2d60020119fb0101c502020095fd0101e5d6010110b5124b98479620114b124a1968124b00021b681468a14214d15468834207d8022c04d00223116053600c4b984710bd002cfcd10a481b180a488342f7d801231160f1e78342edd9f4e7c046d5410201000202002494020018e000e0b1f201013f0cffffff4a00000122064b1a800023054a1370054a1380054a1380054a13707047c0464c060200490602004e060200500602004b06020010b52024074b01209847074b1b88984204d3064b013c9847002cf3d1044b984710bdc04605c202014c060200d54102019ddf020170b5104b1600104a1b680d0011680f4a04001068834202d1506800280bd10c48814208d8136000230a4888425b4101335360094b9847320029002000074b984770bdc0460002020018e000e02494020080e70100c0f30000b1f201018d6d020110b5030042180848934209d10223074a08001370064a13700022064b1a7010bd1c7801330470efe719600f0027600f0010600f001f0102000800002110b5034b19701100fff7dcff10bdc0461b02020070b5064b050044689847054b1b681c1b013c621e94411b196b6070bde1020301b8050200f7b5124b9847041e04d0114b9847431e984104000f4b98470f4b05001e780f4b1f780f4b9847002c05d000240123ab4264412000febd012e06d9022ff9d1052ef7d144424441f4e70124f2e7cd6a02010dfb010119fb0101be0102008a01020081fb0101f8b51d000c4b06000f001400984701280cd1022d0ad9631e1b78052b06d1282261782078054c023ba047f8bd22002b0039003000024cf7e719fb010155f2020135e90201f7b50400009218009a1c1e000025130012301d7001339842fbd100200b00c340dbb21d007f3d012d60d91d006f1ebd416d4208301570537002322028eed1009bff221b0a990001930b0092001340114204d04b490f330f008b4200d81f00009b99000b001340114204d0454a0f331500934200d81d00434b9847802123008022c9010b401202084233d059424b4122405f4253425a413c4d394952422f4015407f186d18394aa3051b0fd35cb77235733f0a2d0ab373f772354b75739847802180224901920121402240002820d09204d30f002901d002221343e20601d508221343a20621d5102213431ee0002580239fe7002b04d06b461b791e2b00d8204f1442cfd06b461b781e2bcbd81c4dc9e7c904cb0f824201d002221343a20601d50822134310221442ded1620501d540221343220502d580225242134308212200f373e3070a40db170b4051080b43a10301d510210b43a10701d520210b43610701d540210b433374002a01d001237374084b18681c6060408003c00ffebdc046ff030000c5fa010101fcffffe59a0301596502016802020000487047f59a0301044c246804484440032c00d9002470460a30004700940200000000b70102030003010002000102030201000344534944f601000038426974446f20556c74696d617465203220436f6e74726f6c6c6572000003070005040600010208000000000058626f7820576972656c65737320436f6e74726f6c6c657200",
+  "report1_hex": "05010905a10185010901a10009300931150027ffff0000950275108102c00901a10009320935150027ffff0000950275108102c0050209c5150026ff039501750a810215002500750695018103050209c4150026ff039501750a81021500250075069501810305010939150125083500463b016614007504950181427504950115002500350045006500810305091901290f150025017501950f810215002500750195018103050c0a24021500250195017501810215002500750795018103",
+  "dinput_pnp_pid": "6012",
+  "dinput_rdesc_hex": "05010905a1018501050115002507463b0195017504651409398142750195048101150026ff0009300931093209359504750881020502150026ff0009c409c5950275088102050919012918150025017501951881020506092015002564750895178102050f0970850515002564750895049102c0",
+  "dinput_sdp_meta_off": 3776,
+  "report2_ac_home": true,
+  "patches": [
+    {
+      "addr": "0x0101f25c",
+      "len": 4,
+      "new_hex": "1af01afc",
+      "what": "selector: BT -> mode 0/1/3"
+    },
+    {
+      "addr": "0x0102a5d8",
+      "len": 4,
+      "new_hex": "0ef0b4fb",
+      "what": "boot: restore 4-slot BT state + select"
+    },
+    {
+      "addr": "0x01023cc4",
+      "len": 4,
+      "new_hex": "15f090f8",
+      "what": "main loop: power-on 4-slot chord window"
+    },
+    {
+      "addr": "0x01028bc8",
+      "len": 4,
+      "new_hex": "10f0a4f8",
+      "what": "reconnect retry: keep active BT slot across reboot"
+    },
+    {
+      "addr": "0x0101c43e",
+      "len": 4,
+      "new_hex": "1cf069fc",
+      "what": "pair button: keep active BT slot across reboot"
+    },
+    {
+      "addr": "0x0101f05a",
+      "len": 4,
+      "new_hex": "1af059f8",
+      "what": "BT init BD_ADDR: per-slot salt"
+    },
+    {
+      "addr": "0x0101d42a",
+      "len": 4,
+      "new_hex": "1bf071fe",
+      "what": "WakeUpNS BD_ADDR: per-slot salt"
+    },
+    {
+      "addr": "0x0102afec",
+      "len": 4,
+      "new_hex": "0ef090f8",
+      "what": "Switch Device Info BD_ADDR: per-slot salt"
+    },
+    {
+      "addr": "0x0101a594",
+      "len": 4,
+      "new_hex": "1ef004fe",
+      "what": "BT pairing save: write to active flash slot"
+    },
+    {
+      "addr": "0x0102a7dc",
+      "len": 4,
+      "new_hex": "0ef0e0fc",
+      "what": "A6 06 pairing save: write to active flash slot"
+    },
+    {
+      "addr": "0x01028a24",
+      "len": 4,
+      "new_hex": "10f0d6fb",
+      "what": "BT reconnect: index active flash slot"
+    },
+    {
+      "addr": "0x0102be6e",
+      "len": 4,
+      "new_hex": "0df0c7f9",
+      "what": "WakeUpNS: copy active flash slot record"
+    },
+    {
+      "addr": "0x0101da2e",
+      "len": 4,
+      "new_hex": "1bf00bfc",
+      "what": "Switch 2 BLE wake read: gate to flash slot 0 (Right)"
+    },
+    {
+      "addr": "0x01029146",
+      "len": 4,
+      "new_hex": "10f097f8",
+      "what": "Switch 2 wake host-change check: gate to flash slot 0"
+    },
+    {
+      "addr": "0x0101c438",
+      "len": 4,
+      "new_hex": "1cf034ff",
+      "what": "Switch 2 wake Pair clear: gate to flash slot 0"
+    },
+    {
+      "addr": "0x0102494e",
+      "len": 4,
+      "new_hex": "14f0bdfc",
+      "what": "Switch 2 wake save: gate to flash slot 0"
+    },
+    {
+      "addr": "0x01023b8c",
+      "len": 4,
+      "new_hex": "052817d0",
+      "what": "pair button: enable in all BT modes 0/1/3 (cmp r0,#5; beq skip)"
+    },
+    {
+      "addr": "0x01028c72",
+      "len": 2,
+      "new_hex": "02e0",
+      "what": "mode 1: keep stock LMP features (skip BT_ResetFeatures)"
+    },
+    {
+      "addr": "0x01028c82",
+      "len": 4,
+      "new_hex": "10f081fc",
+      "what": "mode 1 Bluetooth name"
+    },
+    {
+      "addr": "0x01028c96",
+      "len": 4,
+      "new_hex": "10f033fb",
+      "what": "mode 1 SDP blob in cave (leaves stock 0x01037cf6 untouched for mode 5)"
+    },
+    {
+      "addr": "0x01028cac",
+      "len": 2,
+      "new_hex": "0c21",
+      "what": "mode 1: BT_SetSniff(1, 12) (7.5 ms / 133.3 Hz; keep LMP features intact)"
+    },
+    {
+      "addr": "0x01026fe6",
+      "len": 4,
+      "new_hex": "12f097f9",
+      "what": "mode 1 34-byte D-Input + 6-axis IMU builder"
+    },
+    {
+      "addr": "0x01026ff2",
+      "len": 2,
+      "new_hex": "2322",
+      "what": "mode 1 report length 13 -> 35 (0xa1 0x01 + 33 payload bytes)"
+    },
+    {
+      "addr": "0x01024f50",
+      "len": 4,
+      "new_hex": "14f0d6fa",
+      "what": "mode 1 Report 0x05 rumble on BT Interrupt OUT (0xa2 0x05)"
+    },
+    {
+      "addr": "0x0101a3b8",
+      "len": 4,
+      "new_hex": "1ff0c2f8",
+      "what": "mode 1 Report 0x05 rumble on BT Control SET_REPORT (0x52 0x05)"
+    },
+    {
+      "addr": "0x0101a646",
+      "len": 4,
+      "new_hex": "1ef045ff",
+      "what": "BT sniff SysTick: 7 ms -> 7.6 ms (364800 cyc) so 12-slot Sniff keeps 0-packet queue"
+    },
+    {
+      "addr": "0x0102a62a",
+      "len": 2,
+      "new_hex": "21e0",
+      "what": "mode 1 boot: skip hidden R+B+USB factory test-mode check"
+    },
+    {
+      "addr": "0x010242d2",
+      "len": 4,
+      "new_hex": "15f05df9",
+      "what": "USB connect: Hold B/X/Y wired mode switch + remembered wired mode"
+    },
+    {
+      "addr": "0x0102432e",
+      "len": 4,
+      "new_hex": "15f085f9",
+      "what": "USB unplug: clear wired latch + stop rumble motors"
+    },
+    {
+      "addr": "0x01024500",
+      "len": 4,
+      "new_hex": "15f0aef8",
+      "what": "wired D-Input enum: raise SysTick to 3 ms (333 Hz)"
+    },
+    {
+      "addr": "0x0102725a",
+      "len": 4,
+      "new_hex": "12f05df8",
+      "what": "wired D-Input: 34-byte report + live 6-axis IMU + hair-trigger snap"
+    },
+    {
+      "addr": "0x0102725e",
+      "len": 2,
+      "new_hex": "2221",
+      "what": "wired D-Input report length 12 -> 34 (0x01 + 33 payload bytes)"
+    },
+    {
+      "addr": "0x0102e622",
+      "len": 4,
+      "new_hex": "0bf045f9",
+      "what": "wired D-Input EP2 OUT: Report 0x05 rumble (keep 0x81 vendor intact)"
+    },
+    {
+      "addr": "0x0102899a",
+      "len": 10,
+      "new_hex": "10f057ff002822d012e0",
+      "what": "trigger scan: gate analog->digital ZL/ZR on USB_MODE while wired"
+    },
+    {
+      "addr": "0x0103685f",
+      "len": 2,
+      "new_hex": "1260",
+      "what": "wired D-Input USB PID 0x600f -> 0x6012"
+    },
+    {
+      "addr": "0x01036aff",
+      "len": 1,
+      "new_hex": "01",
+      "what": "wired D-Input USB HID descriptor: Report ID 0x03 -> 0x01"
+    },
+    {
+      "addr": "0x01036b58",
+      "len": 1,
+      "new_hex": "17",
+      "what": "wired D-Input USB HID descriptor: 1 -> 23 byte battery+IMU block (136 B)"
+    },
+    {
+      "addr": "0x0102f1be",
+      "len": 2,
+      "new_hex": "0320",
+      "what": "wired XInput: SysTick 4 ms (250 Hz) -> 3 ms (333 Hz)"
+    },
+    {
+      "addr": "0x01027948",
+      "len": 4,
+      "new_hex": "11f096fe",
+      "what": "wired XInput vendor-cmd connect: set SysTick 3 ms (333 Hz) + EP1 ready once"
+    },
+    {
+      "addr": "0x01021ec6",
+      "len": 2,
+      "new_hex": "0e28",
+      "what": "wired XInput EP1 IN stall reset: 10 -> 14 ticks (keep ~270 ms grace at 3 ms)"
+    },
+    {
+      "addr": "0x01036ac7",
+      "len": 1,
+      "new_hex": "01",
+      "what": "wired Switch Pro EP 0x81 IN bInterval: 4 ms -> 1 ms"
+    },
+    {
+      "addr": "0x01027080",
+      "len": 4,
+      "new_hex": "12f038fc",
+      "what": "mode 3 input builder"
+    },
+    {
+      "addr": "0x010270c8",
+      "len": 2,
+      "new_hex": "1222",
+      "what": "mode 3 report length 17 -> 18"
+    },
+    {
+      "addr": "0x01028cc2",
+      "len": 4,
+      "new_hex": "10f0e3fe",
+      "what": "mode 3 Bluetooth name"
+    },
+    {
+      "addr": "0x01028cf0",
+      "len": 2,
+      "new_hex": "02e0",
+      "what": "mode 3: keep stock LMP features (skip BT_ResetFeatures for Windows stability)"
+    },
+    {
+      "addr": "0x01028cf8",
+      "len": 4,
+      "new_hex": "0c210120",
+      "what": "mode 3: BT_SetSniff(1, 12) (7.5 ms / 133.3 Hz)"
+    },
+    {
+      "addr": "0x01018fe4",
+      "len": 2,
+      "new_hex": "0420",
+      "what": "2.4G RAD_MODE=0 report timer: 10 ms -> 4 ms (~240 Hz D-Input + live IMU)"
+    },
+    {
+      "addr": "0x0102df96",
+      "len": 4,
+      "new_hex": "0bf089fb",
+      "what": "main loop: time stick requests to just before the report"
+    },
+    {
+      "addr": "0x01021d40",
+      "len": 4,
+      "new_hex": "c046c046",
+      "what": "report task: drop the stick request at the start of the tick"
+    },
+    {
+      "addr": "0x01025cca",
+      "len": 4,
+      "new_hex": "13f023fd",
+      "what": "stick chip parser: keep waiting bytes after a good message"
+    },
+    {
+      "addr": "0x01021f12",
+      "len": 4,
+      "new_hex": "17f017fc",
+      "what": "report task: finish waiting stick replies before the report"
+    },
+    {
+      "addr": "0x01021ff8",
+      "len": 4,
+      "new_hex": "17f0befb",
+      "what": "report task: ask for stick data before sending when the tick is short"
+    },
+    {
+      "addr": "0x01027264",
+      "len": 4,
+      "new_hex": "12f0b8fa",
+      "what": "wired D-Input: send without waiting up to 1 ms first"
+    },
+    {
+      "addr": "0x0102712a",
+      "len": 4,
+      "new_hex": "12f071fb",
+      "what": "wired XInput: send without waiting up to 1 ms first, mark EP1 busy before"
+    },
+    {
+      "addr": "0x01027130",
+      "len": 4,
+      "new_hex": "c046c046",
+      "what": "wired XInput: do not mark EP1 busy after the send"
+    },
+    {
+      "addr": "0x0101e5ce",
+      "len": 4,
+      "new_hex": "1bf02bf9",
+      "what": "report task: plan the next report from the planned time"
+    },
+    {
+      "addr": "0x0101e5f0",
+      "len": 4,
+      "new_hex": "1bf01af9",
+      "what": "report task: plan the next report from the planned time (2nd path)"
+    },
+    {
+      "addr": "0x0102960e",
+      "len": 2,
+      "new_hex": "c046",
+      "what": "lights: do not wait 0.9 ms until the DMA transfer is done"
+    },
+    {
+      "addr": "0x0101f0a2",
+      "len": 2,
+      "new_hex": "c91d",
+      "what": "mode 3 BD_ADDR salt for one-s"
+    }
+  ],
+  "options": {
+    "xbox": {
+      "default": "one-s",
+      "choices": {
+        "elite": {
+          "pnp_pid": "0b05",
+          "patched_app_len": 139776,
+          "patched_app_sha256": "56b9db6c130aba04c7ac20f57f03c8e9a6639b6a575ea9c6ca61724755fec6f3",
+          "cave_hex": "0323194080084900c0b208411840c31e5a1e93415b42184070470000802201235200904207d008d80233402803d0013b802800d0033b18007047034bc018431e98414342f7e7c04600fefffff0b5830a362b1dd103218208d3b20a408a4200d193430c221a400c2a00d1934330221a40302a00d193439a11032a01d13c32134003229b00024018481a43104380b2f0bdff2302009a43e5231b029a421cd10021022203260b009446840800063440000f02000a41674652003a4037004d00af40aa40bb4313430131dbb20429f0d106489b001c432043d9e7044bc018431e9841034bc018d3e7c04600d8ffffa81dffff86d80000054b10b5186880b2fff7a6ff0322034b1040185c10bdc04614940200c89a0301074b10b50400186880b2fff795ff054b054a034313602000044b984710bdc04614940200000053501094020075c00101002337b51c4a0500106813601b4a1c4913601c4a13601c4a13601c4a13601c4a1360020c120480b28a420bd00193eff310840422174b01a91748984784f310880198000cfff760ff03240100134b21401860fff733ff012804d002384342584140422040b723a5221b0603439202280013600b4b98473ebd1094020004940200000053500c940200189402001c940200209402004d2a03019cd00701149402003df20101f0b5ad4b91b007901868002805d00320aa4b1b78584011b0f0bd0221a84da847041e0bd1a74e3368834205d0a64b1b78012b01d1a54b984700233360a44f3b68002b18d1a34a1168a34a1160a34a1360a34a136001333b60802102208900a8470443009404d1974b1b680193002b08d002233b6001e0012beed00798994b9847c9e7f026984bb6001c68984b264030001c40fff7cffe924d0290202c47d080235b019c4245d0102c45d0431c45d0012252422b68002b04d1864909680800874908600299481c02d089490b403343013202d0884a13402343f02292002b60134202d0824a134209d17a4b78201c687b4b1b68e41a804b98478442bed97f4b28681e68f023794d9b0005401840fff792fe0400202d21d080235b019d421bd0102d00d181e0431ca3d001235b4214e0019abfe70122bde70222bbe72b68002bddd1644b6f481c68644b1b68e41a6a4b9847844292d98ce701230093b0b2fff782fe830805936b461b7d032604930300334002900393631c60d0009be5b2013355d02900fff749fe6b461b7898424ed06d00edb2009aae40aa40049bb3431343dbb20493584b1a5d049b57489b0023431400184380b202233b60029b984200d15ce70122032501004d4b294018604f4b18804f4b1a704f4b504a03431360fff71cfe012804d002384342584140422840b723a5221b06034392021360631c10d0ff23e5b2019909aa53544a1c01921c2af8d12100424b09a89847002d01d1404b98470123254a1360f2e6022395e7039bab4200d11de701225242b5e703990298fff7ebfd6b461e78b04200d111e7009b354d9b00ed182b1d06932b78029819000093fff7dafd86420dd1ff220326059b92009b001340009ad8203240160000021e43304397e7069b0135ab42e5d1039b03995a001c4b04985c5c0323190033409140934088431843c0b2039b80001843d8231b0218437ee7c0461c940200be01020055e2010120940200890102007d4402010494020000020200089402000c940200189402003df201016c010200301000003ffcffffcfefffffed01030114940200dc050000c89a030100d8fffff6500200180202000000535010940200f9900201c5c70101cc9a030170b5214b04000d009847802102201f4b89009847002817d1fff7e4fd012d14d10323184025234019434322785340237029234343627853406370c300602040421843a3785840a07070bd002d05d0032dfad12b008343d8b201e0032318400028f2d011234343227853402370132343436278534063700422a378002d00d1023a90404340a370dfe765f0010155e2010170b50c0080210500084b022089009847002806d1012c01d9032c02d1fff79afd040028002100024b984770bd55e20101f990020110b5084b1c78052c01d1200010bd80210220054b890098470028f6d1fff780fdf4e7c046be01020055e2010170b50f4b0c0016009847802105000d4b02208900984700280fd1fff76bfd00280bd01c23421c5a43b24206d8e2184343e05c207001349442fad1280070bdc0464d2a030155e20101802170b5084b0500890002209847041e05d02800054b98470400200070bdfff745fda042f5d0f8e755e201013dfb0101802110b5074b0400890002209847002803d02000044b984710bdfff72ffd0028f7d0f9e755e2010185990201802110b50220064b89009847002802d0044b984710bdfff71bfd0028f8d0f9e755e20101c5c7010170b50d0080210400084b0220890016009847002805d0320029002000044b984770bdfff701fd0028f5d0f9e755e20101a59a020110b5034b18695969024b984710bdc046c89a030105ad0101f0b51c00a123050087b02370a03b63700291654b1600984780222b00d201134005935b04db0f1f005b42104200d1330adbb2019380232a001b021a400492184200d0ade0594b9847594b0390f6b29847002804d08023039a5b421a430392f02380219b0000222b4089008b421bd0403101328b4217d00132402b14d00139ff3901328b420fd0403901328b420bd0803101328b4207d00132802b04d0454a9b185a1e9341da1d059b002b04d0019b1e2b01d8ff230193049b002b02d01e2e00d8ff26029ba270e3701b0a2371029be6711b0c6371029b1b0ea371019b2372ab04db0fea0401d5022213436a0101d504221343ea0601d508221343aa0601d510221343aa0101d5202213436a0501d5402213432a0502d5802252421343049a002a01d0022217432a0701d5042217430821ea07d2170a403a43a90301d510210a43a90701d520210a43690701d540210a43690202d5802149420a43a902c90f6d0001d502200143e17221006372039b2000a2721c310022e3730b0022736273a27323301a7001338342fbd1103420000023237001348c42fbd1074b984707b0f0bd049b1e04f6174de7c5fa0101c1ef0101036b020180fdffff6df4010110b5072806d1054b054898470822054b1a7010bd044b9847fbe7c0465db9020100910500c502020095fd010110b5022a12d10b4b1b78012b0ed103290cd90378a22b09d14378052b06d1c178054c8078023b2632a04710bd034b9847fbe7c046be01020055f20201c9d40101f8b504000d001600022a11d10b4b1b78012b0dd103290bd90378522b08d14378052b05d1c17828228078054f023bb847320029002000034b9847f8bdbe01020055f20201b54d020100487047e09a0301f8b51f4b1d68002d27d101241c601d4b98471d4f1d4b3e881840202820d0303b984222d0102823d0ff2332009a43a5231b029a4220d1f4b2012c1dd820003500134b98472000134b9847b54205d00122114b3d801a70114b9847114b9847f8bd2800a5252d020400eae720000d4dfae703200d4d0524e3e735000320fae7c0462094020061870201f450020030100000a9a7020175a30201180202007d0f03016944020101a5000003a50000002010b5044b2822186001000323034ca047034b984710bd2094020055f2020129e5020110b5034b98470320024b984710bdc0464542020195fd010110b5074b9847074b9847032807d1064b1b78834203d0054b9847054b984710bd2d60020119fb0101c502020095fd0101e5d6010110b5124b98479620114b124a1968124b00021b681468a14214d15468834207d8022c04d00223116053600c4b984710bd002cfcd10a481b180a488342f7d801231160f1e78342edd9f4e7c046d5410201000202002494020018e000e0b1f201013f0cffffff4a00000122064b1a800023054a1370054a1380054a1380054a13707047c0464c060200490602004e060200500602004b06020010b52024074b01209847074b1b88984204d3064b013c9847002cf3d1044b984710bdc04605c202014c060200d54102019ddf020170b5104b1600104a1b680d0011680f4a04001068834202d1506800280bd10c48814208d8136000230a4888425b4101335360094b9847320029002000074b984770bdc0460002020018e000e02494020080e70100c0f30000b1f201018d6d020110b5030042180848934209d10223074a08001370064a13700022064b1a7010bd1c7801330470efe719600f0027600f0010600f001f0102000800002110b5034b19701100fff7dcff10bdc0461b02020070b5064b050044689847054b1b681c1b013c621e94411b196b6070bde1020301b8050200f7b5124b9847041e04d0114b9847431e984104000f4b98470f4b05001e780f4b1f780f4b9847002c05d000240123ab4264412000febd012e06d9022ff9d1052ef7d144424441f4e70124f2e7cd6a02010dfb010119fb0101be0102008a01020081fb0101f8b51d000c4b06000f001400984701280cd1022d0ad9631e1b78052b06d1282261782078054c023ba047f8bd22002b0039003000024cf7e719fb010155f2020135e90201f7b50400009218009a1c1e000025130028301d7001339842fbd100200b00c340dbb21d007f3d012d60d91d006f1ebd416d4208301570537002322028eed1009bff221b0a990001930b0092001340114204d051490f330f008b4200d81f00009b99000b001340114204d04b4a0f331500934200d81d00494b9847802122008023c9010a401b02084233d051424a41234057425a425341424d3f495b422f401d407f186d183f4aa3051b0fd35cb77235733f0a2d0ab373f7723b4b75739847802180224901920121402240002820d09204d30f002901d002221343e20601d508221343a20621d5102213431ee0002580239fe7002a04d06a4612791e2a00d8264f1c42cfd06b461b781e2bcbd8224dc9e7c904cb0f824201d002221343a20601d50822134310221442ded1620501d540221343220502d58022524213430821f373e2072307db0fd2179b000a401343a20301d510221343a20701d520221343620701d54022134333746300db0f620101d502221343a20201d504221343a20101d508221343b374f374084b18681c6060408003c00ffebdc046ff030000c5fa010101fcfffffd9a03015965020168020200004870470d9b0301044c246804484440032c00d9002470460a30004700940200000000b70102030003010002000102030201000344534944f601000038426974446f20556c74696d617465203220436f6e74726f6c6c6572000003070005040600010208000000000058626f7820576972656c65737320436f6e74726f6c6c657200",
+          "report1_hex": "05010905a10185010930093109320935150027ffff0000950475108102050209c5150026ff039501750a810215002500750695018103050209c4150026ff039501750a81021500250075069501810305010939150125087504950181427504950115002500810305091901290f150025017501950f810215002500750195018103050c0ab2001500250195017501810215002500750795018103050c0a81001500250f750495018102150025007504950181030509191529181500250175019504810215002500750495018103050c0a8500150026ff0075089501810215002500750895138103",
+          "dinput_pnp_pid": "6012",
+          "dinput_rdesc_hex": "05010905a1018501050115002507463b0195017504651409398142750195048101150026ff0009300931093209359504750881020502150026ff0009c409c5950275088102050919012918150025017501951881020506092015002564750895178102050f0970850515002564750895049102c0",
+          "dinput_sdp_meta_off": 3800,
+          "patches": [
+            {
+              "addr": "0x0101f25c",
+              "len": 4,
+              "new_hex": "1af026fc",
+              "what": "selector: BT -> mode 0/1/3"
+            },
+            {
+              "addr": "0x0102a5d8",
+              "len": 4,
+              "new_hex": "0ef0b4fb",
+              "what": "boot: restore 4-slot BT state + select"
+            },
+            {
+              "addr": "0x01023cc4",
+              "len": 4,
+              "new_hex": "15f090f8",
+              "what": "main loop: power-on 4-slot chord window"
+            },
+            {
+              "addr": "0x01028bc8",
+              "len": 4,
+              "new_hex": "10f0a4f8",
+              "what": "reconnect retry: keep active BT slot across reboot"
+            },
+            {
+              "addr": "0x0101c43e",
+              "len": 4,
+              "new_hex": "1cf069fc",
+              "what": "pair button: keep active BT slot across reboot"
+            },
+            {
+              "addr": "0x0101f05a",
+              "len": 4,
+              "new_hex": "1af059f8",
+              "what": "BT init BD_ADDR: per-slot salt"
+            },
+            {
+              "addr": "0x0101d42a",
+              "len": 4,
+              "new_hex": "1bf071fe",
+              "what": "WakeUpNS BD_ADDR: per-slot salt"
+            },
+            {
+              "addr": "0x0102afec",
+              "len": 4,
+              "new_hex": "0ef090f8",
+              "what": "Switch Device Info BD_ADDR: per-slot salt"
+            },
+            {
+              "addr": "0x0101a594",
+              "len": 4,
+              "new_hex": "1ef004fe",
+              "what": "BT pairing save: write to active flash slot"
+            },
+            {
+              "addr": "0x0102a7dc",
+              "len": 4,
+              "new_hex": "0ef0e0fc",
+              "what": "A6 06 pairing save: write to active flash slot"
+            },
+            {
+              "addr": "0x01028a24",
+              "len": 4,
+              "new_hex": "10f0d6fb",
+              "what": "BT reconnect: index active flash slot"
+            },
+            {
+              "addr": "0x0102be6e",
+              "len": 4,
+              "new_hex": "0df0c7f9",
+              "what": "WakeUpNS: copy active flash slot record"
+            },
+            {
+              "addr": "0x0101da2e",
+              "len": 4,
+              "new_hex": "1bf00bfc",
+              "what": "Switch 2 BLE wake read: gate to flash slot 0 (Right)"
+            },
+            {
+              "addr": "0x01029146",
+              "len": 4,
+              "new_hex": "10f097f8",
+              "what": "Switch 2 wake host-change check: gate to flash slot 0"
+            },
+            {
+              "addr": "0x0101c438",
+              "len": 4,
+              "new_hex": "1cf034ff",
+              "what": "Switch 2 wake Pair clear: gate to flash slot 0"
+            },
+            {
+              "addr": "0x0102494e",
+              "len": 4,
+              "new_hex": "14f0bdfc",
+              "what": "Switch 2 wake save: gate to flash slot 0"
+            },
+            {
+              "addr": "0x01023b8c",
+              "len": 4,
+              "new_hex": "052817d0",
+              "what": "pair button: enable in all BT modes 0/1/3 (cmp r0,#5; beq skip)"
+            },
+            {
+              "addr": "0x01028c72",
+              "len": 2,
+              "new_hex": "02e0",
+              "what": "mode 1: keep stock LMP features (skip BT_ResetFeatures)"
+            },
+            {
+              "addr": "0x01028c82",
+              "len": 4,
+              "new_hex": "10f081fc",
+              "what": "mode 1 Bluetooth name"
+            },
+            {
+              "addr": "0x01028c96",
+              "len": 4,
+              "new_hex": "10f033fb",
+              "what": "mode 1 SDP blob in cave (leaves stock 0x01037cf6 untouched for mode 5)"
+            },
+            {
+              "addr": "0x01028cac",
+              "len": 2,
+              "new_hex": "0c21",
+              "what": "mode 1: BT_SetSniff(1, 12) (7.5 ms / 133.3 Hz; keep LMP features intact)"
+            },
+            {
+              "addr": "0x01026fe6",
+              "len": 4,
+              "new_hex": "12f097f9",
+              "what": "mode 1 34-byte D-Input + 6-axis IMU builder"
+            },
+            {
+              "addr": "0x01026ff2",
+              "len": 2,
+              "new_hex": "2322",
+              "what": "mode 1 report length 13 -> 35 (0xa1 0x01 + 33 payload bytes)"
+            },
+            {
+              "addr": "0x01024f50",
+              "len": 4,
+              "new_hex": "14f0d6fa",
+              "what": "mode 1 Report 0x05 rumble on BT Interrupt OUT (0xa2 0x05)"
+            },
+            {
+              "addr": "0x0101a3b8",
+              "len": 4,
+              "new_hex": "1ff0c2f8",
+              "what": "mode 1 Report 0x05 rumble on BT Control SET_REPORT (0x52 0x05)"
+            },
+            {
+              "addr": "0x0101a646",
+              "len": 4,
+              "new_hex": "1ef045ff",
+              "what": "BT sniff SysTick: 7 ms -> 7.6 ms (364800 cyc) so 12-slot Sniff keeps 0-packet queue"
+            },
+            {
+              "addr": "0x0102a62a",
+              "len": 2,
+              "new_hex": "21e0",
+              "what": "mode 1 boot: skip hidden R+B+USB factory test-mode check"
+            },
+            {
+              "addr": "0x010242d2",
+              "len": 4,
+              "new_hex": "15f05df9",
+              "what": "USB connect: Hold B/X/Y wired mode switch + remembered wired mode"
+            },
+            {
+              "addr": "0x0102432e",
+              "len": 4,
+              "new_hex": "15f085f9",
+              "what": "USB unplug: clear wired latch + stop rumble motors"
+            },
+            {
+              "addr": "0x01024500",
+              "len": 4,
+              "new_hex": "15f0aef8",
+              "what": "wired D-Input enum: raise SysTick to 3 ms (333 Hz)"
+            },
+            {
+              "addr": "0x0102725a",
+              "len": 4,
+              "new_hex": "12f05df8",
+              "what": "wired D-Input: 34-byte report + live 6-axis IMU + hair-trigger snap"
+            },
+            {
+              "addr": "0x0102725e",
+              "len": 2,
+              "new_hex": "2221",
+              "what": "wired D-Input report length 12 -> 34 (0x01 + 33 payload bytes)"
+            },
+            {
+              "addr": "0x0102e622",
+              "len": 4,
+              "new_hex": "0bf045f9",
+              "what": "wired D-Input EP2 OUT: Report 0x05 rumble (keep 0x81 vendor intact)"
+            },
+            {
+              "addr": "0x0102899a",
+              "len": 10,
+              "new_hex": "10f057ff002822d012e0",
+              "what": "trigger scan: gate analog->digital ZL/ZR on USB_MODE while wired"
+            },
+            {
+              "addr": "0x0103685f",
+              "len": 2,
+              "new_hex": "1260",
+              "what": "wired D-Input USB PID 0x600f -> 0x6012"
+            },
+            {
+              "addr": "0x01036aff",
+              "len": 1,
+              "new_hex": "01",
+              "what": "wired D-Input USB HID descriptor: Report ID 0x03 -> 0x01"
+            },
+            {
+              "addr": "0x01036b58",
+              "len": 1,
+              "new_hex": "17",
+              "what": "wired D-Input USB HID descriptor: 1 -> 23 byte battery+IMU block (136 B)"
+            },
+            {
+              "addr": "0x0102f1be",
+              "len": 2,
+              "new_hex": "0320",
+              "what": "wired XInput: SysTick 4 ms (250 Hz) -> 3 ms (333 Hz)"
+            },
+            {
+              "addr": "0x01027948",
+              "len": 4,
+              "new_hex": "11f096fe",
+              "what": "wired XInput vendor-cmd connect: set SysTick 3 ms (333 Hz) + EP1 ready once"
+            },
+            {
+              "addr": "0x01021ec6",
+              "len": 2,
+              "new_hex": "0e28",
+              "what": "wired XInput EP1 IN stall reset: 10 -> 14 ticks (keep ~270 ms grace at 3 ms)"
+            },
+            {
+              "addr": "0x01036ac7",
+              "len": 1,
+              "new_hex": "01",
+              "what": "wired Switch Pro EP 0x81 IN bInterval: 4 ms -> 1 ms"
+            },
+            {
+              "addr": "0x01027080",
+              "len": 4,
+              "new_hex": "12f038fc",
+              "what": "mode 3 input builder"
+            },
+            {
+              "addr": "0x010270c8",
+              "len": 2,
+              "new_hex": "2822",
+              "what": "mode 3 report length 17 -> 40"
+            },
+            {
+              "addr": "0x01028cc2",
+              "len": 4,
+              "new_hex": "10f0effe",
+              "what": "mode 3 Bluetooth name"
+            },
+            {
+              "addr": "0x01028cf0",
+              "len": 2,
+              "new_hex": "02e0",
+              "what": "mode 3: keep stock LMP features (skip BT_ResetFeatures for Windows stability)"
+            },
+            {
+              "addr": "0x01028cf8",
+              "len": 4,
+              "new_hex": "0c210120",
+              "what": "mode 3: BT_SetSniff(1, 12) (7.5 ms / 133.3 Hz)"
+            },
+            {
+              "addr": "0x01018fe4",
+              "len": 2,
+              "new_hex": "0420",
+              "what": "2.4G RAD_MODE=0 report timer: 10 ms -> 4 ms (~240 Hz D-Input + live IMU)"
+            },
+            {
+              "addr": "0x0102df96",
+              "len": 4,
+              "new_hex": "0bf089fb",
+              "what": "main loop: time stick requests to just before the report"
+            },
+            {
+              "addr": "0x01021d40",
+              "len": 4,
+              "new_hex": "c046c046",
+              "what": "report task: drop the stick request at the start of the tick"
+            },
+            {
+              "addr": "0x01025cca",
+              "len": 4,
+              "new_hex": "13f023fd",
+              "what": "stick chip parser: keep waiting bytes after a good message"
+            },
+            {
+              "addr": "0x01021f12",
+              "len": 4,
+              "new_hex": "17f017fc",
+              "what": "report task: finish waiting stick replies before the report"
+            },
+            {
+              "addr": "0x01021ff8",
+              "len": 4,
+              "new_hex": "17f0befb",
+              "what": "report task: ask for stick data before sending when the tick is short"
+            },
+            {
+              "addr": "0x01027264",
+              "len": 4,
+              "new_hex": "12f0b8fa",
+              "what": "wired D-Input: send without waiting up to 1 ms first"
+            },
+            {
+              "addr": "0x0102712a",
+              "len": 4,
+              "new_hex": "12f071fb",
+              "what": "wired XInput: send without waiting up to 1 ms first, mark EP1 busy before"
+            },
+            {
+              "addr": "0x01027130",
+              "len": 4,
+              "new_hex": "c046c046",
+              "what": "wired XInput: do not mark EP1 busy after the send"
+            },
+            {
+              "addr": "0x0101e5ce",
+              "len": 4,
+              "new_hex": "1bf02bf9",
+              "what": "report task: plan the next report from the planned time"
+            },
+            {
+              "addr": "0x0101e5f0",
+              "len": 4,
+              "new_hex": "1bf01af9",
+              "what": "report task: plan the next report from the planned time (2nd path)"
+            },
+            {
+              "addr": "0x0102960e",
+              "len": 2,
+              "new_hex": "c046",
+              "what": "lights: do not wait 0.9 ms until the DMA transfer is done"
+            }
+          ]
+        },
+        "one-s": {
+          "pnp_pid": "02fd",
+          "patched_app_len": 139264,
+          "patched_app_sha256": "885b45113c73c6b891e1183a67fa25a3a1d2ca1f034759966e201807769005fe",
+          "cave_hex": "0323194080084900c0b208411840c31e5a1e93415b42184070470000802201235200904207d008d80233402803d0013b802800d0033b18007047034bc018431e98414342f7e7c04600fefffff0b5830a362b1dd103218208d3b20a408a4200d193430c221a400c2a00d1934330221a40302a00d193439a11032a01d13c32134003229b00024018481a43104380b2f0bdff2302009a43e5231b029a421cd10021022203260b009446840800063440000f02000a41674652003a4037004d00af40aa40bb4313430131dbb20429f0d106489b001c432043d9e7044bc018431e9841034bc018d3e7c04600d8ffffa81dffff86d80000054b10b5186880b2fff7a6ff0322034b1040185c10bdc04614940200b09a0301074b10b50400186880b2fff795ff054b054a034313602000044b984710bdc04614940200000053501094020075c00101002337b51c4a0500106813601b4a1c4913601c4a13601c4a13601c4a13601c4a1360020c120480b28a420bd00193eff310840422174b01a91748984784f310880198000cfff760ff03240100134b21401860fff733ff012804d002384342584140422040b723a5221b0603439202280013600b4b98473ebd1094020004940200000053500c940200189402001c940200209402004d2a03019cd00701149402003df20101f0b5ad4b91b007901868002805d00320aa4b1b78584011b0f0bd0221a84da847041e0bd1a74e3368834205d0a64b1b78012b01d1a54b984700233360a44f3b68002b18d1a34a1168a34a1160a34a1360a34a136001333b60802102208900a8470443009404d1974b1b680193002b08d002233b6001e0012beed00798994b9847c9e7f026984bb6001c68984b264030001c40fff7cffe924d0290202c47d080235b019c4245d0102c45d0431c45d0012252422b68002b04d1864909680800874908600299481c02d089490b403343013202d0884a13402343f02292002b60134202d0824a134209d17a4b78201c687b4b1b68e41a804b98478442bed97f4b28681e68f023794d9b0005401840fff792fe0400202d21d080235b019d421bd0102d00d181e0431ca3d001235b4214e0019abfe70122bde70222bbe72b68002bddd1644b6f481c68644b1b68e41a6a4b9847844292d98ce701230093b0b2fff782fe830805936b461b7d032604930300334002900393631c60d0009be5b2013355d02900fff749fe6b461b7898424ed06d00edb2009aae40aa40049bb3431343dbb20493584b1a5d049b57489b0023431400184380b202233b60029b984200d15ce70122032501004d4b294018604f4b18804f4b1a704f4b504a03431360fff71cfe012804d002384342584140422840b723a5221b06034392021360631c10d0ff23e5b2019909aa53544a1c01921c2af8d12100424b09a89847002d01d1404b98470123254a1360f2e6022395e7039bab4200d11de701225242b5e703990298fff7ebfd6b461e78b04200d111e7009b354d9b00ed182b1d06932b78029819000093fff7dafd86420dd1ff220326059b92009b001340009ad8203240160000021e43304397e7069b0135ab42e5d1039b03995a001c4b04985c5c0323190033409140934088431843c0b2039b80001843d8231b0218437ee7c0461c940200be01020055e2010120940200890102007d4402010494020000020200089402000c940200189402003df201016c010200301000003ffcffffcfefffffed01030114940200dc050000b09a030100d8fffff6500200180202000000535010940200f9900201c5c70101b49a030170b5214b04000d009847802102201f4b89009847002817d1fff7e4fd012d14d10323184025234019434322785340237029234343627853406370c300602040421843a3785840a07070bd002d05d0032dfad12b008343d8b201e0032318400028f2d011234343227853402370132343436278534063700422a378002d00d1023a90404340a370dfe765f0010155e2010170b50c0080210500084b022089009847002806d1012c01d9032c02d1fff79afd040028002100024b984770bd55e20101f990020110b5084b1c78052c01d1200010bd80210220054b890098470028f6d1fff780fdf4e7c046be01020055e2010170b50f4b0c0016009847802105000d4b02208900984700280fd1fff76bfd00280bd01c23421c5a43b24206d8e2184343e05c207001349442fad1280070bdc0464d2a030155e20101802170b5084b0500890002209847041e05d02800054b98470400200070bdfff745fda042f5d0f8e755e201013dfb0101802110b5074b0400890002209847002803d02000044b984710bdfff72ffd0028f7d0f9e755e2010185990201802110b50220064b89009847002802d0044b984710bdfff71bfd0028f8d0f9e755e20101c5c7010170b50d0080210400084b0220890016009847002805d0320029002000044b984770bdfff701fd0028f5d0f9e755e20101a59a020110b5034b18695969024b984710bdc046b09a030105ad0101f0b51c00a123050087b02370a03b63700291654b1600984780222b00d201134005935b04db0f1f005b42104200d1330adbb2019380232a001b021a400492184200d0ade0594b9847594b0390f6b29847002804d08023039a5b421a430392f02380219b0000222b4089008b421bd0403101328b4217d00132402b14d00139ff3901328b420fd0403901328b420bd0803101328b4207d00132802b04d0454a9b185a1e9341da1d059b002b04d0019b1e2b01d8ff230193049b002b02d01e2e00d8ff26029ba270e3701b0a2371029be6711b0c6371029b1b0ea371019b2372ab04db0fea0401d5022213436a0101d504221343ea0601d508221343aa0601d510221343aa0101d5202213436a0501d5402213432a0502d5802252421343049a002a01d0022217432a0701d5042217430821ea07d2170a403a43a90301d510210a43a90701d520210a43690701d540210a43690202d5802149420a43a902c90f6d0001d502200143e17221006372039b2000a2721c310022e3730b0022736273a27323301a7001338342fbd1103420000023237001348c42fbd1074b984707b0f0bd049b1e04f6174de7c5fa0101c1ef0101036b020180fdffff6df4010110b5072806d1054b054898470822054b1a7010bd044b9847fbe7c0465db9020100910500c502020095fd010110b5022a12d10b4b1b78012b0ed103290cd90378a22b09d14378052b06d1c178054c8078023b2632a04710bd034b9847fbe7c046be01020055f20201c9d40101f8b504000d001600022a11d10b4b1b78012b0dd103290bd90378522b08d14378052b05d1c17828228078054f023bb847320029002000034b9847f8bdbe01020055f20201b54d020100487047c89a0301f8b51f4b1d68002d27d101241c601d4b98471d4f1d4b3e881840202820d0303b984222d0102823d0ff2332009a43a5231b029a4220d1f4b2012c1dd820003500134b98472000134b9847b54205d00122114b3d801a70114b9847114b9847f8bd2800a5252d020400eae720000d4dfae703200d4d0524e3e735000320fae7c0462094020061870201f450020030100000a9a7020175a30201180202007d0f03016944020101a5000003a50000002010b5044b2822186001000323034ca047034b984710bd2094020055f2020129e5020110b5034b98470320024b984710bdc0464542020195fd010110b5074b9847074b9847032807d1064b1b78834203d0054b9847054b984710bd2d60020119fb0101c502020095fd0101e5d6010110b5124b98479620114b124a1968124b00021b681468a14214d15468834207d8022c04d00223116053600c4b984710bd002cfcd10a481b180a488342f7d801231160f1e78342edd9f4e7c046d5410201000202002494020018e000e0b1f201013f0cffffff4a00000122064b1a800023054a1370054a1380054a1380054a13707047c0464c060200490602004e060200500602004b06020010b52024074b01209847074b1b88984204d3064b013c9847002cf3d1044b984710bdc04605c202014c060200d54102019ddf020170b5104b1600104a1b680d0011680f4a04001068834202d1506800280bd10c48814208d8136000230a4888425b4101335360094b9847320029002000074b984770bdc0460002020018e000e02494020080e70100c0f30000b1f201018d6d020110b5030042180848934209d10223074a08001370064a13700022064b1a7010bd1c7801330470efe719600f0027600f0010600f001f0102000800002110b5034b19701100fff7dcff10bdc0461b02020070b5064b050044689847054b1b681c1b013c621e94411b196b6070bde1020301b8050200f7b5124b9847041e04d0114b9847431e984104000f4b98470f4b05001e780f4b1f780f4b9847002c05d000240123ab4264412000febd012e06d9022ff9d1052ef7d144424441f4e70124f2e7cd6a02010dfb010119fb0101be0102008a01020081fb0101f8b51d000c4b06000f001400984701280cd1022d0ad9631e1b78052b06d1282261782078054c023ba047f8bd22002b0039003000024cf7e719fb010155f2020135e90201f7b50400009218009a1c1e000025130012301d7001339842fbd100200b00c340dbb21d007f3d012d60d91d006f1ebd416d4208301570537002322028eed1009bff221b0a990001930b0092001340114204d04b490f330f008b4200d81f00009b99000b001340114204d0454a0f331500934200d81d00434b9847802123008022c9010b401202084233d059424b4122405f4253425a413c4d394952422f4015407f186d18394aa3051b0fd35cb77235733f0a2d0ab373f772354b75739847802180224901920121402240002820d09204d30f002901d002221343e20601d508221343a20621d5102213431ee0002580239fe7002b04d06b461b791e2b00d8204f1442cfd06b461b781e2bcbd81c4dc9e7c904cb0f824201d002221343a20601d50822134310221442ded1620501d540221343220502d580225242134308212200f373e3070a40db170b4051080b43a10301d510210b43a10701d520210b43610701d540210b433374002a01d001237374084b18681c6060408003c00ffebdc046ff030000c5fa010101fcffffe59a0301596502016802020000487047f59a0301044c246804484440032c00d9002470460a30004700940200000000b70102030003010002000102030201000344534944f601000038426974446f20556c74696d617465203220436f6e74726f6c6c6572000003070005040600010208000000000058626f7820576972656c65737320436f6e74726f6c6c657200",
+          "report1_hex": "05010905a10185010901a10009300931150027ffff0000950275108102c00901a10009320935150027ffff0000950275108102c0050209c5150026ff039501750a810215002500750695018103050209c4150026ff039501750a81021500250075069501810305010939150125083500463b016614007504950181427504950115002500350045006500810305091901290f150025017501950f810215002500750195018103050c0a24021500250195017501810215002500750795018103",
+          "dinput_pnp_pid": "6012",
+          "dinput_rdesc_hex": "05010905a1018501050115002507463b0195017504651409398142750195048101150026ff0009300931093209359504750881020502150026ff0009c409c5950275088102050919012918150025017501951881020506092015002564750895178102050f0970850515002564750895049102c0",
+          "dinput_sdp_meta_off": 3776,
+          "report2_ac_home": true,
+          "patches": [
+            {
+              "addr": "0x0101f25c",
+              "len": 4,
+              "new_hex": "1af01afc",
+              "what": "selector: BT -> mode 0/1/3"
+            },
+            {
+              "addr": "0x0102a5d8",
+              "len": 4,
+              "new_hex": "0ef0b4fb",
+              "what": "boot: restore 4-slot BT state + select"
+            },
+            {
+              "addr": "0x01023cc4",
+              "len": 4,
+              "new_hex": "15f090f8",
+              "what": "main loop: power-on 4-slot chord window"
+            },
+            {
+              "addr": "0x01028bc8",
+              "len": 4,
+              "new_hex": "10f0a4f8",
+              "what": "reconnect retry: keep active BT slot across reboot"
+            },
+            {
+              "addr": "0x0101c43e",
+              "len": 4,
+              "new_hex": "1cf069fc",
+              "what": "pair button: keep active BT slot across reboot"
+            },
+            {
+              "addr": "0x0101f05a",
+              "len": 4,
+              "new_hex": "1af059f8",
+              "what": "BT init BD_ADDR: per-slot salt"
+            },
+            {
+              "addr": "0x0101d42a",
+              "len": 4,
+              "new_hex": "1bf071fe",
+              "what": "WakeUpNS BD_ADDR: per-slot salt"
+            },
+            {
+              "addr": "0x0102afec",
+              "len": 4,
+              "new_hex": "0ef090f8",
+              "what": "Switch Device Info BD_ADDR: per-slot salt"
+            },
+            {
+              "addr": "0x0101a594",
+              "len": 4,
+              "new_hex": "1ef004fe",
+              "what": "BT pairing save: write to active flash slot"
+            },
+            {
+              "addr": "0x0102a7dc",
+              "len": 4,
+              "new_hex": "0ef0e0fc",
+              "what": "A6 06 pairing save: write to active flash slot"
+            },
+            {
+              "addr": "0x01028a24",
+              "len": 4,
+              "new_hex": "10f0d6fb",
+              "what": "BT reconnect: index active flash slot"
+            },
+            {
+              "addr": "0x0102be6e",
+              "len": 4,
+              "new_hex": "0df0c7f9",
+              "what": "WakeUpNS: copy active flash slot record"
+            },
+            {
+              "addr": "0x0101da2e",
+              "len": 4,
+              "new_hex": "1bf00bfc",
+              "what": "Switch 2 BLE wake read: gate to flash slot 0 (Right)"
+            },
+            {
+              "addr": "0x01029146",
+              "len": 4,
+              "new_hex": "10f097f8",
+              "what": "Switch 2 wake host-change check: gate to flash slot 0"
+            },
+            {
+              "addr": "0x0101c438",
+              "len": 4,
+              "new_hex": "1cf034ff",
+              "what": "Switch 2 wake Pair clear: gate to flash slot 0"
+            },
+            {
+              "addr": "0x0102494e",
+              "len": 4,
+              "new_hex": "14f0bdfc",
+              "what": "Switch 2 wake save: gate to flash slot 0"
+            },
+            {
+              "addr": "0x01023b8c",
+              "len": 4,
+              "new_hex": "052817d0",
+              "what": "pair button: enable in all BT modes 0/1/3 (cmp r0,#5; beq skip)"
+            },
+            {
+              "addr": "0x01028c72",
+              "len": 2,
+              "new_hex": "02e0",
+              "what": "mode 1: keep stock LMP features (skip BT_ResetFeatures)"
+            },
+            {
+              "addr": "0x01028c82",
+              "len": 4,
+              "new_hex": "10f081fc",
+              "what": "mode 1 Bluetooth name"
+            },
+            {
+              "addr": "0x01028c96",
+              "len": 4,
+              "new_hex": "10f033fb",
+              "what": "mode 1 SDP blob in cave (leaves stock 0x01037cf6 untouched for mode 5)"
+            },
+            {
+              "addr": "0x01028cac",
+              "len": 2,
+              "new_hex": "0c21",
+              "what": "mode 1: BT_SetSniff(1, 12) (7.5 ms / 133.3 Hz; keep LMP features intact)"
+            },
+            {
+              "addr": "0x01026fe6",
+              "len": 4,
+              "new_hex": "12f097f9",
+              "what": "mode 1 34-byte D-Input + 6-axis IMU builder"
+            },
+            {
+              "addr": "0x01026ff2",
+              "len": 2,
+              "new_hex": "2322",
+              "what": "mode 1 report length 13 -> 35 (0xa1 0x01 + 33 payload bytes)"
+            },
+            {
+              "addr": "0x01024f50",
+              "len": 4,
+              "new_hex": "14f0d6fa",
+              "what": "mode 1 Report 0x05 rumble on BT Interrupt OUT (0xa2 0x05)"
+            },
+            {
+              "addr": "0x0101a3b8",
+              "len": 4,
+              "new_hex": "1ff0c2f8",
+              "what": "mode 1 Report 0x05 rumble on BT Control SET_REPORT (0x52 0x05)"
+            },
+            {
+              "addr": "0x0101a646",
+              "len": 4,
+              "new_hex": "1ef045ff",
+              "what": "BT sniff SysTick: 7 ms -> 7.6 ms (364800 cyc) so 12-slot Sniff keeps 0-packet queue"
+            },
+            {
+              "addr": "0x0102a62a",
+              "len": 2,
+              "new_hex": "21e0",
+              "what": "mode 1 boot: skip hidden R+B+USB factory test-mode check"
+            },
+            {
+              "addr": "0x010242d2",
+              "len": 4,
+              "new_hex": "15f05df9",
+              "what": "USB connect: Hold B/X/Y wired mode switch + remembered wired mode"
+            },
+            {
+              "addr": "0x0102432e",
+              "len": 4,
+              "new_hex": "15f085f9",
+              "what": "USB unplug: clear wired latch + stop rumble motors"
+            },
+            {
+              "addr": "0x01024500",
+              "len": 4,
+              "new_hex": "15f0aef8",
+              "what": "wired D-Input enum: raise SysTick to 3 ms (333 Hz)"
+            },
+            {
+              "addr": "0x0102725a",
+              "len": 4,
+              "new_hex": "12f05df8",
+              "what": "wired D-Input: 34-byte report + live 6-axis IMU + hair-trigger snap"
+            },
+            {
+              "addr": "0x0102725e",
+              "len": 2,
+              "new_hex": "2221",
+              "what": "wired D-Input report length 12 -> 34 (0x01 + 33 payload bytes)"
+            },
+            {
+              "addr": "0x0102e622",
+              "len": 4,
+              "new_hex": "0bf045f9",
+              "what": "wired D-Input EP2 OUT: Report 0x05 rumble (keep 0x81 vendor intact)"
+            },
+            {
+              "addr": "0x0102899a",
+              "len": 10,
+              "new_hex": "10f057ff002822d012e0",
+              "what": "trigger scan: gate analog->digital ZL/ZR on USB_MODE while wired"
+            },
+            {
+              "addr": "0x0103685f",
+              "len": 2,
+              "new_hex": "1260",
+              "what": "wired D-Input USB PID 0x600f -> 0x6012"
+            },
+            {
+              "addr": "0x01036aff",
+              "len": 1,
+              "new_hex": "01",
+              "what": "wired D-Input USB HID descriptor: Report ID 0x03 -> 0x01"
+            },
+            {
+              "addr": "0x01036b58",
+              "len": 1,
+              "new_hex": "17",
+              "what": "wired D-Input USB HID descriptor: 1 -> 23 byte battery+IMU block (136 B)"
+            },
+            {
+              "addr": "0x0102f1be",
+              "len": 2,
+              "new_hex": "0320",
+              "what": "wired XInput: SysTick 4 ms (250 Hz) -> 3 ms (333 Hz)"
+            },
+            {
+              "addr": "0x01027948",
+              "len": 4,
+              "new_hex": "11f096fe",
+              "what": "wired XInput vendor-cmd connect: set SysTick 3 ms (333 Hz) + EP1 ready once"
+            },
+            {
+              "addr": "0x01021ec6",
+              "len": 2,
+              "new_hex": "0e28",
+              "what": "wired XInput EP1 IN stall reset: 10 -> 14 ticks (keep ~270 ms grace at 3 ms)"
+            },
+            {
+              "addr": "0x01036ac7",
+              "len": 1,
+              "new_hex": "01",
+              "what": "wired Switch Pro EP 0x81 IN bInterval: 4 ms -> 1 ms"
+            },
+            {
+              "addr": "0x01027080",
+              "len": 4,
+              "new_hex": "12f038fc",
+              "what": "mode 3 input builder"
+            },
+            {
+              "addr": "0x010270c8",
+              "len": 2,
+              "new_hex": "1222",
+              "what": "mode 3 report length 17 -> 18"
+            },
+            {
+              "addr": "0x01028cc2",
+              "len": 4,
+              "new_hex": "10f0e3fe",
+              "what": "mode 3 Bluetooth name"
+            },
+            {
+              "addr": "0x01028cf0",
+              "len": 2,
+              "new_hex": "02e0",
+              "what": "mode 3: keep stock LMP features (skip BT_ResetFeatures for Windows stability)"
+            },
+            {
+              "addr": "0x01028cf8",
+              "len": 4,
+              "new_hex": "0c210120",
+              "what": "mode 3: BT_SetSniff(1, 12) (7.5 ms / 133.3 Hz)"
+            },
+            {
+              "addr": "0x01018fe4",
+              "len": 2,
+              "new_hex": "0420",
+              "what": "2.4G RAD_MODE=0 report timer: 10 ms -> 4 ms (~240 Hz D-Input + live IMU)"
+            },
+            {
+              "addr": "0x0102df96",
+              "len": 4,
+              "new_hex": "0bf089fb",
+              "what": "main loop: time stick requests to just before the report"
+            },
+            {
+              "addr": "0x01021d40",
+              "len": 4,
+              "new_hex": "c046c046",
+              "what": "report task: drop the stick request at the start of the tick"
+            },
+            {
+              "addr": "0x01025cca",
+              "len": 4,
+              "new_hex": "13f023fd",
+              "what": "stick chip parser: keep waiting bytes after a good message"
+            },
+            {
+              "addr": "0x01021f12",
+              "len": 4,
+              "new_hex": "17f017fc",
+              "what": "report task: finish waiting stick replies before the report"
+            },
+            {
+              "addr": "0x01021ff8",
+              "len": 4,
+              "new_hex": "17f0befb",
+              "what": "report task: ask for stick data before sending when the tick is short"
+            },
+            {
+              "addr": "0x01027264",
+              "len": 4,
+              "new_hex": "12f0b8fa",
+              "what": "wired D-Input: send without waiting up to 1 ms first"
+            },
+            {
+              "addr": "0x0102712a",
+              "len": 4,
+              "new_hex": "12f071fb",
+              "what": "wired XInput: send without waiting up to 1 ms first, mark EP1 busy before"
+            },
+            {
+              "addr": "0x01027130",
+              "len": 4,
+              "new_hex": "c046c046",
+              "what": "wired XInput: do not mark EP1 busy after the send"
+            },
+            {
+              "addr": "0x0101e5ce",
+              "len": 4,
+              "new_hex": "1bf02bf9",
+              "what": "report task: plan the next report from the planned time"
+            },
+            {
+              "addr": "0x0101e5f0",
+              "len": 4,
+              "new_hex": "1bf01af9",
+              "what": "report task: plan the next report from the planned time (2nd path)"
+            },
+            {
+              "addr": "0x0102960e",
+              "len": 2,
+              "new_hex": "c046",
+              "what": "lights: do not wait 0.9 ms until the DMA transfer is done"
+            },
+            {
+              "addr": "0x0101f0a2",
+              "len": 2,
+              "new_hex": "c91d",
+              "what": "mode 3 BD_ADDR salt for one-s"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
