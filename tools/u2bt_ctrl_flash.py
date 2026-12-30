@@ -20,14 +20,14 @@ Safety:
   * dry-run by default; pass --execute to erase and write.
 
 Usage:
-    # Dry run (fetches stock v2.02 from 8BitDo, applies dist patch in memory):
-    python3 tools/u2bt_ctrl_flash.py --fetch
+    # Dry run (gets stock v2.02 from backups/ or 8BitDo, applies dist patch in memory):
+    python3 tools/u2bt_ctrl_flash.py
 
     # Flash Elite Series 2 Bluetooth patch + reset:
-    python3 tools/u2bt_ctrl_flash.py --fetch --execute
+    python3 tools/u2bt_ctrl_flash.py --execute
 
     # Restore exact stock v2.02:
-    python3 tools/u2bt_ctrl_flash.py --fetch --restore --execute
+    python3 tools/u2bt_ctrl_flash.py --restore --execute
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import u2bt_ctrl_patch as cp  # noqa: E402
 import u2bt_ctrl_repack as rp  # noqa: E402
-import u2bt_fetch  # noqa: E402
+import stock_fetch  # noqa: E402
 
 try:
     import hid
@@ -194,10 +194,9 @@ def find_device() -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    src_g = ap.add_mutually_exclusive_group(required=True)
-    src_g.add_argument("--fetch", action="store_true",
-                       help="fetch stock public v2.02 from 8BitDo API (cached under backups/)")
-    src_g.add_argument("--base", type=Path, help="local stock type 97 v2.02 .dat")
+    src_g = ap.add_mutually_exclusive_group()
+    src_g.add_argument("--base", type=Path,
+                       help="stock v2.02 .dat to use (default: the copy in backups/, else download it)")
     src_g.add_argument("--package", type=Path, help="prebuilt section-1 type 97 .dat")
     ap.add_argument("--patch", type=Path, default=DEFAULT_PATCH,
                     help="JSON patch file (default: dist/u2bt-controller-v2.02-elite.patch.json)")
@@ -236,10 +235,10 @@ def main() -> int:
             sys.exit("--pid cannot be combined with --restore")
         try:
             stock_dat = (
-                cp.fetch_stock_dat(cache_path=DEFAULT_STOCK_CACHE)
-                if a.fetch else cp.load_stock_dat(a.base)
+                cp.load_stock_dat(a.base)
+                if a.base else cp.fetch_stock_dat(cache_path=DEFAULT_STOCK_CACHE)
             )
-        except (u2bt_fetch.FirmwareUnavailable, ValueError) as exc:
+        except (stock_fetch.FirmwareUnavailable, ValueError) as exc:
             sys.exit(f"ERROR: {exc}")
         if a.restore:
             stock_app = cp.validate_stock_dat(stock_dat)
@@ -294,7 +293,7 @@ def main() -> int:
             sys.exit(
                 f"refusing: the controller has firmware version {installed_ver}, newer than the "
                 f"{EXPECTED_VERSION} (v2.02) this patch supports. Nothing was written.\n"
-                f"Check for a newer version of this tool: {u2bt_fetch.REPO}"
+                f"Check for a newer version of this tool: {stock_fetch.REPO}"
             )
         if installed_ver not in INSTALLED_VERSIONS:
             sys.exit(

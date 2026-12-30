@@ -129,8 +129,8 @@ def main() -> None:
             err, out = run()
             assert not err and "Dry-run only" in out and opened == 0
 
-            # A mistyped --stock path is an error, never a silent fallback
-            err, _ = run("--stock", "missing.dat", "--execute")
+            # A mistyped --base path is an error, never a silent fallback
+            err, _ = run("--base", "missing.dat", "--execute")
             assert "not found" in err and opened == 0
 
             # Missing hidapi stops before the dongle is sent to its bootloader
@@ -167,6 +167,23 @@ def main() -> None:
             err, out = run("--execute", "--force")
             assert not err and "WARNING" in out
             assert pad.read_range(df.APP_START, df.IMAGE_SIZE) == patched
+
+            # Without a good recovery copy on the dongle, a local stock image is not enough
+            backup = Path("backups/u2w-dongle-v1.06-stock.bin")
+            assert backup.read_bytes() == stock
+            Path("base.bin").write_bytes(stock)
+            for bad_copy in (b"", other):
+                pad = FakePad(make_flash(stock, bad_copy, metadata()))
+                for argv in ((), ("--base", "base.bin"), ("--restore",)):
+                    err, _ = run(*argv, "--execute")
+                    assert "0x13000" in err and pad.writes == 0
+                backup.unlink()
+                err, _ = run("--execute", "--force")
+                assert "0x13000" in err and pad.writes == 0 and not backup.exists()
+                err, out = run("--base", "base.bin", "--execute", "--force")
+                assert not err and "WARNING" in out
+                assert pad.read_range(df.APP_START, df.IMAGE_SIZE) == patched
+                backup.write_bytes(stock)
 
             # Combined-packet patch: hooks + tail are written, recognized later, and fully removed again
             doc = {

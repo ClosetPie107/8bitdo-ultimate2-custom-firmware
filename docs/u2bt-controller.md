@@ -8,7 +8,7 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth Cont
 > - **Supported hardware ONLY:** **8BitDo Ultimate 2 Bluetooth Controller** (Switch layout, logical PID `0x600f`, type 97) running **stock firmware v2.02** (or v2.01).
 > - **Do NOT flash** onto the *Ultimate 2 Wireless* (`0x6012`), the *Ultimate 2 Bluetooth 2.4G receiver* (`0x6011`), or any other controller/version. The flasher checks `CMD_IDENTIFY == 0x600f` and requires installed version `202` (v2.02) or `201` (v2.01) before erasing anything.
 > - If anything goes wrong, power off (hold **Home** ~15 s if needed), hold **LB + RB** while plugging in USB to enter `2dc8:3208` boot mode, and restore stock v2.02 with `--restore` or 8BitDo's official updater.
-> - No proprietary 8BitDo binaries are distributed; `--fetch` downloads stock public v2.02 directly from 8BitDo, verifies its SHA-256, and patches it locally.
+> - No proprietary 8BitDo binaries are distributed; the flasher downloads stock v2.02 directly from 8BitDo, verifies its SHA-256, and patches it locally.
 
 ## Features
 
@@ -97,16 +97,16 @@ The controller remembers the last wired mode you selected (default: XInput):
 
 ### 2. Dry-Run First (Read-Only)
 ```bash
-python3 tools/u2bt_ctrl_flash.py --fetch
+python3 tools/u2bt_ctrl_flash.py
 ```
 *(Use `sudo` on Linux if `/dev/hidraw*` requires root.)*
 
-Downloads stock v2.02 from 8BitDo, checks that this is the right controller, and backs up your pairings to `backups/`. Nothing is written to the controller.
+Downloads stock v2.02 from 8BitDo (and keeps a copy in `backups/`), checks that this is the right controller, and backs up your pairings to `backups/`. Nothing is written to the controller.
 
 ### 3. Flash the Controller
 ```bash
-python3 tools/u2bt_ctrl_flash.py --fetch --execute                # Xbox One S (045e:02fd, default)
-python3 tools/u2bt_ctrl_flash.py --fetch --xbox elite --execute   # Xbox Elite Series 2 (045e:0b05, 4 paddles)
+python3 tools/u2bt_ctrl_flash.py --execute                # Xbox One S (045e:02fd, default)
+python3 tools/u2bt_ctrl_flash.py --xbox elite --execute   # Xbox Elite Series 2 (045e:0b05, 4 paddles)
 ```
 Wait ~1–2 minutes until you see `application and persistent records verified`, `save-info OK`, and `reset sent`.
 
@@ -130,9 +130,9 @@ After changing this option, remove the D-Input pairing on your device and pair a
 ### 4. Restore Stock Public v2.02
 Enter `LB + RB + USB` boot mode and run:
 ```bash
-python3 tools/u2bt_ctrl_flash.py --fetch --restore --execute
+python3 tools/u2bt_ctrl_flash.py --restore --execute
 ```
-*(Or pass `--base backups/u2bt-controller-stock-v2.02.dat --restore --execute` offline, or use 8BitDo's official Firmware Updater.)*
+*(Works offline if you flashed from this computer before. You can also use 8BitDo's official Firmware Updater.)*
 
 ---
 

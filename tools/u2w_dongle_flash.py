@@ -43,7 +43,7 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from u2bt_fetch import REPO  # noqa: E402
+from stock_fetch import REPO  # noqa: E402
 import u2w_boot as ub  # noqa: E402
 
 try:
@@ -373,7 +373,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Patch & flash 8BitDo Ultimate 2 Wireless 2.4G Dongle (0x6013, v1.06) for 125 Hz Switch mode."
     )
     ap.add_argument(
-        "--stock",
+        "--base",
         type=Path,
         default=None,
         help="Path to stock v1.06 .dat, 40448-byte image, or 128 KiB flash dump (default: auto-detect or read from dongle staging slot)",
@@ -397,7 +397,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--force",
         action="store_true",
-        help="Replace the installed app even if it is not v1.06 (recovery after an interrupted flash)",
+        help="Replace the installed app even if it is not v1.06, or if the dongle has no good recovery copy "
+        "(recovery after an interrupted flash)",
     )
     ap.add_argument(
         "--rf-patch",
@@ -421,15 +422,15 @@ def main(argv: list[str] | None = None) -> int:
             return build_rf_image(stock_image, rf_doc)
         return build_125hz_image(stock_image), b""
 
-    if args.stock is not None and not args.stock.is_file():
-        raise SystemExit(f"--stock file not found: {args.stock}")
+    if args.base is not None and not args.base.is_file():
+        raise SystemExit(f"--base file not found: {args.base}")
     if args.execute and hid is None:
         # Check before touching the dongle: without hidapi it would be left in its bootloader.
         raise SystemExit("--execute needs the Python 'hid' module: pip install hidapi")
 
     # Locate stock v1.06 image
     stock_candidates = [
-        args.stock,
+        args.base,
         Path("backups/u2w-dongle-v1.06-full.bin"),
         Path("backups/u2w-dongle-v1.06-stock.bin"),
     ]
@@ -442,13 +443,13 @@ def main(argv: list[str] | None = None) -> int:
                 stock_src = str(c)
                 break
             except ValueError:
-                if c == args.stock:
+                if c == args.base:
                     raise
 
     if stock is None and not args.execute:
         if args.out:
-            raise SystemExit("--out without --execute needs a local stock v1.06 image: pass --stock <path>")
-        print("No local stock v1.06 image found (pass --stock <path> to preview the byte changes).")
+            raise SystemExit("--out without --execute needs a local stock v1.06 image: pass --base <path>")
+        print("No local stock v1.06 image found (pass --base <path> to preview the byte changes).")
         print("--execute reads and verifies stock v1.06 from the dongle's own staging slot (0x13000).")
 
     if stock is not None:
@@ -481,16 +482,22 @@ def main(argv: list[str] | None = None) -> int:
         ub.validate_update_metadata(
             pad.read_range(METADATA_START, ub.METADATA_LEN), METADATA_START
         )
-        if stock is None:
-            print("Reading stock v1.06 from staging slot (0x13000)...")
-            stock = pad.read_range(STAGING_START, IMAGE_SIZE)
-            if sha256(stock) != STOCK_IMAGE_SHA256:
+        # The bootloader recovers from an interrupted flash with this copy, so check it on every
+        # run, also when the stock image comes from a file.
+        print("Checking the recovery copy of stock v1.06 on the dongle (0x13000)...")
+        staging = pad.read_range(STAGING_START, IMAGE_SIZE)
+        if sha256(staging) != STOCK_IMAGE_SHA256:
+            msg = "the dongle's staging slot (0x13000) does not hold stock v1.06"
+            if stock is None or not args.force:
                 raise RuntimeError(
-                    "the dongle's staging slot (0x13000) does not hold stock v1.06; nothing written.\n"
+                    f"{msg}, so it could not recover from an interrupted flash; nothing written.\n"
                     "  - If the dongle has an older version, update it to v1.06 with 8BitDo's updater first.\n"
                     f"  - If it has a newer version, check for a newer version of this tool: {REPO}\n"
-                    "  - Or, if you have a copy of stock v1.06, pass it with --stock <file>."
+                    "  - Only if the dongle no longer works anyway: rerun with --base <stock v1.06 file> --force."
                 )
+            print(f"WARNING: {msg}; continuing because of --force. Do NOT unplug it while flashing.")
+        elif stock is None:
+            stock = staging
             backup_path = Path("backups/u2w-dongle-v1.06-stock.bin")
             backup_path.parent.mkdir(parents=True, exist_ok=True)
             backup_path.write_bytes(stock)

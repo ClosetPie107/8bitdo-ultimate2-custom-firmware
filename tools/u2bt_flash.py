@@ -4,13 +4,13 @@
 Implements the WebHID JieLi receiver update sequence (without needing a browser or
 manual second-device picker after rebooting into 2dc8:3208 boot mode).
 
-Default workflow (no compiler needed; downloads stock public v1.03 directly from 8BitDo):
+Default workflow (no compiler needed; stock v1.03 comes from backups/, else from 8BitDo):
   1. Dry-run (validates image & checks receiver with no USB writes):
-       python3 tools/u2bt_flash.py --fetch
+       python3 tools/u2bt_flash.py
   2. Flash patched firmware (auto-reboots receiver into 2dc8:3208):
-       python3 tools/u2bt_flash.py --fetch --execute
+       python3 tools/u2bt_flash.py --execute
   3. Restore exact stock public v1.03:
-       python3 tools/u2bt_flash.py --fetch --restore --execute
+       python3 tools/u2bt_flash.py --restore --execute
 
 Safety guarantees:
   - Validates the stock .dat, pinned BR22 container layout (chip key, app_base, entry point,
@@ -34,7 +34,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import u2bt_fetch  # noqa: E402
+import stock_fetch  # noqa: E402
 import u2bt_patch as up  # noqa: E402
 
 try:
@@ -376,20 +376,13 @@ def resolve_target_dat(args: argparse.Namespace) -> tuple[bytes, str]:
         up.validate_container_layout(raw)
         return raw, f"pre-built .dat ({args.dat})"
 
-    if args.fetch:
-        try:
+    try:
+        if args.base is not None:
+            stock_dat = up.load_stock_dat(args.base, require_exact_v103=args.restore)
+        else:
             stock_dat = up.fetch_public_103(cache_path=args.backup_out)
-        except u2bt_fetch.FirmwareUnavailable as exc:
-            raise SystemExit(f"ERROR: {exc}") from None
-    elif args.base is not None:
-        stock_dat = up.load_stock_dat(args.base, require_exact_v103=args.restore)
-    elif args.backup_out.is_file():
-        stock_dat = up.load_stock_dat(args.backup_out, require_exact_v103=args.restore)
-        print(f"Using cached stock public v1.03 at {args.backup_out}")
-    else:
-        raise SystemExit(
-            "Provide --fetch (download stock v1.03 from 8BitDo), --base <stock.dat>, or --dat <image.dat>."
-        )
+    except (stock_fetch.FirmwareUnavailable, ValueError) as exc:
+        raise SystemExit(f"ERROR: {exc}") from None
 
     if args.restore:
         return stock_dat, "RESTORE exact stock public v1.03"
@@ -411,14 +404,9 @@ def main() -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     ap.add_argument(
-        "--fetch",
-        action="store_true",
-        help="Download stock public v1.03 from 8BitDo's official API (cached to --backup-out)",
-    )
-    ap.add_argument(
         "--base",
         type=Path,
-        help="Path to local stock type 98 public v1.03 .dat",
+        help="Stock v1.03 .dat to use (default: the copy at --backup-out, else download it)",
     )
     ap.add_argument(
         "--dat",
@@ -472,10 +460,8 @@ def main() -> int:
     )
     args = ap.parse_args()
 
-    if args.fetch and args.base:
-        ap.error("--fetch and --base are mutually exclusive")
-    if args.dat and (args.restore or args.fetch or args.base):
-        ap.error("--dat cannot be combined with --fetch, --base, or --restore")
+    if args.dat and (args.restore or args.base):
+        ap.error("--dat cannot be combined with --base or --restore")
 
     raw, mode_desc = resolve_target_dat(args)
     files, meta = up.validate_container_layout(raw)

@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import u2bt_ctrl_repack as rp  # noqa: E402
-import u2bt_fetch  # noqa: E402
+import stock_fetch  # noqa: E402
 
 PATCH_FORMAT = "u2bt-ctrl-yc3121-patch-v1"
 
@@ -147,7 +147,7 @@ def fetch_stock_dat(*, cache_path: Path) -> bytes:
         cached = cache_path.read_bytes()
         if sha256(cached) == STOCK_DAT_SHA256:
             return cached
-    raw = u2bt_fetch.fetch_stock(97, STOCK_VERSION, STOCK_DAT_URL, STOCK_DAT_SHA256)
+    raw = stock_fetch.fetch_stock(97, STOCK_VERSION, STOCK_DAT_URL, STOCK_DAT_SHA256)
     atomic_write_bytes(cache_path, raw)
     return raw
 

@@ -8,7 +8,7 @@ Unofficial open-source firmware patch for the **8BitDo Ultimate 2 Bluetooth 2.4G
 > - **Supported hardware ONLY:** **8BitDo Ultimate 2 Bluetooth 2.4G USB Receiver** (logical PID `0x6011`, type 98, JieLi BR22).
 > - **Do NOT flash** onto the *Ultimate 2 Bluetooth controller*, the *Ultimate 2 Wireless controller*, or the *Ultimate 2 Wireless 2.4G receiver*. The flasher checks `CMD_IDENTIFY == 0x6011` and aborts on any other hardware.
 > - Unlike the controller, the 2.4G receiver has **no hardware recovery button**. The flasher never touches the bootloader or config blocks, verifies the device's first-4K CRC before rebooting, and supports `--restore` (or 8BitDo's official updater) as long as the receiver can enter `2dc8:3208` boot mode.
-> - No proprietary 8BitDo binaries are distributed; `--fetch` downloads stock public v1.03 directly from 8BitDo's API, verifies its SHA-256, and patches it locally.
+> - No proprietary 8BitDo binaries are distributed; the flasher downloads stock v1.03 directly from 8BitDo, verifies its SHA-256, and patches it locally.
 
 ## Features
 
@@ -38,26 +38,26 @@ Requires **Python 3.10+** and `pip install hidapi`. Plug in your **Ultimate 2 Bl
 
 ### 1. Dry-Run First (No USB Writes)
 ```bash
-python3 tools/u2bt_flash.py --fetch
+python3 tools/u2bt_flash.py
 ```
-Downloads stock v1.03 from 8BitDo, checks it, and looks for your receiver. Nothing is written to the receiver.
+Downloads stock v1.03 from 8BitDo (and keeps a copy in `backups/`), checks it, and looks for your receiver. Nothing is written to the receiver.
 
 ### 2. Flash the Receiver
 ```bash
-python3 tools/u2bt_flash.py --fetch --execute
+python3 tools/u2bt_flash.py --execute
 ```
 The receiver restarts into boot mode by itself, gets flashed and checked, and restarts again. To upgrade later, run the same command again.
 
 ### 3. Restore Stock Public v1.03
 ```bash
-python3 tools/u2bt_flash.py --fetch --restore --execute
+python3 tools/u2bt_flash.py --restore --execute
 ```
-*(Or pass `--base backups/u2bt-dongle-stock-v1.03.dat --restore --execute` offline, or use 8BitDo's official Firmware Updater.)*
+*(Works offline if you flashed from this computer before. You can also use 8BitDo's official Firmware Updater.)*
 
 ### Optional Flags
 - `--pid 0x6011` — Use the receiver's own PID in D-Input mode instead of `0x6012`. A/B/X/Y then match the controller in Steam, but fewer programs support it. See the [comparison](u2bt-controller.md#optional-d-input-product-id---pid).
 - `--name "8BitDo UM 2 Receiver"` — Custom 20-character ASCII USB product string for D-Input mode.
-- `--base <path/to/stock.dat>` — Use a local stock public v1.03 `.dat` instead of `--fetch`.
+- `--base <path/to/stock.dat>` — Use your own copy of the stock v1.03 `.dat`.
 
 ---
 

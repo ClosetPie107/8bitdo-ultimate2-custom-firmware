@@ -16,7 +16,7 @@ The first two work with any controller firmware, including stock.
 
 > [!WARNING]
 > - **Supported hardware ONLY:** **8BitDo Ultimate 2 Wireless 2.4G USB Receiver** (`PID 0x6013`) running **stock v1.06**.
-> - The flasher verifies `PID 0x6013`, the bootloader SHA-256, and that v1.06 is installed (and aborts if an official update is staged on the dongle). Pass `--force` only to override the version check when recovering from an interrupted flash.
+> - The flasher verifies `PID 0x6013`, the bootloader SHA-256, and that v1.06 is installed (and aborts if an official update is staged on the dongle). It also stops if the receiver's own recovery copy of v1.06 is missing or damaged, because the receiver has no recovery button. Pass `--force` only to override these version and recovery copy checks when recovering from an interrupted flash.
 
 ## Flashing Instructions
 
@@ -26,13 +26,13 @@ Requires **Python 3.10+** and `pip install hidapi`. Turn **off** the U2W control
 ```bash
 python3 tools/u2w_dongle_flash.py
 ```
-*(Pass `--stock <v1.06 file>` to preview the exact byte diff without reading from the dongle.)*
+*(Pass `--base <v1.06 file>` to preview the exact byte diff without reading from the dongle.)*
 
 ### 2. Flash the Standard Patch
 ```bash
 python3 tools/u2w_dongle_flash.py --execute
 ```
-Reads stock v1.06 from the receiver itself if you have no local backup, and checks everything it writes. **Unplug and replug** the receiver when it is done. Your pairing is kept.
+Checks the receiver's recovery copy of stock v1.06 first (and uses it if you have no local backup), and checks everything it writes. **Unplug and replug** the receiver when it is done. Your pairing is kept.
 
 ### Optional: Faster 2.4G D-Input
 ```bash

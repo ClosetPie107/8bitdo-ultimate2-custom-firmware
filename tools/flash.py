@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
 """Patch and flash an 8BitDo Ultimate 2 Wireless (v1.10, PID 0x6012) in USB boot mode.
 
-Default workflow (no toolchain or external .dat needed if your controller is on stock v1.10):
   1. Dry-run (read-only):   python3 tools/flash.py
-  2. Flash + auto-backup:   python3 tools/flash.py --execute
+  2. Install or upgrade:    python3 tools/flash.py --execute
+  3. Restore stock v1.10:   python3 tools/flash.py --restore --execute
 
-Re-flashing a controller that already has this patch (or restoring stock v1.10):
-  - Upgrade using your saved backup:
-      python3 tools/flash.py --base backups/u2w-stock-v1.10.image.bin --execute
-  - Restore exact stock v1.10:
-      python3 tools/flash.py --restore backups/u2w-stock-v1.10.image.bin --execute
+Stock v1.10 comes from backups/, else from the controller if it still runs stock, else from 8BitDo.
 """
 
 from __future__ import annotations
@@ -19,7 +15,7 @@ import sys
 import time
 from pathlib import Path
 
-from u2bt_fetch import REPO
+from stock_fetch import REPO, FirmwareUnavailable, fetch_stock
 from u2w_boot import (
     APP_END,
     APP_START,
@@ -31,8 +27,11 @@ from u2w_boot import (
     METADATA_LEN,
     METADATA_START,
     SECTOR_SIZE,
+    STOCK_DAT_SHA256,
+    STOCK_DAT_URL,
     STOCK_IMAGE_SHA256,
     TAIL_SIZE,
+    WRAPPER_SIZE,
     WRITE_CHUNK,
     BootPad,
     apply_patch_file,
@@ -74,12 +73,13 @@ def main() -> int:
     ap.add_argument(
         "--base",
         type=Path,
-        help="path to stock U2W v1.10 .dat or raw 0x23800 app backup (optional if controller is currently on stock v1.10)",
+        help="stock v1.10 .dat or raw 0x23800 app backup to use (default: --backup-out, the controller "
+        "itself if it runs stock, or a download)",
     )
     ap.add_argument(
         "--image",
         type=Path,
-        help="flash a pre-built 0x23800 image directly (requires --base for invariant verification)",
+        help="flash a pre-built 0x23800 image directly",
     )
     ap.add_argument(
         "--tail",
@@ -89,14 +89,14 @@ def main() -> int:
     )
     ap.add_argument(
         "--restore",
-        type=Path,
-        help="restore exact stock v1.10 from a saved backup .bin or stock .dat",
+        action="store_true",
+        help="restore exact stock v1.10",
     )
     ap.add_argument(
         "--backup-out",
         type=Path,
         default=DEFAULT_BACKUP,
-        help=f"where to save stock v1.10 app backup before flashing (default: {DEFAULT_BACKUP.relative_to(ROOT)})",
+        help=f"where the stock v1.10 copy is kept (default: {DEFAULT_BACKUP.relative_to(ROOT)})",
     )
     ap.add_argument(
         "--xbox",
@@ -110,7 +110,7 @@ def main() -> int:
     ap.add_argument(
         "--recover-unknown",
         action="store_true",
-        help="allow --base/--restore even if the currently installed app image is unrecognized/corrupt",
+        help="continue even if the currently installed app image is unrecognized/corrupt",
     )
     ap.add_argument(
         "--execute",
@@ -125,10 +125,6 @@ def main() -> int:
         sys.exit("cannot combine --variant and --patch")
     if (args.restore or args.image) and (args.variant or args.patch or args.xbox):
         sys.exit("cannot combine --restore/--image with --variant, --patch, or --xbox")
-    if args.image and not args.base:
-        sys.exit("--image requires --base (stock v1.10 .dat or backup .bin) for safety checks")
-    if args.recover_unknown and not (args.base or args.restore):
-        sys.exit("--recover-unknown requires --base or --restore")
     if args.tail and not args.image:
         sys.exit("--tail requires --image")
     image_tail = b""
@@ -145,10 +141,13 @@ def main() -> int:
     patch_path = args.patch if args.patch is not None else DIST_PATCHES[variant]
 
     stock: bytes | None = None
-    if args.restore:
-        stock = load_stock_image(args.restore)
-    elif args.base:
-        stock = load_stock_image(args.base)
+    saved = args.base or (args.backup_out if args.backup_out.exists() else None)
+    if saved:
+        try:
+            stock = load_stock_image(saved)
+        except ValueError as exc:
+            sys.exit(f"ABORT: {exc}")
+        print(f"using stock v1.10 from {saved}")
 
     dev_info = find_boot_device(args.path)
     print(f"opening 2dc8:3208 at {dev_info['path']}", file=sys.stderr)
@@ -193,28 +192,20 @@ def main() -> int:
         print(f"device app SHA-256: {cur_sha}")
 
         if stock is None:
-            if cur_sha != STOCK_IMAGE_SHA256:
-                sys.exit(
-                    "ABORT: controller is not running stock U2W v1.10 "
-                    f"(expected {STOCK_IMAGE_SHA256}).\n"
-                    "  - If on an older stock version, update to stock v1.10 first.\n"
-                    f"  - If on a newer stock version, check for a newer version of this tool: {REPO}\n"
-                    "  - If already running a custom build, pass --base <backup-or-v1.10.dat>."
-                )
-            stock = cur_app
-            if args.backup_out.exists():
-                try:
-                    load_stock_image(args.backup_out)
-                except ValueError as exc:
-                    sys.exit(
-                        f"ABORT: existing backup {args.backup_out} failed verification ({exc}).\n"
-                        "  Remove or move the corrupt file, or pass a different --backup-out path."
-                    )
-                print(f"verified existing stock v1.10 backup at {args.backup_out}")
+            if cur_sha == STOCK_IMAGE_SHA256:
+                stock = cur_app
             else:
-                atomic_write_bytes(args.backup_out, stock, mode=0o600)
-                print(f"saved stock v1.10 backup to {args.backup_out}")
-        elif cur_sha != STOCK_IMAGE_SHA256:
+                try:
+                    stock = fetch_stock(94, "1.10", STOCK_DAT_URL, STOCK_DAT_SHA256)[WRAPPER_SIZE:]
+                except FirmwareUnavailable as exc:
+                    sys.exit(
+                        f"ABORT: {exc}\n"
+                        "  - Stock v1.10 is needed because the controller does not have it installed. If it has a newer\n"
+                        f"    official version, check for a newer version of this tool instead: {REPO}"
+                    )
+            atomic_write_bytes(args.backup_out, stock, mode=0o600)
+            print(f"saved stock v1.10 to {args.backup_out}")
+        if cur_sha != STOCK_IMAGE_SHA256:
             try:
                 validate_and_fix_image(bytearray(cur_app), stock, fix_sums=False)
             except ValueError as exc:

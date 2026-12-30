@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import u2bt_extract as ex
-import u2bt_fetch
+import stock_fetch
 import u2bt_repack as rp
 
 APP_BASE = 0x1E000C0
@@ -137,7 +137,7 @@ def fetch_public_103(*, cache_path: Path) -> bytes:
         cached = cache_path.read_bytes()
         if sha256(cached) == STOCK_DAT_SHA256:
             return cached
-    raw = u2bt_fetch.fetch_stock(98, "1.03", STOCK_DAT_URL, STOCK_DAT_SHA256)
+    raw = stock_fetch.fetch_stock(98, "1.03", STOCK_DAT_URL, STOCK_DAT_SHA256)
     atomic_write_bytes(cache_path, raw)
     return raw
 

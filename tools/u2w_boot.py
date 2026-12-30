@@ -23,6 +23,7 @@ except ImportError:
     hid = None  # type: ignore[assignment]
 
 # Pinned stock 8BitDo Ultimate 2 Wireless v1.10 hashes (PID 0x6012)
+STOCK_DAT_URL = "https://support.8bitdo.com/bd-uploads/files/2026-05/dce4031137ac325384afbc6c3ba2f269.dat"
 STOCK_DAT_SHA256 = "968edee528c23d56e2059288f90c109fa5135f060de5b403e72d0b6c50f5eb87"
 STOCK_IMAGE_SHA256 = "43d8cd222586f8a118d867cb60b0711dee504aed1354d548958d0e985dac30e7"
 BOOTLOADER_SHA256 = "faab5fff75e88556749d15980f84926592fc04329da2866e9af36919af529fa5"
