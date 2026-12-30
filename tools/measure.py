@@ -6,7 +6,8 @@
     python3 tools/measure.py --compare port.json stick-fix.json
 
 Two parts: first leave both sticks alone, then keep both sticks circling until it stops.
-Close Steam and games first: their rumble commands slow Bluetooth down.
+Close Steam, browsers, KDE System Settings and games first: they can turn the gyro off, and their
+commands slow Bluetooth down. The script warns when another program of yours has the controller open.
 
 Only compare runs made in the same mode, at the same distance, on the same PC.
 This does NOT measure latency: a build can have the same rate and still send older data.
@@ -120,11 +121,32 @@ def find_devices() -> list[Device]:
     return found
 
 
+def unidentified() -> bool:
+    return any("HID_ID=0005:00000000:00000000" in p.read_text()
+               for p in Path("/sys/class/hidraw").glob("hidraw*/device/uevent"))
+
+
+def other_users(path: str) -> list[str]:
+    """Names of other programs that have the device open (without root: only your own)."""
+    names = set()
+    for proc in Path("/proc").glob("[0-9]*"):
+        if proc.name == str(os.getpid()):
+            continue
+        try:
+            if any(os.readlink(fd) == path for fd in (proc / "fd").iterdir()):
+                names.add((proc / "comm").read_text().strip())
+        except OSError:          # not ours, or gone
+            continue
+    return sorted(names)
+
+
 def pick_device(path: str | None) -> Device:
     devices = find_devices()
     if path:
         devices = [d for d in devices if d.path == path]
     if not devices:
+        if not path and unidentified():
+            sys.exit("The controller has no ID yet, which happens right after pairing. Turn it off and on.")
         sys.exit("No supported controller found" + (f" at {path}" if path else "")
                  + ". Connect it in D-Input, XInput, Xbox or Switch Pro mode, and press a button to wake it.")
     if len(devices) > 1:
@@ -316,6 +338,9 @@ def warnings_for(rest: list[Sample], moving: list[Sample]) -> list[str]:
     elif resolution(moving)[2] < 0.9:
         out.append("Too few samples to see every stick value: the real resolution can be higher. For a better"
                    " number, measure longer (--move 120).")
+    if moving[0].imu and len({s.imu for s in moving}) == 1:
+        out.append("The gyro data never changed, so the gyro is probably off. Another program can do that:"
+                   " close it, turn the controller off and on, and measure again.")
     return out
 
 
@@ -376,6 +401,9 @@ def main() -> None:
     dev = pick_device(args.path)
     connection = "Bluetooth" if dev.bus == BUS_BLUETOOTH else "USB (cable or receiver)"
     print(f"Found {dev.mode} over {connection}: {dev.name} ({dev.path})")
+    users = other_users(dev.path)
+    if users:
+        print(f"WARNING: also in use by {', '.join(users)}. Close that first for a reliable result.")
     try:
         os.sched_setscheduler(0, os.SCHED_FIFO, os.sched_param(10))
     except PermissionError:
@@ -395,6 +423,8 @@ def main() -> None:
            "warnings": warnings_for(rest, moving)}
     if rest:
         run["values"].update(analyse_rest(rest))
+    if users := sorted({*users, *other_users(dev.path)}):
+        run["warnings"].append(f"The controller was also in use by {', '.join(users)}: measure again without it.")
     if dropped:
         run["warnings"].append(f"The PC was too slow and lost events {dropped} times: measure again.")
     print_run(run)
