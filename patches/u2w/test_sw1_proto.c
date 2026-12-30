@@ -50,6 +50,7 @@ int host_usb_send(const uint8_t *p, uint32_t len, uint8_t report_id) {
 }
 
 uint32_t host_get_system_tick(void) { return mock_tick; }
+uint8_t g_test_ep4_busy;
 
 static uint16_t last_noti_handle;
 static uint8_t  last_noti_buf[128];
@@ -587,7 +588,7 @@ int main(void) {
         assert(g_s2_test_state.q_count == 0u);
     }
     {
-        /* Paced 0x30: at most one report per 8 ms (125 ticks of 1024 sys-ticks) */
+        /* Paced 0x30: one report, 6 ms after the last was sent or collected */
         mock_imu[0] = 0x1234; mock_imu[5] = -2;
         mock_tick = 5000u << 10;
         int before = usb_calls;
@@ -596,12 +597,24 @@ int main(void) {
         assert(last_usb_buf[12] == 0x34u && last_usb_buf[13] == 0x12u);
         assert(last_usb_buf[12 + 24 + 10] == 0xfeu && last_usb_buf[12 + 24 + 11] == 0xffu);
         for (unsigned i = SW1_BODY_LEN; i < SW1_USB_BODY_LEN; i++) assert(last_usb_buf[i] == 0u);
-        mock_tick += 124u << 10;
+        mock_tick += 93u << 10;
         sw1_usb_poll();
         assert(usb_calls == before + 1);
         mock_tick += 1u << 10;
         sw1_usb_poll();
         assert(usb_calls == before + 2 && last_usb_id == 0x30u);
+        /* The time counts from when the host collected the report */
+        g_test_ep4_busy = 1u;
+        mock_tick += 125u << 10;
+        sw1_usb_poll();
+        g_test_ep4_busy = 0u;
+        mock_tick += 93u << 10;
+        sw1_usb_poll();
+        assert(usb_calls == before + 2);
+        mock_tick += 1u << 10;
+        sw1_usb_poll();
+        assert(usb_calls == before + 3);
+        before++;
         /* Busy EP4 does not consume the slot: retried on the next poll */
         mock_tick += 200u << 10;
         usb_busy_count = 1;
