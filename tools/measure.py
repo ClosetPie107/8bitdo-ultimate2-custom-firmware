@@ -16,7 +16,7 @@ XInput (cable or receiver) has no raw reports on Linux. The kernel only passes o
 in which something changed, so there the rate is only valid while the sticks move, and
 resting noise is not available.
 
-Resting noise is in steps of 1/255 of the full range. Switch Pro reports have 12-bit sticks,
+Resting noise is in steps of 1/255 of the full range. Switch reports have 12-bit sticks,
 the other modes only 8-bit. The U2W firmware fills only 8 of those 12 bits.
 
 Stick resolution comes from the typical step between the values that were seen, for the coarsest
@@ -28,6 +28,7 @@ steps smaller than about 12 bits.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import errno
 import fcntl
 import gc
@@ -81,6 +82,16 @@ def parse_switch(r: bytes) -> tuple[tuple[float, ...], bytes] | None:
     return tuple(x / 4095 * 255 for x in raw), r[13:49]
 
 
+def parse_switch2(r: bytes) -> tuple[tuple[float, ...], bytes] | None:
+    if len(r) < 64 or r[0] != 0x09:
+        return None
+    s = r[6:12]
+    raw = (s[0] | (s[1] & 0x0F) << 8, s[1] >> 4 | s[2] << 4,
+           s[3] | (s[4] & 0x0F) << 8, s[4] >> 4 | s[5] << 4)
+    # Accelerometer only: the timestamp and rotation next to it change in every report
+    return tuple(x / 4095 * 255 for x in raw), r[0x22:0x2C] if r[0x0F] == 0x1E else b""
+
+
 HID_FORMATS: dict[tuple[int, int], tuple[str, Callable]] = {
     (0x2DC8, 0x6012): ("D-Input", parse_dinput),
     (0x2DC8, 0x6011): ("D-Input", parse_dinput),
@@ -89,6 +100,7 @@ HID_FORMATS: dict[tuple[int, int], tuple[str, Callable]] = {
     (0x045E, 0x0B13): ("Xbox Series", parse_xbox),
     (0x045E, 0x0B22): ("Xbox Elite 2 (0b22)", parse_xbox),
     (0x057E, 0x2009): ("Switch Pro", parse_switch),
+    (0x057E, 0x2069): ("Switch 2 Pro", parse_switch2),
 }
 XINPUT_ID = (0x2DC8, 0x310B)
 
@@ -173,6 +185,40 @@ def sends_reports(dev: Device) -> bool:
             if select.select([fd], [], [], left)[0] and dev.parse(os.read(fd, 256)):
                 return True
         return False
+    finally:
+        os.close(fd)
+
+
+class _Bulk(ctypes.Structure):       # struct usbdevfs_bulktransfer
+    _fields_ = [("ep", ctypes.c_uint), ("len", ctypes.c_uint), ("timeout", ctypes.c_uint), ("data", ctypes.c_void_p)]
+
+
+def start_switch2(dev: Device) -> None:
+    """Over the cable, a Pro Controller 2 sends nothing until the console starts it with USB commands.
+    Recent kernels have a driver (nintendo-switch2) that already did that."""
+    hid = (Path("/sys/class/hidraw") / Path(dev.path).name / "device").resolve()
+    usb = hid.parents[1]
+    if any((i / "driver").exists() for i in usb.glob(f"{usb.name}:*.1")):
+        return
+    path = f"/dev/bus/usb/{int((usb / 'busnum').read_text()):03}/{int((usb / 'devnum').read_text()):03}"
+    try:
+        fd = os.open(path, os.O_RDWR)
+    except PermissionError:
+        sys.exit(f"No permission to start the controller through {path}. Run this with sudo.")
+
+    def bulk(ep: int, data: bytes) -> None:
+        buf = ctypes.create_string_buffer(data, len(data))
+        fcntl.ioctl(fd, 0xC0185502, _Bulk(ep, len(data), 1000, ctypes.addressof(buf)))      # USBDEVFS_BULK
+
+    try:
+        fcntl.ioctl(fd, 0x8004550F, struct.pack("I", 1))                                    # claim interface 1
+        for cmd in ("03 91 00 0d 00 08 00 00 01 00 ff ff ff ff ff ff",      # start the reports
+                    "0c 91 00 02 00 04 00 00 27 00 00 00",                  # choose buttons, sticks, motion, rumble
+                    "0c 91 00 04 00 04 00 00 27 00 00 00"):                 # and turn them on
+            bulk(0x06, bytes.fromhex(cmd))
+            bulk(0x83, bytes(64))
+    except OSError as exc:
+        sys.exit(f"Could not start the controller ({exc.strerror}). Close Steam, plug it in again and retry.")
     finally:
         os.close(fd)
 
@@ -401,6 +447,8 @@ def main() -> None:
     dev = pick_device(args.path)
     connection = "Bluetooth" if dev.bus == BUS_BLUETOOTH else "USB (cable or receiver)"
     print(f"Found {dev.mode} over {connection}: {dev.name} ({dev.path})")
+    if dev.parse is parse_switch2:
+        start_switch2(dev)
     users = other_users(dev.path)
     if users:
         print(f"WARNING: also in use by {', '.join(users)}. Close that first for a reliable result.")
