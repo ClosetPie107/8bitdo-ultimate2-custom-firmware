@@ -304,7 +304,7 @@ def _decode_evdev(raw: tuple[list[tuple], dict]) -> tuple[list[Sample], int]:
         if kind == EV_ABS and code in state:
             state[code] = value
         elif kind == EV_SYN and code == SYN_DROPPED:
-            dropped += 1
+            dropped += keep      # setting the clock at the start also gives one
         elif kind == EV_SYN and code == SYN_REPORT and keep:
             axes = tuple((state[c] - ranges[c][1]) / (ranges[c][2] - ranges[c][1]) * 255 for c in ABS_ORDER)
             samples.append(Sample(t, axes, b""))
