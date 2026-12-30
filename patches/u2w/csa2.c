@@ -252,7 +252,7 @@ void s2_pace_cb(void) {
 
 /* Called from SRAM brx (0x3246) on every connection event right after rf_set_channel */
 int s2_phy_switch_cb(void) {
-#ifdef SW1_MODE
+#ifndef S2_RF_DIAG
     s2_pace_cb();
 #endif
     uint8_t target = BLT_CONN_PHY[1];
@@ -379,6 +379,21 @@ void ble_init_hook(void) {
     REG_PHY_SWITCH_CB = (uint32_t)&s2_phy_switch_cb;
 }
 
+#ifndef SW1_MODE
+/* A Switch 2 takes one packet per 5 ms connection event and does not ask for longer packets itself. With
+ * the default 27 bytes, the 70 bytes of a report (63 + ATT and L2CAP headers) needed three events.
+ * Stock's LL sends LL_LENGTH_REQ ~1.1 s after connecting if its limit (0x844a00) is above 27. Its TX FIFO
+ * has 16 entries of 40 bytes: use the same 640 bytes as 8 entries of 80 (4 DMA length, 2 header, 70, 4 MIC).
+ * Runs before advertising starts, while the FIFO is empty. Longer packets to us are not requested. */
+#define LL_REPORT_OCTETS 70u
+static void s2_long_packets(void) {
+    REG32(0x008448f0u) = 80u;                                   /* entry size; stock: 40 */
+    *(volatile uint16_t *)0x008448f4u = 8u;                     /* entries; stock: 16 */
+    *(volatile uint16_t *)0x008449feu = LL_REPORT_OCTETS;       /* most the FIFO can take */
+    REG8(0x00844a00u) = LL_REPORT_OCTETS;                       /* what to ask for */
+}
+#endif
+
 /* Hooked at 0xd59a (replaces `tjl 0xd75c`) */
 void s2_gatt_init_hook(void) {
     if (S2_STOCK_BT) {
@@ -391,6 +406,7 @@ void s2_gatt_init_hook(void) {
     REG_ATT_RX_MTU = 158u;
 #else
     stock_att_set_table(s2_gatt_table);
+    s2_long_packets();
     REG_ATT_RX_MTU = 512u;       /* Switch 2 requires ATT_EXCHANGE_MTU_RSP == 512 (effective MTU clamped to 158 in l2cap_rx_tap) */
 #endif
     REG_ATT_DISC_HOLD = 0u;      /* Disable 300 ms post-discovery notify hold-off */

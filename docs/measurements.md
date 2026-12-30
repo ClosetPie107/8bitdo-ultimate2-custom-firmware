@@ -31,11 +31,13 @@ Stock: controller v1.10, receiver v1.06. Custom: both devices with custom firmwa
 | | Custom | **133** | **133** | **133** | 0.5 | 9 ms |
 | **Bluetooth, Xbox** | Custom only | 133 | 133 | – | 0.4 | 9 ms |
 | **Bluetooth, Switch 1** (`--variant switch1`) | Custom only | 133 | 133 | 133 | 0.6 | 9 ms |
+| **Bluetooth, Switch 2** (on a Switch 2) | Custom only | 200 | 200 | 199 | 0.3 | 5 ms |
 
 - **2.4G D-Input** is a trade-off: more than three times as much gyro data, for 12% less stick data.
 - **XInput:** Linux hides reports in which nothing changed, so the 1000 reports per second come from a separate recording of the raw USB traffic. That was not repeated after the last change to the cable timing.
 - **Wired XInput, stock:** measured with the rear switch on 2.4G. On Bluetooth it was 952.
 - **Wired Switch 1** was measured just before the last change to the cable timing.
+- **Bluetooth, Switch 2** was measured once, for 45 seconds, by recording the radio traffic between the controller and a Switch 2 with an nRF52 sniffer and [`tools/sniff_slots.py`](../tools/sniff_slots.py).
 
 ## Ultimate 2 Bluetooth
 

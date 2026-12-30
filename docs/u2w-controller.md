@@ -178,6 +178,7 @@ Put the controller in USB boot mode first, as above.
 <summary><strong>Technical details</strong></summary>
 
 - **Switch 2 BLE:** BLE 5.0 CSA #2 channel selection, 2M PHY, 5 ms (200 Hz) interval, `0x15` pairing handshake + LTK encryption with dual-sector flash bond persistence (`0x2b000` / `0x2c000`), native 40-byte `0x09` motion packing with fixed-point quaternion integration, HD Rumble 2 (handle `0x0012`), and UI vibration presets (`0x0A/02`).
+- **200 Hz reports to a Switch 2:** Bluetooth LE connections start with a limit of 27 bytes per packet, and the Switch 2 does not ask for more. A report takes 70 bytes with its headers, so it was split over three connection events, and only about 50 reports per second arrived. The controller now asks for 70 bytes itself (`LL_LENGTH_REQ`, sent by stock code 1.1 s after connecting once its limit at `0x844a00` is above 27), and the console accepts. The TX FIFO (`0x844670`) keeps its 640 bytes, but as 8 entries of 80 instead of 16 of 40. Measured with a sniffer: 49.9 → 199.7 reports per second ([`csa2.c`](../patches/u2w/csa2.c)).
 - **Switch 1 Bluetooth (`--variant switch1`):** BLE HID over GATT as `057e:2009`, with `0x3F` simple reports, `0x30` full reports with IMU, and `0x21` subcommand replies. PC software such as Steam, SDL and Chromium can turn the IMU off (subcommand `0x40`) or go back to simple reports (`0x03`), until another app changes it again. Switch 1 slots use a different Bluetooth address than Switch 2 slots, so hosts do not reuse a cached GATT table.
 - **Bluetooth slots:** Pairing or changing a slot's mode gives that slot a new Bluetooth address. That is why a console paired to a slot no longer finds it after you pair the slot again with the other `--variant`.
 - **Wired USB:** Switch 2 build enumerates as `057e:2069` (30-byte compact motion at 250 Hz); Switch 1 build enumerates as `057e:2009` (USB handshake + `0x30` full reports); D-Input (`2dc8:6012`) sends 34-byte reports with Report ID `0x05` rumble at 1000 Hz. Both Switch modes prepare each report shortly before the host asks for it, timed from when it collected the previous one. With a free-running timer, wired Switch 1 mode missed a turn 4–5 times a second (120.5 instead of 125 reports/s). Linux 7.4 and newer have a driver for the Switch 2 mode (`hid-nintendo-switch2-usb`); on older kernels a program such as Steam has to start it. Auto-detection alternates XInput (~1 s) and Switch (~3 s) up to 10 times before settling on XInput.
@@ -236,7 +237,7 @@ python3 patches/u2w/export_dist.py --base backups/u2w-stock-v1.10.image.bin \
     --variant switch1 --out dist/u2w-v1.10-switch1.patch.json
 ```
 
-> **Space:** the `switch2` build has only 48 bytes left in `.cave`, and the `--usb-trace` debug build is currently 4 bytes too big to build.
+> **Space:** the `switch2` build has only 4 bytes left in `.cave`, and the `--usb-trace` debug build is currently 45 bytes too big to build.
 
 > **GATT alignment note:** Switch 2 GATT declaration values share UUID bytes with their value attributes. Keep those UUID pointers word-aligned for the stock ATT lookup. When changing this layout, verify uncached Find Information, Read By Type (`0x2803` and a 128-bit characteristic UUID), and a direct declaration read on hardware.
 

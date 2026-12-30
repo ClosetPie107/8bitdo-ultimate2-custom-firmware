@@ -360,9 +360,7 @@ static int s2_emit_response(
             data = s2_const_payload(data[0], &len);
         }
         /* Inline payloads are at most 17 bytes, constants at most 29. */
-        for (unsigned i = 0; i < len; i++) {
-            out[pos + i] = data[i];
-        }
+        record_copy(&out[pos], data, len);
         pos += len;
     }
 
@@ -386,7 +384,7 @@ static void s2_set_pending(
     s->pending_transport = transport;
     s->pending_sub = sub;
     s->pending_len = len;
-    for (uint8_t i = 0; i < len; i++) s->pending_data[i] = data[i];
+    record_copy(s->pending_data, data, len);
 }
 
 static void s2_flush_pending_response(void) {
@@ -1616,11 +1614,9 @@ int s2_send_input_report(void) {
     }
 #ifndef HOST_TEST
     if (!usb) {
-    /* Pace input reports to 1 fresh report per BLE connection event with zero
-     * stale TX FIFO queuing, and keep stock's report timer at 1 ms so we never
-     * beat against Switch 2's 5 ms connection interval. */
-    *(volatile uint32_t *)0x00845a00u = 1000u;
-    if (stock_ll_tx_fifo_num() != 0u) {
+    /* s2_pace_cb makes one report due before every connection event. The previous one is then still
+     * waiting for the console to confirm it, so allow one packet in the queue. */
+    if (stock_ll_tx_fifo_num() > 1u) {
         return 1;
     }
     }
@@ -1642,9 +1638,7 @@ int s2_send_input_report(void) {
 #endif
 
     uint8_t rep[63];
-    for (int i = 0; i < 63; i++) {
-        rep[i] = 0u;
-    }
+    record_zero(rep, sizeof(rep));
 
     rep[0] = s->report_seq++;
 
