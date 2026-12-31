@@ -178,6 +178,16 @@ python3 patches/u2bt_controller/build.py \
     --export-patch dist/u2bt-controller-v2.02-elite.patch.json
 ```
 
+**Bluetooth timing log (test build):** records how often reports are sent, how long they wait in the send queue and which interval the console picked. It keeps up to 16 windows (about 7 minutes) in RAM, until the power goes off. After playing, plug the cable into the PC **while the controller is still on**. In wired Switch mode it then sends the log in place of the motion data, so gyro does not work over the cable.
+
+```bash
+python3 patches/u2bt_controller/build.py --fetch --radio-log -o backups/u2bt-radio-log.dat
+python3 tools/u2bt_ctrl_flash.py --package backups/u2bt-radio-log.dat --execute   # in USB boot mode
+python3 tools/u2bt_radio_log.py                                                   # after playing, with the cable in
+```
+
+Run its host test with `cc -std=gnu11 -Wall -Wextra -Werror patches/u2bt_controller/test_radio_log.c -o /tmp/test_radio_log && /tmp/test_radio_log`.
+
 </details>
 
 <details>

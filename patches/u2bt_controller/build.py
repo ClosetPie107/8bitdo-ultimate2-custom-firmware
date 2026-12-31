@@ -72,10 +72,23 @@ PROFILES = {
 }
 DEFAULT_XBOX = "one-s"
 
+# --radio-log: these replace the hook at the same address, or add one. See radio_log.c.
+RADIO_LOG_SOURCES = ("radio_log.c", "radio_log_hooks.S")
+RADIO_LOG_HOOKS = {
+    0x0102A5D8: ("log_boot_select", "boot: clear the log state"),
+    0x0102AF4C: ("log_usb_send", "wired Switch report: send the log in the motion data"),
+    0x0102DF96: ("log_poll", "main loop: watch the Bluetooth send queue"),
+    0x01021E04: ("log_queue_free", "report task: log the queue check"),
+    0x0103237E: ("log_queue_send", "Bluetooth send: log the time"),
+    0x0101A236: ("log_next_event", "Bluetooth events: count them"),
+    0x0101A646: ("log_sniff_entry", "BT sniff SysTick: log the interval"),
+}
 
-def compile_cave(work: Path, extra_cflags: list[str] | None = None) -> tuple[bytes, dict[str, int]]:
+
+def compile_cave(work: Path, extra_cflags: list[str] | None = None,
+                 extra_sources: tuple[str, ...] = ()) -> tuple[bytes, dict[str, int]]:
     objs = []
-    for src in ("elite.c", "hooks.S"):
+    for src in ("elite.c", "hooks.S", *extra_sources):
         o = work / (src + ".o")
         flags = CC + (extra_cflags or [] if src.endswith(".c") else [])
         subprocess.run(flags + ["-c", str(SRC / src), "-o", str(o)], check=True)
@@ -96,12 +109,13 @@ def compile_cave(work: Path, extra_cflags: list[str] | None = None) -> tuple[byt
     return binf.read_bytes(), syms
 
 
-def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
+def build_profile(raw: bytes, stock_app: bytes, profile_name: str, radio_log: bool = False) -> dict:
     prof = PROFILES[profile_name]
     app = bytearray(stock_app)
 
     with tempfile.TemporaryDirectory() as td:
-        cave, syms = compile_cave(Path(td), prof["cflags"])
+        cave, syms = compile_cave(Path(td), prof["cflags"],
+                                  RADIO_LOG_SOURCES if radio_log else ())
     print(f"[{profile_name}] cave: {len(cave)} bytes at {cp.CAVE:#010x}")
     for s in ("elite_bt_mode", "elite_boot_select", "elite_tick_select",
               "elite_keep_reboot", "elite_get_bdaddr", "elite_write_pairing_slot",
@@ -266,6 +280,10 @@ def build_profile(raw: bytes, stock_app: bytes, profile_name: str) -> dict:
          "flash access: let a light transfer finish first"),
         *prof.get("extra_hooks", []),
     ]
+    if radio_log:
+        hook_specs = [h for h in hook_specs if h[0] not in RADIO_LOG_HOOKS]
+        hook_specs += [(addr, thumb_bl(addr, syms[sym]), what)
+                       for addr, (sym, what) in RADIO_LOG_HOOKS.items()]
 
     for addr, new, what in hook_specs:
         cp.apply_patch_bytes(app, addr, new, what, expected_len=len(new))
@@ -368,7 +386,12 @@ def main() -> int:
                          "(e.g. dist/u2bt-controller-v2.02-elite.patch.json)")
     ap.add_argument("-o", "--output", type=Path, help="write repacked section-1 .dat")
     ap.add_argument("--app-out", type=Path, help="also write patched plaintext app")
+    ap.add_argument("--radio-log", action="store_true",
+                    help="test build that logs Bluetooth timing (read it with "
+                         "tools/u2bt_radio_log.py); only with -o/--app-out")
     a = ap.parse_args()
+    if a.radio_log and a.export_patch:
+        ap.error("--radio-log cannot be combined with --export-patch")
 
     raw = cp.fetch_stock_dat(cache_path=DEFAULT_CACHE) if a.fetch else cp.load_stock_dat(a.base)
     stock_app = cp.validate_stock_dat(raw)
@@ -403,7 +426,7 @@ def main() -> int:
               f"default xbox={DEFAULT_XBOX})")
         chosen = built[a.xbox]
     else:
-        chosen = build_profile(raw, stock_app, a.xbox)
+        chosen = build_profile(raw, stock_app, a.xbox, a.radio_log)
 
     if a.output:
         cp.atomic_write_bytes(a.output, chosen["out_dat"])
