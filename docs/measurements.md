@@ -59,12 +59,16 @@ Stock: controller v2.02, receiver v1.03. v1.2.0: both devices with custom firmwa
 | | v1.2.0 | **125** | **125** | **125** | 0 | 8 ms |
 | **Bluetooth, Switch** | Stock | 76 | 76 | 76 | 34 | 45 ms |
 | | v1.2.0 | **132** | **132** | **132** | 10 | 15 ms |
+| **Bluetooth, Switch** (on a Switch 1) | v1.3.0, test build | 189 | not measured | not measured | about 10 | 10 ms |
+| **Bluetooth, Switch** (on a Switch 2) | v1.3.0, test build | 187 | not measured | not measured | about 12 | 11 ms |
 | **Bluetooth, D-Input** | v1.2.0 *(not in stock)* | 132 | 132 | 132 | 9.7 | 15 ms |
 | **Bluetooth, Xbox** | v1.2.0 *(not in stock)* | 132 | 132 | – | 9.5 | 15 ms |
 
 - **XInput:** Linux hides reports in which nothing changed, so only the others are counted. That makes both columns the same, and the real report rate can be higher.
 - **2.4G Switch on stock** was not measured: the 83 follows from the 12 ms timer in its firmware. The stock receiver picks XInput by itself on a PC.
-- **Bluetooth Switch mode** is about a PC. A Switch chooses the Bluetooth timing itself, so the rate there can be different. It has not been measured.
+- **Bluetooth, Switch** without a console name is about a PC. Stock was not measured on a console.
+- **Bluetooth on a Switch 1 and Switch 2** was measured once each on 31 December 2026, for 2 and 3 minutes of normal play. Both run the connection at 5 ms (200 Hz), while a PC uses the 7.5 ms the controller asks for. About 4–5% of the reports are skipped because the previous one is still waiting to be sent. A report waits 1.2 ms on average before the Bluetooth chip takes it.
+  - The numbers come from a [test build](u2bt-controller.md) (see "Building from source" there) that records the timing inside the controller, read with [`tools/u2bt_radio_log.py`](../tools/u2bt_radio_log.py). It cannot see the radio itself, so packets that had to be sent again do not show. The results are not in `measurements.json`.
 - **Rumble over Bluetooth on Linux:** with 20 rumble commands per second, the rate drops to about 90 reports per second. Measured with an older version.
 
 ## Stick Resolution
