@@ -108,12 +108,21 @@ Measured during development, each time just before and after the change. "Before
 | | | Reports/s in wired D-Input | **977** | 969 |
 | | Wired reports timed to the host | Reports/s in Switch 1 mode | 120.5 | **125** |
 | | Stick freeze workaround | Freezes in 5 minutes of wired D-Input | up to 6 | **0** |
+| | Gyro requests timed to Bluetooth reports *(v1.4.0)* | Age of the gyro data in Switch 2 mode, average | 1.9 ms | **0.9 ms** |
+| | | Same, 90% within | 3.3 ms | **1.3 ms** |
+| | Gyro drift fixes *(v1.4.0, one run)* | Drift at rest in wired Switch 2 mode | 0.7°/s | **0.03°/s** |
+| | | Tilt error after turning 90° and back, 5 times | 10–12° | **0.6–0.8°** |
 | **U2BT** | No skipped wired reports | Reports/s in D-Input | 302 | **334** |
 | | | New stick data/s in XInput | 262 | **324** |
 | | No repeated stick values | Repeats in wired D-Input | 15% | **0%** |
 | | No waiting for the lights | Reports/s in 2.4G D-Input | 227 | **246** |
 | | Later stick requests | Stick delay, wired *(calculated)* | 7.2 ms *(stock)* | **2.8 ms** |
 | | | Stick delay, Bluetooth *(calculated)* | 18.5 ms *(stock)* | **5.1 ms** |
+
+The gyro rows are from one U2W, and the sensor differs per controller:
+
+- **Age of the gyro data:** counted by the controller itself in a [test build](../tools/u2w_imu_log.py) that switches between the old and new timing, about 3500 reports each. It runs from the moment the controller has the newest sample until it makes the report, so it is not the total delay. In 8BitDo mode the old timing gave 2.0 ms and the new one should give 1.1–1.8 ms: requests 2.5 and 3 ms ahead were measured, and the firmware uses 2.75.
+- **Drift and tilt error:** measured on a table with [`tools/rotation_check.py`](../tools/rotation_check.py), 5 times to the right and 5 times to the left. Only up/down and roll can be checked, because gravity does not show left/right. "Before" already had the fix for fast turns, which these slow turns do not need. Most of the drift came from the zero offset of the sensor.
 
 The stick delays come from running the firmware code in an emulator with a model of the stick chip. They have not been measured on a controller.
 
