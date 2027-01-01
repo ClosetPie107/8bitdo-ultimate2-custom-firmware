@@ -454,7 +454,7 @@ int main(void) {
     mock_sys_tick += 80000u;
     s2_send_input_report();
     assert(test_get_bits(last_noti_buf, 132u, 8u) >= 4u && test_get_bits(last_noti_buf, 132u, 8u) <= 6u);
-    assert(g_s2_test_state.scratch.imu.q[3] > 3000 && g_s2_test_state.scratch.imu.q[3] < 6000);
+    assert(g_s2_test_state.scratch.imu.q[3] > 48000 && g_s2_test_state.scratch.imu.q[3] < 96000);
     /* Verify 32-bit system timer rollover produces a normal 4..5 tick delta, not 255. */
     mock_sys_tick = 0xffff0000u;
     g_s2_test_state.scratch.imu.valid = 0u;
@@ -466,6 +466,51 @@ int main(void) {
         assert(dt_wrap >= 4u && dt_wrap <= 5u);
     }
     printf("PASS: 40-byte Switch 2 motion packing, quaternion, and timer rollover verified!\n");
+
+    /* 6b2. The gyro fields end at 500 dps, the quaternion does not: 1800 dps for 50 ms is 90 degrees. */
+    {
+        static const int16_t yaw[2] = { 29491, -29491 }; /* 1800 dps */
+        for (unsigned d = 0; d < 2u; d++) {
+            mock_imu[3] = 0; mock_imu[4] = 0; mock_imu[5] = yaw[d];
+            g_s2_test_state.scratch.imu.valid = 0u;
+            s2_send_input_report();
+            for (unsigned i = 0; i < 10u; i++) {
+                mock_sys_tick += 80000u;
+                s2_send_input_report();
+            }
+            int32_t w = g_s2_test_state.scratch.imu.q[0];
+            int32_t z = g_s2_test_state.scratch.imu.q[3];
+            if (d) z = -z;
+            assert(w > 11760000 && w < 11968000 && z > 11760000 && z < 11968000); /* cos/sin(45 deg) * 2^24 = 11863283 */
+            assert(test_sext(test_get_bits(last_noti_buf, 295u, 15u), 15u) == (d ? -16384 : 16383));
+            assert(test_sext(test_get_bits(last_noti_buf, 382u, 15u), 15u) == (d ? -16384 : 16383));
+        }
+    }
+    printf("PASS: Rotation above 500 dps is not clipped in the quaternion!\n");
+
+    /* 6b3. Motion that cancels out leaves no rotation: rounding down in each step once added up to
+     * 5 degrees in these 30 s. Every sample is followed by its opposite. */
+    {
+        uint32_t lfsr = 0xace1u;
+        g_s2_test_state.scratch.imu.valid = 0u;
+        s2_send_input_report();
+        for (unsigned i = 0; i < 6000u; i++) {
+            for (unsigned k = 3u; k < 6u; k++) {
+                if (i & 1u) {
+                    mock_imu[k] = (int16_t)-mock_imu[k];
+                } else {
+                    lfsr = (lfsr >> 1) ^ (0xb400u & (0u - (lfsr & 1u)));
+                    mock_imu[k] = (int16_t)((int32_t)(lfsr & 31u) - 16); /* +-1 dps */
+                }
+            }
+            mock_sys_tick += 80000u;
+            s2_send_input_report();
+        }
+        for (unsigned k = 1u; k < 4u; k++) { /* 0.1 degree */
+            assert(g_s2_test_state.scratch.imu.q[k] > -14641 && g_s2_test_state.scratch.imu.q[k] < 14641);
+        }
+    }
+    printf("PASS: The quaternion does not drift from rounding!\n");
 
     /* 6c. Common input report 0x05 on 0x000a when only its CCCD is enabled */
     g_s2_test_state.cccd_pro2[0] = 0u;

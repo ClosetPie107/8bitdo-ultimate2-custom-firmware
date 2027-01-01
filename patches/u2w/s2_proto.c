@@ -1329,7 +1329,7 @@ void s2_on_ble_disconnect(uint16_t tick, uint8_t pairing) {
 }
 
 /* =========================================================================
- * Switch 2 native 40-byte (0x28, hdr=0xf0) motion encoder + Q20 quaternion
+ * Switch 2 native 40-byte (0x28, hdr=0xf0) motion encoder + Q24 quaternion
  * ========================================================================= */
 
 static void s2_put_bits(uint8_t *buf, unsigned start, unsigned width, uint32_t val) {
@@ -1355,10 +1355,12 @@ static void s2_pack_motion(uint8_t rep[63], unsigned usb) {
     /* Rotate U2W IMU frame (+X=USB, +Y=Left, +Z=Up, ±8g, ±2000 dps) into
      * Switch 2 Pro 2 native frame (+X=Right, +Y=USB, +Z=Up, ±8g, ±500 dps). */
     int32_t accel[3] = { -(int32_t)u_ay, (int32_t)u_ax, (int32_t)u_az };
-    int32_t gyro[3]  = { -(int32_t)u_gy * 2, (int32_t)u_gx * 2, (int32_t)u_gz * 2 };
+    int32_t rate[3]  = { -(int32_t)u_gy * 2, (int32_t)u_gx * 2, (int32_t)u_gz * 2 };
+    int32_t gyro[3];
     for (unsigned i = 0; i < 3u; i++) {
         accel[i] = s2_clamp_i32(accel[i], -8192, 8191);
-        gyro[i]  = s2_clamp_i32(gyro[i], -16384, 16383);
+        /* The gyro fields end at 500 dps. The quaternion does not: integrate the full rate. */
+        gyro[i]  = s2_clamp_i32(rate[i], -16384, 16383);
     }
 
     uint32_t tick = CALL_GET_TICK();
@@ -1368,7 +1370,7 @@ static void s2_pack_motion(uint8_t rep[63], unsigned usb) {
     uint16_t t12;
     uint8_t dt8 = 5u;
     if (!s->scratch.imu.valid) {
-        s->scratch.imu.q[0] = 1 << 20;
+        s->scratch.imu.q[0] = 1 << 24;
         s->scratch.imu.q[1] = 0;
         s->scratch.imu.q[2] = 0;
         s->scratch.imu.q[3] = 0;
@@ -1392,39 +1394,39 @@ static void s2_pack_motion(uint8_t rep[63], unsigned usb) {
         t12 = s->scratch.imu.sample_time12;
         dt8 = step > 255u ? 255u : (uint8_t)step;
 
-        /* Integrate Q20 unit quaternion q = [w, x, y, z] using 32-bit math only,
-         * in sub-steps of <= 96 ticks (6.1 ms) so a late report never clips
-         * the per-step half-angle (<= 0.028 rad at 500 dps).
+        /* Integrate Q24 unit quaternion q = [w, x, y, z] using 32-bit math only,
+         * in sub-steps of <= 24 ticks (1.5 ms), so that the products below fit in 32 bits
+         * (half-angle per step <= 0.047 rad with all axes at 2000 dps).
          * 0.5 * (rad(500)/16384) * (1/15625) * 2^20 = 0.0178722 ~= 2343 / 131072. */
-        int32_t wx = (gyro[0] * 2343) >> 7;
-        int32_t wy = (gyro[1] * 2343) >> 7;
-        int32_t wz = (gyro[2] * 2343) >> 7;
+        int32_t wx = (rate[0] * 2343) >> 7;
+        int32_t wy = (rate[1] * 2343) >> 7;
+        int32_t wz = (rate[2] * 2343) >> 7;
         int32_t w = s->scratch.imu.q[0];
         int32_t x = s->scratch.imu.q[1];
         int32_t y = s->scratch.imu.q[2];
         int32_t z = s->scratch.imu.q[3];
         uint16_t left = dt_ticks;
         while (left != 0u) {
-            uint16_t n = left > 96u ? 96u : left;
+            uint16_t n = left > 24u ? 24u : left;
             left = (uint16_t)(left - n);
-            int32_t hx = (wx * (int32_t)n) >> 10;
-            int32_t hy = (wy * (int32_t)n) >> 10;
-            int32_t hz = (wz * (int32_t)n) >> 10;
-            int32_t w15 = w >> 5, x15 = x >> 5, y15 = y >> 5, z15 = z >> 5;
+            int32_t hx = (wx * (int32_t)n + 512) >> 10;
+            int32_t hy = (wy * (int32_t)n + 512) >> 10;
+            int32_t hz = (wz * (int32_t)n + 512) >> 10;
+            int32_t w15 = w >> 9, x15 = x >> 9, y15 = y >> 9, z15 = z >> 9;
 
-            w += (-x15 * hx - y15 * hy - z15 * hz) >> 15;
-            x += ( w15 * hx + y15 * hz - z15 * hy) >> 15;
-            y += ( w15 * hy - x15 * hz + z15 * hx) >> 15;
-            z += ( w15 * hz + x15 * hy - y15 * hx) >> 15;
+            w += (-x15 * hx - y15 * hy - z15 * hz) >> 11;
+            x += ( w15 * hx + y15 * hz - z15 * hy) >> 11;
+            y += ( w15 * hy - x15 * hz + z15 * hx) >> 11;
+            z += ( w15 * hz + x15 * hy - y15 * hx) >> 11;
 
-            /* One Newton-Raphson renormalization step in Q14: scale = 1.5 - 0.5*norm2 */
-            int32_t w14 = w >> 6, x14 = x >> 6, y14 = y >> 6, z14 = z >> 6;
-            int32_t norm2_q14 = (w14 * w14 + x14 * x14 + y14 * y14 + z14 * z14) >> 14;
-            int32_t scale_q14 = (3 << 13) - (norm2_q14 >> 1);
-            w = ((w >> 4) * scale_q14) >> 10;
-            x = ((x >> 4) * scale_q14) >> 10;
-            y = ((y >> 4) * scale_q14) >> 10;
-            z = ((z >> 4) * scale_q14) >> 10;
+            /* One Newton-Raphson renormalization step: q += q * (1 - norm2) / 2. Scaling q itself and
+             * rounding down cost ~7 Q20 units per step and component: a drift of up to ~0.4 deg/s. */
+            int32_t w14 = w >> 10, x14 = x >> 10, y14 = y >> 10, z14 = z >> 10;
+            int32_t err = ((1 << 28) - (w14 * w14 + x14 * x14 + y14 * y14 + z14 * z14)) >> 15;
+            w += (w14 * err) >> 4;
+            x += (x14 * err) >> 4;
+            y += (y14 * err) >> 4;
+            z += (z14 * err) >> 4;
         }
         s->scratch.imu.q[0] = w;
         s->scratch.imu.q[1] = x;
@@ -1439,9 +1441,10 @@ static void s2_pack_motion(uint8_t rep[63], unsigned usb) {
         s->scratch.imu.q[3],
         s->scratch.imu.q[0],
     };
-    unsigned omit = 3u;
-    int32_t best = qc[3] < 0 ? -qc[3] : qc[3];
-    for (unsigned i = 0; i < 3u; i++) {
+    unsigned omit = 0u;
+    int32_t best = -1;
+    for (unsigned k = 3u; k < 7u; k++) {    /* q3 first: it wins a tie */
+        unsigned i = k & 3u;
         int32_t a = qc[i] < 0 ? -qc[i] : qc[i];
         if (a > best) {
             best = a;
@@ -1478,7 +1481,7 @@ static void s2_pack_motion(uint8_t rep[63], unsigned usb) {
     /* Smallest-three, scaled to the largest component (as in SDL's Switch 2
      * decoder): send the other three as Q20 ratios to the omitted largest one,
      * biased by +2^20 into [0, 2^21-1]. Shift-subtract division: |c| <= best,
-     * best >= 2^19. */
+     * best >= 2^23. */
     for (unsigned k = 0; k < 3u; k++) {
         int32_t c = qc[(sel + k) & 3u];
         uint32_t num = (uint32_t)(c < 0 ? -c : c);

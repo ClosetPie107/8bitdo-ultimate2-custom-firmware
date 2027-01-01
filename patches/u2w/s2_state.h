@@ -67,7 +67,7 @@ typedef struct {
             uint8_t pending_host_addr[6];
         } pair;
         struct {
-            int32_t q[4];          /* Q20 unit quaternion [w, x, y, z] */
+            int32_t q[4];          /* Q24 unit quaternion [w, x, y, z] */
             uint16_t last_tick16;  /* (REG_SYSTEM_TICK >> 10), 15625 Hz */
             uint16_t sample_time12;/* 12-bit ~960 Hz accumulated motion timestamp */
             uint16_t sample_frac;  /* Q16 fractional accumulator for 960 Hz */
