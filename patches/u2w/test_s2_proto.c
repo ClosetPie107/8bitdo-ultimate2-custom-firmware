@@ -161,10 +161,8 @@ static uint32_t test_get_bits(const uint8_t *buf, unsigned start, unsigned width
                | ((uint32_t)buf[(start >> 3) + 3] << 24);
     return (w >> (start & 7u)) & ((1u << width) - 1u);
 }
-
-static int32_t test_sext(uint32_t v, unsigned width) {
-    uint32_t sign = 1u << (width - 1u);
-    return (v & sign) ? (int32_t)(v | ~(sign - 1u)) : (int32_t)v;
+static int test_accel(const uint8_t *rep, unsigned axis) {
+    return (int16_t)(rep[0x21u + 4u * axis] | rep[0x22u + 4u * axis] << 8);
 }
 
 static uint32_t test_u32(const uint8_t *p) {
@@ -433,42 +431,41 @@ int main(void) {
     assert(last_noti_buf[4] == 0x00u);
     printf("PASS: H2/H3/H4/M3 input report mapping verified!\n");
 
-    /* 6b. Verify 40-byte (0x28, hdr=0xf0) motion encoding and quaternion integration */
+    /* 6b. Verify 30-byte (0x1e) motion encoding and quaternion integration */
     mock_imu[0] = -526; mock_imu[1] = -100; mock_imu[2] = 4120; /* u2w accel */
     mock_imu[3] = 200;  mock_imu[4] = -300; mock_imu[5] = 400;  /* u2w gyro */
     mock_sys_tick = 160000u; /* 10 ms; the first report covers 5 ms */
     g_s2_test_state.scratch.imu.valid = 0u;
     s2_send_input_report();
-    assert(last_noti_buf[0x0e] == 0x28u);
-    assert(test_get_bits(last_noti_buf, 140u, 8u) == 0xf0u);
-    assert(test_sext(test_get_bits(last_noti_buf, 220u, 14u), 14u) == 100);  /* s2_ax = -u_ay */
-    assert(test_sext(test_get_bits(last_noti_buf, 234u, 14u), 14u) == -526); /* s2_ay = +u_ax */
-    assert(test_sext(test_get_bits(last_noti_buf, 248u, 14u), 14u) == 4120); /* s2_az = +u_az */
-    assert(test_sext(test_get_bits(last_noti_buf, 263u, 15u), 15u) == 600);  /* s2_gx = -2*u_gy */
-    assert(test_sext(test_get_bits(last_noti_buf, 279u, 15u), 15u) == 400);  /* s2_gy = +2*u_gx */
-    assert(test_sext(test_get_bits(last_noti_buf, 295u, 15u), 15u) == 800);  /* s2_gz = +2*u_gz */
-    assert(test_sext(test_get_bits(last_noti_buf, 310u, 13u), 13u) * 2 == 100);
-    assert(test_sext(test_get_bits(last_noti_buf, 397u, 14u), 14u) == 100);
-    assert(test_get_bits(last_noti_buf, 154u, 2u) == 0u); /* identity omits w (q3) */
+    assert(last_noti_buf[0x0e] == 0x1eu);
+    assert(last_noti_buf[0x11] == 0x00u && last_noti_buf[0x12] == 0x0cu);
+    assert(last_noti_buf[0x13] == 0u); /* identity omits w (q3) */
+    assert(test_accel(last_noti_buf, 0u) == 100 && test_accel(last_noti_buf, 1u) == -526 && /* -u_ay, +u_ax, +u_az */
+           test_accel(last_noti_buf, 2u) == 4120);
+    for (unsigned i = 0x2b; i < 63u; i++) assert(last_noti_buf[i] == 0u);
+    mock_imu[0] = 32767; mock_imu[1] = -32768; mock_imu[2] = -32768; /* 8 g; -(-32768) does not fit */
+    s2_send_input_report();
+    assert(test_accel(last_noti_buf, 0u) == 32767 && test_accel(last_noti_buf, 1u) == 32767 &&
+           test_accel(last_noti_buf, 2u) == -32768);
     /* Advance 5 ms (80000 ticks @ 16 MHz) with pure +Z yaw rotation */
     mock_imu[3] = 0; mock_imu[4] = 0; mock_imu[5] = 1638; /* ~100 deg/s yaw */
     mock_sys_tick += 80000u;
     s2_send_input_report();
-    assert(test_get_bits(last_noti_buf, 132u, 8u) >= 3u && test_get_bits(last_noti_buf, 132u, 8u) <= 4u);
+    assert(last_noti_buf[0x10] >> 4 >= 3 && last_noti_buf[0x10] >> 4 <= 4);
     assert(g_s2_test_state.scratch.imu.q[3] > 48000 && g_s2_test_state.scratch.imu.q[3] < 96000);
-    /* Verify 32-bit system timer rollover produces a normal 3..4 tick delta, not 255. */
+    /* Verify 32-bit system timer rollover produces a normal 3..4 tick delta, not 15. */
     mock_sys_tick = 0xffff0000u;
     g_s2_test_state.scratch.imu.valid = 0u;
     s2_send_input_report();
     mock_sys_tick = (uint32_t)(0xffff0000u + 80000u); /* wraps past 2^32 */
     s2_send_input_report();
     {
-        uint32_t dt_wrap = test_get_bits(last_noti_buf, 132u, 8u);
+        uint32_t dt_wrap = test_get_bits(last_noti_buf, 132u, 4u);
         assert(dt_wrap >= 3u && dt_wrap <= 4u);
     }
-    printf("PASS: 40-byte Switch 2 motion packing, quaternion, and timer rollover verified!\n");
+    printf("PASS: 30-byte Switch 2 motion packing, quaternion, and timer rollover verified!\n");
 
-    /* 6b2. The gyro fields end at 500 dps, the quaternion does not: 1800 dps for 50 ms is 90 degrees. */
+    /* 6b2. A real gyro field ends at 500 dps, the quaternion does not: 1800 dps for 50 ms is 90 degrees. */
     {
         static const int16_t yaw[2] = { 29491, -29491 }; /* 1800 dps */
         for (unsigned d = 0; d < 2u; d++) {
@@ -483,8 +480,6 @@ int main(void) {
             int32_t z = g_s2_test_state.scratch.imu.q[3];
             if (d) z = -z;
             assert(w > 11760000 && w < 11968000 && z > 11760000 && z < 11968000); /* cos/sin(45 deg) * 2^24 = 11863283 */
-            assert(test_sext(test_get_bits(last_noti_buf, 295u, 15u), 15u) == (d ? -16384 : 16383));
-            assert(test_sext(test_get_bits(last_noti_buf, 382u, 15u), 15u) == (d ? -16384 : 16383));
         }
     }
     printf("PASS: Rotation above 500 dps is not clipped in the quaternion!\n");
@@ -522,7 +517,7 @@ int main(void) {
             s2_send_input_report();
             uint32_t now = test_get_bits(last_noti_buf, 120u, 12u);
             uint32_t step = (now - last) & 0xfffu;
-            assert(step == test_get_bits(last_noti_buf, 132u, 8u));
+            assert(step == test_get_bits(last_noti_buf, 132u, 4u));
             sum += step;
             last = now;
         }

@@ -1331,7 +1331,7 @@ void s2_on_ble_disconnect(uint16_t tick, uint8_t pairing) {
 }
 
 /* =========================================================================
- * Switch 2 native 40-byte (0x28, hdr=0xf0) motion encoder + Q24 quaternion
+ * Switch 2 native 30-byte (0x1e) motion encoder + Q24 quaternion
  * ========================================================================= */
 
 static void s2_put_bits(uint8_t *buf, unsigned start, unsigned width, uint32_t val) {
@@ -1379,19 +1379,19 @@ S2_OFFSET_CODE static void s2_gyro_offset(int32_t g[6]) {
     for (unsigned i = 0; i < 3u; i++) g[i] -= o->offset[i];
 }
 
-static void s2_pack_motion(uint8_t rep[63], unsigned usb) {
+static void s2_pack_motion(uint8_t rep[63]) {
     s2_state_t *s = S2_STATE;
     int16_t u_ax, u_ay, u_az, u_gx, u_gy, u_gz;
     CALL_GET_IMU(&u_ax, &u_ay, &u_az, &u_gx, &u_gy, &u_gz);
 
     /* Rotate U2W IMU frame (+X=USB, +Y=Left, +Z=Up, ±8g, ±2000 dps) into
-     * Switch 2 Pro 2 native frame (+X=Right, +Y=USB, +Z=Up, ±8g, ±500 dps). */
+     * Switch 2 Pro 2 native frame (+X=Right, +Y=USB, +Z=Up). */
     int32_t rate[6] = { -(int32_t)u_gy, (int32_t)u_gx, (int32_t)u_gz, -(int32_t)u_ay, (int32_t)u_ax, (int32_t)u_az };
     int32_t *accel = &rate[3];
     s2_gyro_offset(rate);
     for (unsigned i = 0; i < 3u; i++) {
         rate[i] *= 2;
-        accel[i] = s2_clamp_i32(accel[i], -8192, 8191);
+        accel[i] = s2_clamp_i32(accel[i], -32768, 32767);
     }
 
     uint32_t tick = CALL_GET_TICK();
@@ -1416,7 +1416,6 @@ static void s2_pack_motion(uint8_t rep[63], unsigned usb) {
     s->scratch.imu.sample_frac = (uint16_t)(acc & 0xffffu);
     s->scratch.imu.sample_time12 = (uint16_t)((s->scratch.imu.sample_time12 + step) & 0xfffu);
     uint16_t t12 = s->scratch.imu.sample_time12;
-    uint32_t dt8 = step; /* at most 80 */
 
     /* Integrate Q24 unit quaternion q = [w, x, y, z] using 32-bit math only,
      * in sub-steps of <= 24 ticks (1.5 ms), so that the products below fit in 32 bits
@@ -1468,36 +1467,25 @@ static void s2_pack_motion(uint8_t rep[63], unsigned usb) {
     /* Selector 0 omits q3 (w), 1 omits q0 (x), 2 omits q1 (y), 3 omits q2 (z). */
     unsigned sel = (omit + 1u) & 3u;
 
-    /* BLE: 40-byte form, Q20 ratios in 21-bit fields from bit 157.
-     * USB: 30-byte compact form (linux-switch2 PROTOCOL.md 26-28): u12 time + u4 delta,
-     * constant 0x0c00, selector, then 25-bit ratios at bits 161/192/223 (31-bit stride),
-     * accel s16 at rep[0x21]/[0x25]/[0x29]. The remaining fields (mid16, U0, U1,
-     * slow_u10) carry no gyro rate and stay zero; the console integrates the quaternion. */
-    unsigned qbits = 21u, qstart = 157u, qstride = 21u;
+    /* 30-byte compact form (linux-switch2 PROTOCOL.md 26-28): u12 time + u4 delta, constant 0x0c00, selector,
+     * then 25-bit ratios at bits 161/192/223 and accel s16 at rep[0x21]/[0x25]/[0x29]. The remaining fields
+     * (mid16, U0, U1, slow_u10) stay zero. A genuine Pro Controller 2 sends this form over USB, and over BLE
+     * when 4-6 ticks (5-7.5 ms) have passed since the last report; its 40-byte forms are for longer steps. */
+    rep[0x0e] = 0x1eu;
     rep[0x0f] = (uint8_t)t12;
-    if (usb) {
-        qbits = 25u; qstart = 161u; qstride = 31u;
-        rep[0x0e] = 0x1eu;
-        rep[0x10] = (uint8_t)((t12 >> 8) | ((dt8 > 15u ? 15u : dt8) << 4));
-        rep[0x12] = 0x0cu;
-        rep[0x13] = (uint8_t)sel;
-    } else {
-        rep[0x0e] = 0x28u;
-        rep[0x10] = (uint8_t)((t12 >> 8) | (dt8 << 4));
-        rep[0x11] = (uint8_t)(dt8 >> 4);
-        rep[0x12] = 0x0fu;
-        rep[0x13] = (uint8_t)(0x03u | (sel << 2));
-    }
+    rep[0x10] = (uint8_t)((t12 >> 8) | ((step > 15u ? 15u : step) << 4));
+    rep[0x12] = 0x0cu;
+    rep[0x13] = (uint8_t)sel;
 
     /* Smallest-three, scaled to the largest component (as in SDL's Switch 2
-     * decoder): send the other three as Q20 ratios to the omitted largest one,
-     * biased by +2^20 into [0, 2^21-1]. Shift-subtract division: |c| <= best,
+     * decoder): send the other three as Q24 ratios to the omitted largest one,
+     * biased by +2^24 into [0, 2^25-1]. Shift-subtract division: |c| <= best,
      * best >= 2^23. */
     for (unsigned k = 0; k < 3u; k++) {
         int32_t c = qc[(sel + k) & 3u];
         uint32_t num = (uint32_t)(c < 0 ? -c : c);
         uint32_t ratio = 0u;
-        for (unsigned b = 0; b < qbits; b++) {
+        for (unsigned b = 0; b < 25u; b++) {
             ratio <<= 1;
             if (num >= (uint32_t)best) {
                 num -= (uint32_t)best;
@@ -1505,34 +1493,11 @@ static void s2_pack_motion(uint8_t rep[63], unsigned usb) {
             }
             num <<= 1;
         }
-        int32_t r = c < 0 ? -(int32_t)ratio : (int32_t)ratio;
-        int32_t raw = s2_clamp_i32(r + (1 << (qbits - 1u)), 0, (1 << qbits) - 1);
-        s2_put_bits(rep, qstart + k * qstride, qbits, (uint32_t)raw);
-    }
-    if (usb) {
-        for (unsigned k = 0; k < 3u; k++) {
-            rep[0x21u + 4u * k] = (uint8_t)accel[k];
-            rep[0x22u + 4u * k] = (uint8_t)(accel[k] >> 8);
-        }
-        return;
-    }
-
-    /* A0 (s14), G2 (s15), A1 (s13 x 2), G3 (s15), A2 (s14) */
-    static const struct { uint8_t start; uint8_t stride; uint8_t width; uint8_t src; } kMotion[] S2_EXT_DATA = {
-        { 0u, 14u, 14u, 0u }, /* A0 */
-        { 43u, 16u, 15u, 1u }, /* G2 */
-        { 90u, 13u, 13u, 2u }, /* A1 (a >> 1) */
-        { 130u, 16u, 15u, 1u }, /* G3 */
-        { 177u, 14u, 14u, 0u }, /* A2 */
-    };
-    for (unsigned m = 0; m < 5u; m++) {
-        for (unsigned k = 0; k < 3u; k++) {
-            /* These fields end at 500 dps; the quaternion has the full rate. */
-            int32_t v = kMotion[m].src == 1u ? s2_clamp_i32(rate[k], -16384, 16383)
-                      : (kMotion[m].src == 2u ? (accel[k] >> 1) : accel[k]);
-            s2_put_bits(rep, (220u + kMotion[m].start) + k * kMotion[m].stride,
-                        kMotion[m].width, (uint32_t)v);
-        }
+        int32_t raw = (1 << 24) + (c < 0 ? -(int32_t)ratio : (int32_t)ratio);
+        if (raw > (1 << 25) - 1) raw = (1 << 25) - 1;
+        s2_put_bits(rep, 161u + k * 31u, 25u, (uint32_t)raw);
+        rep[0x21u + 4u * k] = (uint8_t)accel[k];
+        rep[0x22u + 4u * k] = (uint8_t)(accel[k] >> 8);
     }
 }
 
@@ -1692,7 +1657,7 @@ int s2_send_input_report(void) {
     rep[0x0b] = (s->enabled_features & S2_FEATURE_RUMBLE) ? 0x38u : 0x30u;
 
     if ((s->enabled_features & S2_FEATURE_MOTION) && s->pairing_stage == 0u) {
-        s2_pack_motion(rep, usb);
+        s2_pack_motion(rep);
     }
 
     if (usb) {
