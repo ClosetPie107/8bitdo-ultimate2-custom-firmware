@@ -15,6 +15,7 @@
 #include "s2_state.h"
 
 s2_state_t g_s2_test_state;
+s2_offset_t s2_offset_ram;
 
 static uint16_t last_noti_handle;
 static uint8_t  last_noti_buf[128];
@@ -435,7 +436,7 @@ int main(void) {
     /* 6b. Verify 40-byte (0x28, hdr=0xf0) motion encoding and quaternion integration */
     mock_imu[0] = -526; mock_imu[1] = -100; mock_imu[2] = 4120; /* u2w accel */
     mock_imu[3] = 200;  mock_imu[4] = -300; mock_imu[5] = 400;  /* u2w gyro */
-    mock_sys_tick = 160000u; /* 10 ms */
+    mock_sys_tick = 160000u; /* 10 ms; the first report covers 5 ms */
     g_s2_test_state.scratch.imu.valid = 0u;
     s2_send_input_report();
     assert(last_noti_buf[0x0e] == 0x28u);
@@ -474,7 +475,7 @@ int main(void) {
             mock_imu[3] = 0; mock_imu[4] = 0; mock_imu[5] = yaw[d];
             g_s2_test_state.scratch.imu.valid = 0u;
             s2_send_input_report();
-            for (unsigned i = 0; i < 10u; i++) {
+            for (unsigned i = 0; i < 9u; i++) { /* the first report covers 5 ms too */
                 mock_sys_tick += 80000u;
                 s2_send_input_report();
             }
@@ -492,6 +493,7 @@ int main(void) {
      * 5 degrees in these 30 s. Every sample is followed by its opposite. */
     {
         uint32_t lfsr = 0xace1u;
+        mock_imu[3] = 0; mock_imu[4] = 0; mock_imu[5] = 0;
         g_s2_test_state.scratch.imu.valid = 0u;
         s2_send_input_report();
         for (unsigned i = 0; i < 6000u; i++) {
@@ -527,6 +529,52 @@ int main(void) {
         assert(sum >= 7980u && sum <= 8005u);
     }
     printf("PASS: The motion clock runs at 800 Hz!\n");
+
+    /* 6b5. The zero offset of the gyro is learned while the controller lies still, and only then. */
+    {
+        enum { STILL, TREMBLE, TILT, SLOW_TURN, FIRST, AFTER_TURN, CASES };
+        for (unsigned c = 0; c < CASES; c++) {
+            if (c != AFTER_TURN) memset(&s2_offset_ram, 0, sizeof(s2_offset_ram));
+            g_s2_test_state.scratch.imu.valid = 0u;
+            uint32_t lfsr = 0xace1u;
+            for (unsigned i = 0; i < (c == FIRST ? 511u : 3000u); i++) {
+                int32_t noise[6];
+                for (unsigned k = 0; k < 6u; k++) {
+                    lfsr = (lfsr >> 1) ^ (0xb400u & (0u - (lfsr & 1u)));
+                    noise[k] = (int32_t)(lfsr & 7u) - 3; /* -3..4: 0.5 on average */
+                }
+                mock_imu[0] = (int16_t)(-470 + noise[0] * 2);
+                mock_imu[1] = (int16_t)(noise[1] * 2);
+                mock_imu[2] = (int16_t)(4190 + noise[2] * 2);
+                mock_imu[3] = (int16_t)(-7 + noise[3]);
+                mock_imu[4] = (int16_t)(-4 + noise[4]);
+                mock_imu[5] = (int16_t)(8 + noise[5]);
+                if (c == TREMBLE && i % 200u == 0u) mock_imu[3] = 20;       /* 1.6 deg/s, once per second */
+                if (c == TILT) mock_imu[0] = (int16_t)(-470 + (int)(i / 4u)); /* 3.5 deg/s, seen by the accelerometer */
+                if (c == SLOW_TURN) mock_imu[5] = (int16_t)(60 + noise[5]); /* 3.7 deg/s flat on a turntable */
+                if (c == AFTER_TURN && i < 1500u) mock_imu[5] = (int16_t)((i & 255u) * 64u);
+                mock_sys_tick += 80000u;
+                s2_send_input_report();
+            }
+            const int32_t *o = s2_offset_ram.offset; /* x = -u2w y, y = u2w x, z = u2w z */
+            int learned = o[0] >= 3 && o[0] <= 4 && o[1] >= -7 && o[1] <= -6 && o[2] >= 8 && o[2] <= 9;
+            if (c == STILL || c == AFTER_TURN) assert(learned);
+            else if (c == SLOW_TURN) assert(o[2] == 0);
+            else assert(o[0] == 0 && o[1] == 0 && o[2] == 0);
+        }
+        /* A controller at rest no longer turns: 3000 more samples leave less than a degree */
+        g_s2_test_state.scratch.imu.valid = 0u;
+        mock_imu[3] = -7; mock_imu[4] = -4; mock_imu[5] = 8;
+        for (unsigned i = 0; i < 3000u; i++) {
+            mock_sys_tick += 80000u;
+            s2_send_input_report();
+        }
+        for (unsigned k = 1u; k < 4u; k++) { /* 15 s; was 7.3 degrees around z */
+            assert(g_s2_test_state.scratch.imu.q[k] > -146410 && g_s2_test_state.scratch.imu.q[k] < 146410);
+        }
+        memset(&s2_offset_ram, 0, sizeof(s2_offset_ram));
+    }
+    printf("PASS: The gyro zero offset is learned at rest, and only at rest!\n");
 
     /* 6c. Common input report 0x05 on 0x000a when only its CCCD is enabled */
     g_s2_test_state.cccd_pro2[0] = 0u;
@@ -1046,7 +1094,7 @@ int main(void) {
         g_s2_test_state.enabled_features = 0xffu;
         g_s2_test_state.scratch.imu.valid = 0u;
         mock_imu[0] = -526; mock_imu[1] = -100; mock_imu[2] = 4120;
-        mock_imu[3] = 0; mock_imu[4] = 0; mock_imu[5] = 1638; /* ~100 deg/s yaw */
+        mock_imu[3] = 0; mock_imu[4] = 0; mock_imu[5] = 0;
         mock_sys_tick = 1000u << 10;
         g_s2_usb_test_state.last_tick = 0u;
         usb_calls = 0;
@@ -1059,6 +1107,7 @@ int main(void) {
         assert((int16_t)(last_usb[0x25] | last_usb[0x26] << 8) == -526);  /* +Y = +u_ax */
         assert((int16_t)(last_usb[0x29] | last_usb[0x2a] << 8) == 4120);  /* +Z = +u_az */
         assert(last_usb[0x2b] == 0u && last_usb[0x2c] == 0u && last_usb[0x2d] == 0u);
+        mock_imu[5] = 1638; /* ~100 deg/s yaw */
         mock_sys_tick += (S2_USB_REPORT_TICKS - 1u) << 10;
         s2_usb_poll();
         assert(usb_calls == 1);

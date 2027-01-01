@@ -113,9 +113,10 @@ RF_CODE static void rf_diag_pass(int new_frame) {
 #endif
 
 RF_CODE void s2_rf_combo_init(void) {
-#ifdef S2_RF_DIAG
-    for (uint32_t i = 0; i < sizeof(rf_combo_ram); i++) ((volatile uint8_t *)&rf_combo_ram)[i] = 0u;
-#endif
+#if !defined(HOST_TEST) && !defined(SW1_MODE)
+    extern void stock_fill_bytes(void *dst, uint8_t value, uint32_t len);
+    stock_fill_bytes(&s2_offset_ram, 0u, sizeof(s2_offset_ram) + sizeof(rf_combo_ram));    /* next to each other */
+#else
     rf_combo_ram.cap = 0u;
     rf_combo_ram.fresh = 0u;
     rf_combo_ram.inflight = 0u;
@@ -124,6 +125,7 @@ RF_CODE void s2_rf_combo_init(void) {
     rf_combo_ram.frames = 0u;
     rf_combo_ram.late = 0u;
     rf_combo_ram.scanned = 0u;
+#endif
 }
 
 RF_CODE static uint32_t rf_imu_poll_due(uint32_t elapsed);

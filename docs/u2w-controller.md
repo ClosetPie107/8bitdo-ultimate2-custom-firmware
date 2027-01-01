@@ -163,7 +163,7 @@ Put the controller in USB boot mode first, as above.
 
 - **Switch 2 BLE:** BLE 5.0 CSA #2 channel selection, 2M PHY, 5 ms (200 Hz) interval, `0x15` pairing handshake + LTK encryption with dual-sector flash bond persistence (`0x2b000` / `0x2c000`), native 40-byte `0x09` motion packing with fixed-point quaternion integration, HD Rumble 2 (handle `0x0012`), and UI vibration presets (`0x0A/02`).
 - **200 Hz reports to a Switch 2:** Bluetooth LE connections start with a limit of 27 bytes per packet, and the Switch 2 does not ask for more. A report takes 70 bytes with its headers, so it was split over three connection events, and a fourth stayed empty. The controller now asks for 70 bytes itself (`LL_LENGTH_REQ`, sent by stock code 1.1 s after connecting once its limit at `0x844a00` is above 27), and the console accepts. The TX FIFO (`0x844670`) keeps its 640 bytes, but as 8 entries of 80 instead of 16 of 40 ([`csa2.c`](../patches/u2w/csa2.c)). Right after a new pairing the console uses 15 ms, and switches to 5 ms by itself once you continue from the pairing screen.
-- **Switch 2 rotation:** The controller adds up the gyro into one rotation for the console. It uses the full 2000°/s of the sensor; up to v1.3.0 it stopped at 500°/s, so fast turns came up short. Rounding in that calculation also made the rotation drift by up to about 0.4°/s. The clock next to it runs at 800 Hz, like a real Pro Controller 2; it was 960 Hz, and a Switch 2 seems to use it for the turning speed, so gyro was about 17% too slow. [`tools/rotation_check.py`](../tools/rotation_check.py) checks the rotation against gravity in wired Switch 2 mode. What is left is the zero offset of the sensor itself (about 0.65°/s on the test controller), which is not removed.
+- **Switch 2 rotation:** The controller adds up the gyro into one rotation for the console. It uses the full 2000°/s of the sensor; up to v1.3.0 it stopped at 500°/s, so fast turns came up short. Rounding in that calculation also made the rotation drift by up to about 0.4°/s. The clock next to it runs at 800 Hz, like a real Pro Controller 2; it was 960 Hz, and a Switch 2 seems to use it for the turning speed, so gyro was about 17% too slow. [`tools/rotation_check.py`](../tools/rotation_check.py) checks the rotation against gravity in wired Switch 2 mode. The sensor itself also has a zero offset (about 0.65°/s on the test controller). The controller measures it whenever it lies completely still for about 3 seconds, removes it from the rotation, and keeps it until it turns off.
 - **Pairing that got stuck:** When a host connects in pairing mode, stock erases and rewrites the flash sector with its Bluetooth address (`0xd482` → `0xfa14`), which blocks the radio for 60–75 ms. A Switch 2 sends a packet every 15 ms and gives up after 6 without an answer, so pairing sometimes failed, and the controller stayed silent with its light on. Stock needs that write for the new address it makes for each pairing, but this firmware handles addresses itself, so it only wrote back the same data. The call is removed, and the controller now answers the first packet ([`hooks.s`](../patches/u2w/hooks.s)).
 - **Switch 1 Bluetooth (`--variant switch1`):** BLE HID over GATT as `057e:2009`, with `0x3F` simple reports, `0x30` full reports with IMU, and `0x21` subcommand replies. PC software such as Steam, SDL and Chromium can turn the IMU off (subcommand `0x40`) or go back to simple reports (`0x03`), until another app changes it again. Switch 1 slots use a different Bluetooth address than Switch 2 slots, so hosts do not reuse a cached GATT table.
 - **Bluetooth slots:** Pairing or changing a slot's mode gives that slot a new Bluetooth address. That is why a console paired to a slot no longer finds it after you pair the slot again with the other `--variant`.
@@ -213,6 +213,9 @@ cc -std=gnu99 -Wall -Wextra -Werror -DHOST_TEST patches/u2w/peer_uart.c \
 # Build a patched image (Xbox Elite 0b05 by default; add --xbox-series or --xbox-modern)
 python3 patches/u2w/build.py --base backups/u2w-stock-v1.10.image.bin --variant switch2
 
+# Check that the compiler did not make mistakes in s2_proto.c: simulates the machine code of the last switch2 build
+python3 patches/u2w/test_s2_target.py
+
 # Regenerate dist/ with all --xbox choices
 python3 patches/u2w/export_dist.py --base backups/u2w-stock-v1.10.image.bin \
     --variant switch2 --out dist/u2w-v1.10-switch2.patch.json
@@ -225,7 +228,7 @@ python3 patches/u2w/export_dist.py --base backups/u2w-stock-v1.10.image.bin \
     --variant switch1 --out dist/u2w-v1.10-switch1.patch.json
 ```
 
-> **Space:** the `switch2` build has only 16 bytes left in `.cave` and 4 in `.cave_ext`, and the `--usb-trace` debug build is currently 45 bytes too big to build.
+> **Space:** the `switch2` build has only 4 bytes left in `.cave` and 4 in `.cave_ext`, and the `--usb-trace` debug build is currently 45 bytes too big to build.
 
 > **GATT alignment note:** Switch 2 GATT declaration values share UUID bytes with their value attributes. Keep those UUID pointers word-aligned for the stock ATT lookup. When changing this layout, verify uncached Find Information, Read By Type (`0x2803` and a 128-bit characteristic UUID), and a direct declaration read on hardware.
 

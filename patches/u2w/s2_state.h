@@ -158,6 +158,18 @@ extern s2_usb_state_t g_s2_usb_test_state;
 #else
 #define S2_USB ((s2_usb_state_t *)0x00847f40u)
 #endif
+#ifndef SW1_MODE
+/* Gyro zero offset of the Switch 2 modes, 64 B reserved below rf_combo_ram (link.ld), cleared with it at start. */
+typedef struct {
+    int32_t  sum[6];
+    int32_t  first[6];
+    int32_t  offset[3];  /* 16.4 per deg/s, in the axes of the report */
+    uint32_t n;          /* still samples in a row */
+} s2_offset_t;
+typedef char s2_offset_fits_in_ram[sizeof(s2_offset_t) == 64u ? 1 : -1];
+extern s2_offset_t s2_offset_ram;
+#define S2_OFFSET (&s2_offset_ram)
+#endif
 /* Wired mode memory / console probe (8 B at the top of the wired reserve: the tail of the
  * switch2 S2_USB block, an 8 B reserve in switch1 links). */
 typedef struct {
