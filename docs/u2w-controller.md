@@ -182,7 +182,7 @@ Put the controller in USB boot mode first, as above.
 - **Linux BLE PnP ID fix:** Changes stock v1.10's invalid BLE PnP ID Vendor Source byte from `0x12` → `0x02` so BlueZ exposes `2dc8:6012` to `60-steam-input.rules`.
 - **12-bit sticks:** The stick chip sends averaged 12-bit ADC readings as 16-bit values (raw words at `0x846d48` and `0x846d4c`, `0x7fff` at rest). The stock D-Input report keeps only the top 8 bits. The Switch and Xbox reports are built from the top 12 bits of the raw words ([`stick12.h`](../patches/u2w/stick12.h)); the bits below that are mostly noise.
 - **Xbox BLE report formats:** `--xbox series` uses a 16-byte Xbox Series X|S (`045e:0b13`) descriptor based on ESP32-BLE-CompositeHID. `--xbox elite` (`045e:0b22`, fw 5.13+) matches the genuine Elite 2 report map (sticks, `Brake`/`Accelerator` triggers, sparse buttons, profile byte, paddle nibble). `--xbox elite-legacy` (`045e:0b05`) uses the 39-byte `8bitdo-ultimate-toolkit` report format with Apple Core Haptics quadratic / SDL linear rumble scaling and live 6-axis IMU in raw report `bytes 23–34`.
-- **Flashing safety & layout:** Verifies stock v1.10 (`SHA-256 43d8cd22...`), keeps the RISC-V peer image byte-identical, checks Telink CRC-32 + checksum, writes header sector `0x5000` last, and verifies every sector on read-back. Restoring replaces `[0x5000, 0x29000)` (including `.cave_tail` at `0x286b0` and `.cave_ext` at `0x28800`) while leaving bond/mode sectors (`0x2b000`/`0x2c000`) untouched.
+- **Flashing safety & layout:** Verifies stock v1.10 (`SHA-256 43d8cd22...`), keeps the RISC-V peer image byte-identical, checks Telink CRC-32 + checksum, writes header sector `0x5000` last, and verifies every sector on read-back. Restoring replaces `[0x5000, 0x2b000)` (including `.cave_tail` at `0x286b0` and `.cave_ext` at `0x28800`) while leaving bond/mode sectors (`0x2b000`/`0x2c000`) untouched.
 - **Hardware ID notes:** Radio MCU is **Telink TLSR8258** (QFN48, per [FCC ID `2AOWF-24GULT2` internal photos](https://fccid.io/2AOWF24GULT2/Internal-Photos/Internal-Photos-8068309)). Peer MCU is **WCH CH32X035** (stock v1.09/v1.10 handle UART4 at `0x40004c00` on IRQ 43, matching [CH32X035 SDK](https://github.com/openwch/ch32x035/blob/main/EVT/EXAM/SRC/Peripheral/inc/ch32x035.h) vs. IRQ 61/66 on [CH32V20x](https://github.com/openwch/ch32v20x/blob/main/EVT/EXAM/SRC/Peripheral/inc/ch32v20x.h); also confirmed on hardware by [Biase-d](https://gist.github.com/barraIhsan/783a82bcf32bed896c85d27dbb8018a5?permalink_comment_id=6490288)).
 
 </details>
@@ -209,6 +209,7 @@ cc -std=gnu99 -Wall -Wextra -Werror -DHOST_TEST patches/u2w/rf_combo.c \
     patches/u2w_dongle/rf_combo_rx.c patches/u2w/test_rf_combo.c -o /tmp/test_rf_combo && /tmp/test_rf_combo
 cc -std=gnu99 -Wall -Wextra -Werror -DHOST_TEST patches/u2w/peer_uart.c \
     patches/u2w/test_peer_uart.c -o /tmp/test_peer_uart && /tmp/test_peer_uart
+python3 tools/test_u2w_flash.py
 
 # Build a patched image (Xbox Elite 0b05 by default; add --xbox-series or --xbox-modern)
 python3 patches/u2w/build.py --base backups/u2w-stock-v1.10.image.bin --variant switch2
@@ -228,7 +229,7 @@ python3 patches/u2w/export_dist.py --base backups/u2w-stock-v1.10.image.bin \
     --variant switch1 --out dist/u2w-v1.10-switch1.patch.json
 ```
 
-> **Space:** the `switch2` build has only 224 bytes left in `.cave` and 24 in `.cave_ext`.
+> **Space:** the `switch2` build has 224 bytes left in `.cave` and about 8 KB in `.cave_ext` (`0x28800`–`0x2b000`, erased in stock).
 
 > **GATT alignment note:** Switch 2 GATT declaration values share UUID bytes with their value attributes. Keep those UUID pointers word-aligned for the stock ATT lookup. When changing this layout, verify uncached Find Information, Read By Type (`0x2803` and a 128-bit characteristic UUID), and a direct declaration read on hardware.
 

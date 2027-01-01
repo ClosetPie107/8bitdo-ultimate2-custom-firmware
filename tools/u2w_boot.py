@@ -48,8 +48,10 @@ APP_START = 0x5000
 IMAGE_SIZE = 0x23800
 APP_END = APP_START + IMAGE_SIZE
 SECTOR_SIZE = 0x1000
-ERASE_END = (APP_END + SECTOR_SIZE - 1) & -SECTOR_SIZE
-TAIL_SIZE = ERASE_END - APP_END  # erased in stock; optional .cave_ext code/data in last app sector
+# Flash after the app, up to our pairing records (0x2b000/0x2c000): erased in stock and not used by stock code.
+# Holds the optional .cave_ext code/data.
+ERASE_END = 0x2B000
+TAIL_SIZE = ERASE_END - APP_END
 METADATA_START = 0x31000
 METADATA_LEN = 0x34
 PENDING_UPDATE_MAGIC = 0xAEB14D6C
@@ -296,7 +298,7 @@ def apply_patch_file(
     """Apply a redistribution-safe u2w-telink-patch-v1 JSON file onto stock v1.10.
 
     Returns (patched_app, tail) where tail is the optional .cave_ext payload
-    (<= TAIL_SIZE bytes) written at APP_END..ERASE_END in the last app sector,
+    (<= TAIL_SIZE bytes) written at APP_END..ERASE_END,
     or b"" when the patch has no .cave_ext section.
 
     A patch may declare "options": {name: {"default": choice, "choices": {choice:
@@ -394,8 +396,7 @@ def expected_sector_bytes(image: bytes, addr: int, tail: bytes = b"") -> bytes:
         raise ValueError(f"tail size {len(tail)} > {TAIL_SIZE}")
     data = image + tail
     off = addr - APP_START
-    prog_len = min(SECTOR_SIZE, len(data) - off)
-    return data[off : off + prog_len] + ERASED_SECTOR[prog_len:]
+    return data[off : off + SECTOR_SIZE].ljust(SECTOR_SIZE, b"\xff")
 
 
 def build_boot_packet(

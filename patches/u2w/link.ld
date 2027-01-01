@@ -174,7 +174,7 @@ SECTIONS
     /* In-payload zero padding after the peer image and its checksum (0x286b0..0x28800). */
     .cave_tail 0x000286b0 : { *(.cave.tail.data) }
 
-    /* Erased flash after the app image, in the same last app sector (0x28800..0x29000):
+    /* Erased flash after the app image (0x28800..0x2b000), up to our pairing records:
      * overflow code/rodata beyond the zero caves, carried as .cave_ext in the JSON patch. */
     .cave_ext 0x00028800 : {
         *(.cave.ext.text)
