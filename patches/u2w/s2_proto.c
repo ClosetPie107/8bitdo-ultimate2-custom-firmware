@@ -1368,7 +1368,7 @@ static void s2_pack_motion(uint8_t rep[63], unsigned usb) {
 
     uint16_t dt_ticks = 78u; /* default 5 ms */
     uint16_t t12;
-    uint8_t dt8 = 5u;
+    uint8_t dt8 = 4u;
     if (!s->scratch.imu.valid) {
         s->scratch.imu.q[0] = 1 << 24;
         s->scratch.imu.q[1] = 0;
@@ -1385,9 +1385,9 @@ static void s2_pack_motion(uint8_t rep[63], unsigned usb) {
         if (dt_ticks > 1562u) dt_ticks = 1562u; /* clamp at 100 ms */
         s->scratch.imu.last_tick16 = tick16;
 
-        /* Accumulate ~960 Hz timestamp from wrap-safe 15625 Hz elapsed ticks:
-         * 960 / 15625 * 65536 = 4026.53 -> 4027 (0.01% error). */
-        uint32_t acc = (uint32_t)s->scratch.imu.sample_frac + (uint32_t)dt_ticks * 4027u;
+        /* Accumulate the 800 Hz timestamp of a Pro Controller 2 from wrap-safe 15625 Hz elapsed ticks:
+         * 800 / 15625 * 65536 = 3355.44 -> 3355 (0.01% error). */
+        uint32_t acc = (uint32_t)s->scratch.imu.sample_frac + (uint32_t)dt_ticks * 3355u;
         uint32_t step = acc >> 16;
         s->scratch.imu.sample_frac = (uint16_t)(acc & 0xffffu);
         s->scratch.imu.sample_time12 = (uint16_t)((s->scratch.imu.sample_time12 + step) & 0xfffu);

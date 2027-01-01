@@ -453,9 +453,9 @@ int main(void) {
     mock_imu[3] = 0; mock_imu[4] = 0; mock_imu[5] = 1638; /* ~100 deg/s yaw */
     mock_sys_tick += 80000u;
     s2_send_input_report();
-    assert(test_get_bits(last_noti_buf, 132u, 8u) >= 4u && test_get_bits(last_noti_buf, 132u, 8u) <= 6u);
+    assert(test_get_bits(last_noti_buf, 132u, 8u) >= 3u && test_get_bits(last_noti_buf, 132u, 8u) <= 4u);
     assert(g_s2_test_state.scratch.imu.q[3] > 48000 && g_s2_test_state.scratch.imu.q[3] < 96000);
-    /* Verify 32-bit system timer rollover produces a normal 4..5 tick delta, not 255. */
+    /* Verify 32-bit system timer rollover produces a normal 3..4 tick delta, not 255. */
     mock_sys_tick = 0xffff0000u;
     g_s2_test_state.scratch.imu.valid = 0u;
     s2_send_input_report();
@@ -463,7 +463,7 @@ int main(void) {
     s2_send_input_report();
     {
         uint32_t dt_wrap = test_get_bits(last_noti_buf, 132u, 8u);
-        assert(dt_wrap >= 4u && dt_wrap <= 5u);
+        assert(dt_wrap >= 3u && dt_wrap <= 4u);
     }
     printf("PASS: 40-byte Switch 2 motion packing, quaternion, and timer rollover verified!\n");
 
@@ -511,6 +511,22 @@ int main(void) {
         }
     }
     printf("PASS: The quaternion does not drift from rounding!\n");
+
+    /* 6b4. The clock in the report runs at 800 Hz, like a real Pro Controller 2, and each step is in the delta. */
+    {
+        uint32_t sum = 0u, last = test_get_bits(last_noti_buf, 120u, 12u);
+        for (unsigned i = 0; i < 2000u; i++) { /* 10 s */
+            mock_sys_tick += 80000u;
+            s2_send_input_report();
+            uint32_t now = test_get_bits(last_noti_buf, 120u, 12u);
+            uint32_t step = (now - last) & 0xfffu;
+            assert(step == test_get_bits(last_noti_buf, 132u, 8u));
+            sum += step;
+            last = now;
+        }
+        assert(sum >= 7980u && sum <= 8005u);
+    }
+    printf("PASS: The motion clock runs at 800 Hz!\n");
 
     /* 6c. Common input report 0x05 on 0x000a when only its CCCD is enabled */
     g_s2_test_state.cccd_pro2[0] = 0u;
@@ -1055,10 +1071,10 @@ int main(void) {
         mock_sys_tick += 1u << 10;
         s2_usb_poll();
         assert(usb_calls == 2 && last_usb[0x0e] == 0x1eu);
-        {   /* 4.9 ms of +Z yaw: z/w ratio grows, x/y stay 0; u4 delta ~ 4..5 (960 Hz clock) */
+        {   /* 4.9 ms of +Z yaw: z/w ratio grows, x/y stay 0; u4 delta ~ 3..4 (800 Hz clock) */
             uint32_t dt4 = last_usb[0x10] >> 4;
             int32_t rz = (int32_t)test_get_bits(last_usb, 161u + 62u, 25u) - (1 << 24);
-            assert(dt4 >= 4u && dt4 <= 5u);
+            assert(dt4 >= 3u && dt4 <= 4u);
             assert(test_get_bits(last_usb, 161u, 25u) == (1u << 24));
             assert(rz > 65000 && rz < 78000); /* tan(0.5 * 100 deg/s * 4.93 ms) * 2^24 ~ 72.2k */
         }

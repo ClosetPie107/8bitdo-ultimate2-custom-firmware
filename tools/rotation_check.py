@@ -20,7 +20,6 @@ import sys
 
 from measure import _read_hidraw, open_device, pick_device, start_switch2
 
-TICK_HZ = 960          # clock in our report (a real controller: 800)
 REST_DPS = 3.0         # slower than this counts as lying still
 REST_S = 1.5
 EDGE_S = 0.4           # left out at both ends of a rest
