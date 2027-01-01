@@ -118,6 +118,7 @@ int main(void) {
             assert(requests + 2u >= want && requests <= want + 2u);
         }
         assert(!s2_imu_ble_due(5u, 5u, 0u));             /* not connected yet */
+        assert(!s2_imu_ble_due(5u, 0xfffffff0u, 1u));    /* nonsense does not keep the loop busy */
     }
     printf("PASS: Gyro requests follow the reports\n");
     return 0;

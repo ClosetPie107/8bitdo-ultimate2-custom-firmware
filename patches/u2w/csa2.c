@@ -25,7 +25,7 @@ uint8_t s2_resolve_phy_update(uint8_t cur_phy, uint8_t central_to_pad, uint8_t p
 /* Gyro requests over Bluetooth, timed to the reports instead of every 3 ms: one request comes due each time `phase`
  * (16 MHz ticks) passes a multiple of `period`. Called on every main loop pass; `elapsed`: since the last request. */
 int s2_imu_ble_due(uint32_t phase, uint32_t elapsed, uint32_t period) {
-    if (period == 0u) return 0;
+    if (period < 40000u) return 0;              /* not connected yet; also keeps this loop short */
     while (phase >= period) phase -= period;    /* time since it came due */
     return elapsed > phase && elapsed >= period >> 1;
 }

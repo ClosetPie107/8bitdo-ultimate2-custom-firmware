@@ -471,6 +471,18 @@ int main(void) {
     }
     printf("PASS: 30-byte Switch 2 motion packing, quaternion, and timer rollover verified!\n");
 
+    /* 6b1. Without the motion feature this memory may belong to other code: a sample must not change it. */
+    {
+        uint8_t features = g_s2_test_state.enabled_features;
+        s2_state_t before;
+        g_s2_test_state.enabled_features = (uint8_t)(features & ~0x04u);
+        before = g_s2_test_state;
+        mock_sys_tick += 80000u;
+        s2_motion_sample();
+        assert(memcmp(&before, &g_s2_test_state, sizeof(before)) == 0);
+        g_s2_test_state.enabled_features = features;
+    }
+
     /* 6b2. A real gyro field ends at 500 dps, the quaternion does not: 1800 dps for 50 ms is 90 degrees. */
     {
         static const int16_t yaw[2] = { 29491, -29491 }; /* 1800 dps */

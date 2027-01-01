@@ -230,7 +230,7 @@ python3 patches/u2w/export_dist.py --base backups/u2w-stock-v1.10.image.bin \
     --variant switch1 --out dist/u2w-v1.10-switch1.patch.json
 ```
 
-> **Space:** the `switch2` build has 436 bytes left in `.cave` and about 7.5 KB in `.cave_ext` (`0x28800`–`0x2b000`, erased in stock).
+> **Space:** the `switch2` build has 424 bytes left in `.cave` and about 7.5 KB in `.cave_ext` (`0x28800`–`0x2b000`, erased in stock).
 
 > **GATT alignment note:** Switch 2 GATT declaration values share UUID bytes with their value attributes. Keep those UUID pointers word-aligned for the stock ATT lookup. When changing this layout, verify uncached Find Information, Read By Type (`0x2803` and a 128-bit characteristic UUID), and a direct declaration read on hardware.
 

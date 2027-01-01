@@ -1432,7 +1432,10 @@ S2_EXT_CODE void s2_motion_sample(void) {
     uint32_t ticks = (uint16_t)(now - o->tick16);
     o->tick16 = now;
     if (ticks > 1562u) ticks = 1562u; /* clamp at 100 ms */
-    if (s->scratch.imu.valid && s->pairing_stage == 0u) s2_turn(s->scratch.imu.q, o->rate, ticks);
+    /* Only while reports have motion data. Otherwise this memory can belong to the pairing, or after plugging in
+     * during an 8BitDo or Xbox Bluetooth connection, still to stock code. */
+    if ((s->enabled_features & S2_FEATURE_MOTION) && s->scratch.imu.valid && s->pairing_stage == 0u)
+        s2_turn(s->scratch.imu.q, o->rate, ticks);
 }
 
 static void s2_pack_motion(uint8_t rep[63]) {
