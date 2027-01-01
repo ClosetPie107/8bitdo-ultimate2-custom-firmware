@@ -572,7 +572,7 @@ int main(void) {
 
     /* 6b5. The zero offset of the gyro is learned while the controller lies still, and only then. */
     {
-        enum { STILL, TREMBLE, TILT, SLOW_TURN, FIRST, AFTER_TURN, CASES };
+        enum { STILL, TREMBLE, TILT, SLOW_TURN, BIG, FIRST, AFTER_TURN, CASES };
         for (unsigned c = 0; c < CASES; c++) {
             if (c != AFTER_TURN) memset(&s2_offset_ram, 0, sizeof(s2_offset_ram));
             g_s2_test_state.scratch.imu.valid = 0u;
@@ -591,7 +591,8 @@ int main(void) {
                 mock_imu[5] = (int16_t)(8 + noise[5]);
                 if (c == TREMBLE && i % 200u == 0u) mock_imu[3] = 20;       /* 1.6 deg/s, once per second */
                 if (c == TILT) mock_imu[0] = (int16_t)(-470 + (int)(i / 4u)); /* 3.5 deg/s, seen by the accelerometer */
-                if (c == SLOW_TURN) mock_imu[5] = (int16_t)(60 + noise[5]); /* 3.7 deg/s flat on a turntable */
+                if (c == SLOW_TURN) mock_imu[5] = (int16_t)(180 + noise[5]); /* 11 deg/s flat on a turntable */
+                if (c == BIG) mock_imu[5] = (int16_t)(-131 + noise[5]);     /* 8 deg/s: possible with a BMI160 */
                 if (c == AFTER_TURN && i < 1500u) mock_imu[5] = (int16_t)((i & 255u) * 64u);
                 mock_sys_tick += 80000u;
                 sample_and_report();
@@ -600,6 +601,7 @@ int main(void) {
             int learned = o[0] >= 3 && o[0] <= 4 && o[1] >= -7 && o[1] <= -6 && o[2] >= 8 && o[2] <= 9;
             if (c == STILL || c == AFTER_TURN) assert(learned);
             else if (c == SLOW_TURN) assert(o[2] == 0);
+            else if (c == BIG) assert(o[0] >= 3 && o[0] <= 4 && o[1] >= -7 && o[1] <= -6 && o[2] >= -131 && o[2] <= -130);
             else assert(o[0] == 0 && o[1] == 0 && o[2] == 0);
         }
         /* A controller at rest no longer turns: 3000 more samples leave less than a degree */

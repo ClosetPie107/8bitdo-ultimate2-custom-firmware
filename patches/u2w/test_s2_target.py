@@ -92,8 +92,8 @@ static void motion(void) {
             for (int k = 0; k < 6; k++) mock_imu[k] = (int16_t)(rand() % (2 * lim + 1) - lim);
             if (kind == 0 && i % 4 == 0) for (int k = 3; k < 6; k++) mock_imu[k] = rand() & 1 ? 32767 : -32768;
             if (kind == 4 && i < 1050) {
-                static const int16_t rest[6] = { -470, 7, 4190, -7, -4, 8 };
-                for (int k = 0; k < 6; k++) mock_imu[k] = (int16_t)(rest[k] + rand() % 7 - 3);
+                static const int16_t rest[2][6] = { { -470, 7, 4190, -7, -4, 8 }, { -470, 7, 4190, -120, 190, 150 } };
+                for (int k = 0; k < 6; k++) mock_imu[k] = (int16_t)(rest[run / 5][k] + rand() % 7 - 3);
             }
             mock_sys_tick += 20000u + (uint32_t)rand() % 120000u + (rand() % 50 ? 0u : 1600000u);
             sample(run & 1);

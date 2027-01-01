@@ -1355,7 +1355,8 @@ static int32_t s2_clamp_i32(int32_t v, int32_t lo, int32_t hi) {
 /* Learn the zero offset of the gyro while the controller lies still, and take it out of g[0..2].
  * g: gyro xyz (16.4 per deg/s) and accelerometer xyz (4096 per g). Still means that 1024 samples in a row (2.6 s over
  * Bluetooth) stay within 0.7 deg/s and 12 mg of the first one, which a hand did not in a test. An average above
- * 3 deg/s is no offset but a slow turn. The offset is kept until the controller turns off. */
+ * 10 deg/s is no offset but a slow turn: the data sheets give +-1 deg/s for the ICM-42670-P and +-3 deg/s for the
+ * BMI160 as typical, not as a maximum. The offset is kept until the controller turns off. */
 #define OFFSET_SAMPLES 1024
 S2_OFFSET_CODE static void s2_gyro_offset(int32_t g[6]) {
     s2_offset_t *o = S2_OFFSET;
@@ -1375,7 +1376,7 @@ S2_OFFSET_CODE static void s2_gyro_offset(int32_t g[6]) {
         n = 0u;
         for (unsigned i = 0; i < 3u; i++) {
             int32_t mean = (o->sum[i] + OFFSET_SAMPLES / 2) >> 10;
-            if ((uint32_t)(mean + 49) <= 98u) o->offset[i] = mean;
+            if ((uint32_t)(mean + 164) <= 328u) o->offset[i] = mean;
         }
     }
     o->n = n;
