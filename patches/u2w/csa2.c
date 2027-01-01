@@ -22,6 +22,14 @@ uint8_t s2_resolve_phy_update(uint8_t cur_phy, uint8_t central_to_pad, uint8_t p
     return next_rx;
 }
 
+/* Gyro requests over Bluetooth, timed to the reports instead of every 3 ms: one request comes due each time `phase`
+ * (16 MHz ticks) passes a multiple of `period`. Called on every main loop pass; `elapsed`: since the last request. */
+int s2_imu_ble_due(uint32_t phase, uint32_t elapsed, uint32_t period) {
+    if (period == 0u) return 0;
+    while (phase >= period) phase -= period;    /* time since it came due */
+    return elapsed > phase && elapsed >= period >> 1;
+}
+
 static inline uint16_t csa2_perm(uint16_t v) {
     v = (uint16_t)(((v & 0xAAAAu) >> 1) | ((v & 0x5555u) << 1));
     v = (uint16_t)(((v & 0xCCCCu) >> 2) | ((v & 0x3333u) << 2));
@@ -244,7 +252,9 @@ int s2_phy_update_cb(void) {
 #define S2_PACE_LEAD      (125u << 8)          /* 2.0 ms in 16 MHz ticks */
 
 #ifndef S2_RF_DIAG  /* no room in that build, which is only for 2.4G tests */
+extern uint32_t ble_event_ram;
 void s2_pace_cb(void) {
+    ble_event_ram = REG_SYSTEM_TICK;
     REG_REPORT_US = REG_CONN_INTERVAL >> 4;
     REG_REPORT_LAST = REG_SYSTEM_TICK - S2_PACE_LEAD;
 }
@@ -507,6 +517,9 @@ int s2_connect_mtu_hook(uint16_t conn_h, uint16_t mtu) {
 
 /* Hooked at 0xd4ea (replaces `tjl 0x10e94` in disconnect cb) */
 int s2_disconnect_hook(void) {
+#ifdef S2_IMU_LOG
+    s2_imu_log_save();
+#endif
     if (!S2_STOCK_BT) {
 #ifdef SW1_MODE
         sw1_on_ble_disconnect();
@@ -553,10 +566,21 @@ int s2_input_report_hook(void) {
 #else
         if (stock_ll_tx_fifo_num() > 1u) return 1;
 #endif
+#ifdef S2_IMU_LOG
+        uint32_t start = REG_SYSTEM_TICK;
+        int r = stock_input_report();
+        if (r == 0) s2_imu_log_report(start);
+        return r;
+#endif
         return stock_input_report();
     }
 #ifdef SW1_MODE
     return sw1_send_input_report();
+#elif defined(S2_IMU_LOG)
+    uint32_t start = REG_SYSTEM_TICK;
+    int r = s2_send_input_report();
+    if (r == 0 && (S2_STATE->enabled_features & S2_FEATURE_MOTION)) s2_imu_log_report(start);
+    return r;
 #else
     return s2_send_input_report();
 #endif
@@ -643,6 +667,14 @@ int s2_rf_stick_tx_hook(uint32_t type, const void *buf, uint32_t len, uint32_t a
     return queued;
 }
 
+/* How long before a report over Bluetooth its last gyro request is made. A reply takes 0.8-3 ms (1.4 on average),
+ * as the request and the reply both wait for the main loop. Measured with --imu-log, age of the newest sample on
+ * average, and reports without a new one:
+ *   Switch 2 (two requests per report):  3 ms timer 1.9 ms 0.1%, lead 2.0 ms 0.9 ms 0%, 2.5 ms 1.3 ms, 3.0 ms 1.6 ms
+ *   D-Input (one):  3 ms timer 2.0 ms 0.3%, lead 2.0 ms 1.3 ms 5.5%, 2.5 ms 1.1 ms 1.1%, 3.0 ms 1.8 ms 0% */
+#define IMU_LEAD_S2     32000u          /* 2.0 ms */
+#define IMU_LEAD_SINGLE 44000u          /* 2.75 ms */
+
 #ifdef SW1_MODE
 #define IMU_EXT_CODE __attribute__((noinline))
 #elif defined(S2_RF_DIAG)
@@ -653,6 +685,96 @@ int s2_rf_stick_tx_hook(uint32_t type, const void *buf, uint32_t len, uint32_t a
 
 #define IMU_CB_STORE   0x0000e4b5u     /* stock reply callbacks: store it at 0x846d04 */
 #define IMU_CB_RF      0x0000e4cdu     /* send it to the dongle */
+
+#ifdef SW1_MODE
+#define IMU_CB_MOTION  IMU_CB_STORE
+#define IMU_PERIOD_S2  0u
+#else
+#define IMU_CB_MOTION  ((uint32_t)&s2_imu_motion_reply)
+#define IMU_PERIOD_S2  40000u          /* 2.5 ms: all intervals of a Switch 2 (5, 7.5, 15 ms) are a multiple */
+#endif
+
+#ifdef S2_IMU_LOG
+/* --imu-log: how old is the gyro data in the reports? Takes turns between the old timer (request every 3 ms) and
+ * several lead times, and saves the counts at disconnect, up to 8 times. See tools/u2w_imu_log.py. */
+#define IMU_LOG_ADDR   0x0002a000u
+#define IMU_LOG_MAGIC  0x32474f4cu             /* LOG2 */
+#define IMU_LOG_SETS   4u
+#define IMU_CB_BLE     ((uint32_t)&s2_imu_log_reply)
+typedef struct {
+    uint32_t magic, replied;
+    uint16_t interval;                         /* us */
+    uint8_t  mode;                             /* 0 = Switch 2, 1..4 = D-Input */
+    uint8_t  on;                               /* current set */
+    uint16_t lead[IMU_LOG_SETS];               /* us; 0 = old timer */
+    uint16_t latency[40];                      /* request to reply, 128 us steps */
+    uint16_t reports[IMU_LOG_SETS];
+    uint16_t samples[IMU_LOG_SETS][4];         /* new samples in a report: 0, 1, 2, 3+ */
+    uint16_t age[IMU_LOG_SETS][32];            /* reply to start of report, 256 us steps */
+    uint8_t  fresh, pad[3];
+} imu_log_t;
+typedef char imu_log_fits_in_ram[sizeof(imu_log_t) == 400u ? 1 : -1];
+extern imu_log_t imu_log_ram;
+
+static void s2_imu_log_sample(void) {
+    imu_log_t *g = &imu_log_ram;
+    if (g->magic != IMU_LOG_MAGIC) return;
+    g->replied = REG_SYSTEM_TICK;
+    if (g->fresh < 3u) g->fresh++;
+    uint32_t t = (g->replied - REG32(0x00845fa4u)) >> 11;
+    if (g->latency[39] < 60000u && g->reports[0] < 20000u) g->latency[t < 39u ? t : 39u]++;
+}
+
+/* A report was just handed to the radio; its data was taken at `start`. */
+IMU_EXT_CODE void s2_imu_log_report(uint32_t start) {
+    static const uint16_t kLeads[IMU_LOG_SETS] = { 0u, 2000u, 2500u, 3000u };
+    imu_log_t *g = &imu_log_ram;
+    if (g->magic != IMU_LOG_MAGIC) {
+        for (unsigned i = 0; i < sizeof(*g) / 4u; i++) ((uint32_t *)g)[i] = 0u;
+        for (unsigned i = 0; i < IMU_LOG_SETS; i++) g->lead[i] = kLeads[i];
+        g->magic = IMU_LOG_MAGIC;
+        return;
+    }
+    uint32_t set = g->on, t = (start - g->replied) >> 12;
+    if (g->reports[set] >= 30000u) return;
+    g->interval = (uint16_t)(REG_CONN_INTERVAL >> 4);
+    g->mode = S2_STOCK_BT;
+    g->reports[set]++;
+    g->samples[set][g->fresh]++;
+    g->fresh = 0u;
+    g->age[set][t < 31u ? t : 31u]++;
+    if ((g->reports[set] & 511u) == 0u) g->on = (uint8_t)((set + 1u) % IMU_LOG_SETS);
+}
+
+IMU_EXT_CODE void s2_imu_log_save(void) {
+    imu_log_t *g = &imu_log_ram;
+    uint32_t addr = IMU_LOG_ADDR;
+    while (addr < IMU_LOG_ADDR + 0x1000u && REG32(addr) != 0xffffffffu) addr += 0x200u;
+    if (g->magic == IMU_LOG_MAGIC && g->reports[IMU_LOG_SETS - 1u] >= 512u && addr < IMU_LOG_ADDR + 0x1000u) {
+        s2_flash_program(addr, 256u, (const uint8_t *)g, 0u);          /* one flash page at a time */
+        s2_flash_program(addr + 256u, sizeof(*g) - 256u, (const uint8_t *)g + 256u, 0u);
+    }
+    g->magic = 0u;
+}
+
+static void s2_imu_log_reply(const uint8_t *data, uint32_t len) {
+    ((void (*)(const uint8_t *, uint32_t))IMU_CB_STORE)(data, len);
+    s2_imu_log_sample();
+}
+#else
+#define IMU_CB_BLE     IMU_CB_STORE
+#endif
+
+#if !defined(SW1_MODE) && !defined(S2_RF_DIAG)
+/* Reply in the Switch 2 modes: store it, then add it to the rotation. */
+static void s2_imu_motion_reply(const uint8_t *data, uint32_t len) {
+    ((void (*)(const uint8_t *, uint32_t))IMU_CB_STORE)(data, len);
+#ifdef S2_IMU_LOG
+    s2_imu_log_sample();
+#endif
+    s2_motion_sample();
+}
+#endif
 
 /* Is it time to ask the peer MCU for IMU data? Returns the reply callback, or 0. Not in modes without gyro
  * data: stock asks in every Bluetooth mode, and in wired XInput with the rear switch on BT. Each request
@@ -665,6 +787,7 @@ IMU_EXT_CODE static uint32_t s2_imu_poll_due(uint32_t elapsed) {
     uint8_t wired = USB_REGS[12], persona = USB_REGS[3];
     if (wired && persona) {                                     /* D-Input or Switch, either switch position */
         if (persona == USB_MODE_DINPUT) return s2_imu_poll_400_due(elapsed) ? IMU_CB_STORE : 0u;
+        return elapsed > 48000u ? IMU_CB_MOTION : 0u;           /* 3 ms = 333 Hz */
     } else if (stock_is_non_ble()) {
         if (wired || (uint8_t)(REG_24G_MODE - 1u) > 1u) return 0u;  /* XInput */
         return s2_rf_imu_poll_due(elapsed) ? IMU_CB_RF : 0u;
@@ -677,8 +800,19 @@ IMU_EXT_CODE static uint32_t s2_imu_poll_due(uint32_t elapsed) {
 #else
         if (!latch && !(S2_STATE->enabled_features & S2_FEATURE_MOTION)) return 0u;
 #endif
+        /* The last request just before each report (see s2_pace_cb). That one is enough when reports show
+         * one sample, as in D-Input and Switch 1 mode (three times the same). Switch 2 reports have the whole
+         * rotation, so every sample counts there: ask for more, evenly spaced. */
+        uint32_t cb = latch ? IMU_CB_BLE : IMU_CB_MOTION;
+        uint32_t period = latch || !IMU_PERIOD_S2 ? REG_CONN_INTERVAL : IMU_PERIOD_S2;
+#ifdef S2_IMU_LOG
+        uint32_t lead = (uint32_t)imu_log_ram.lead[imu_log_ram.on & 3u] << 4;
+        if (!lead) return elapsed > 48000u ? cb : 0u;
+#else
+        uint32_t lead = period == IMU_PERIOD_S2 ? IMU_LEAD_S2 : IMU_LEAD_SINGLE;
+#endif
+        return s2_imu_ble_due(REG_SYSTEM_TICK - ble_event_ram + S2_PACE_LEAD + lead, elapsed, period) ? cb : 0u;
     }
-    return elapsed > 48000u ? IMU_CB_STORE : 0u;                /* 3 ms = 333 Hz; stock: 7.5 ms */
 #endif
 }
 

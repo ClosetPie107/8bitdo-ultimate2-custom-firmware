@@ -856,7 +856,10 @@ static int s2_flash_read_bytes(uint32_t addr, uint32_t len, uint8_t *buf) {
     return 1;
 }
 
-static int s2_flash_program(uint32_t addr, uint32_t len, const uint8_t *buf,
+#ifndef S2_IMU_LOG
+static
+#endif
+int s2_flash_program(uint32_t addr, uint32_t len, const uint8_t *buf,
                             uint8_t erase_sector) {
 #ifdef HOST_TEST
     if (erase_sector) host_flash_erase(addr);
@@ -1350,10 +1353,10 @@ static int32_t s2_clamp_i32(int32_t v, int32_t lo, int32_t hi) {
 }
 
 /* Learn the zero offset of the gyro while the controller lies still, and take it out of g[0..2].
- * g: gyro xyz (16.4 per deg/s) and accelerometer xyz (4096 per g). Still means that 512 samples in a row (2.6 s over
+ * g: gyro xyz (16.4 per deg/s) and accelerometer xyz (4096 per g). Still means that 1024 samples in a row (2.6 s over
  * Bluetooth) stay within 0.7 deg/s and 12 mg of the first one, which a hand did not in a test. An average above
  * 3 deg/s is no offset but a slow turn. The offset is kept until the controller turns off. */
-#define OFFSET_SAMPLES 512
+#define OFFSET_SAMPLES 1024
 S2_OFFSET_CODE static void s2_gyro_offset(int32_t g[6]) {
     s2_offset_t *o = S2_OFFSET;
     uint32_t n = o->n, moved = 0u;
@@ -1371,7 +1374,7 @@ S2_OFFSET_CODE static void s2_gyro_offset(int32_t g[6]) {
     if (n == OFFSET_SAMPLES) {
         n = 0u;
         for (unsigned i = 0; i < 3u; i++) {
-            int32_t mean = (o->sum[i] + OFFSET_SAMPLES / 2) >> 9;
+            int32_t mean = (o->sum[i] + OFFSET_SAMPLES / 2) >> 10;
             if ((uint32_t)(mean + 49) <= 98u) o->offset[i] = mean;
         }
     }
@@ -1379,51 +1382,23 @@ S2_OFFSET_CODE static void s2_gyro_offset(int32_t g[6]) {
     for (unsigned i = 0; i < 3u; i++) g[i] -= o->offset[i];
 }
 
-static void s2_pack_motion(uint8_t rep[63]) {
-    s2_state_t *s = S2_STATE;
+/* IMU frame of the U2W (+X=USB, +Y=Left, +Z=Up) to the one of a Pro Controller 2 (+X=Right, +Y=USB, +Z=Up):
+ * gyro xyz (16.4 per deg/s), accelerometer xyz (4096 per g). */
+static void s2_read_imu(int32_t v[6]) {
     int16_t u_ax, u_ay, u_az, u_gx, u_gy, u_gz;
     CALL_GET_IMU(&u_ax, &u_ay, &u_az, &u_gx, &u_gy, &u_gz);
+    v[0] = -(int32_t)u_gy; v[1] = u_gx; v[2] = u_gz;
+    v[3] = -(int32_t)u_ay; v[4] = u_ax; v[5] = u_az;
+}
 
-    /* Rotate U2W IMU frame (+X=USB, +Y=Left, +Z=Up, ±8g, ±2000 dps) into
-     * Switch 2 Pro 2 native frame (+X=Right, +Y=USB, +Z=Up). */
-    int32_t rate[6] = { -(int32_t)u_gy, (int32_t)u_gx, (int32_t)u_gz, -(int32_t)u_ay, (int32_t)u_ax, (int32_t)u_az };
-    int32_t *accel = &rate[3];
-    s2_gyro_offset(rate);
-    for (unsigned i = 0; i < 3u; i++) {
-        rate[i] *= 2;
-        accel[i] = s2_clamp_i32(accel[i], -32768, 32767);
-    }
-
-    uint32_t tick = CALL_GET_TICK();
-    uint16_t tick16 = (uint16_t)(tick >> 10); /* 15625 Hz (64 us/tick), wraps cleanly at 2^32 */
-
-    int32_t *q = s->scratch.imu.q;
-    if (!s->scratch.imu.valid) { /* first report: start from no rotation, 5 ms ago */
-        for (unsigned i = 1; i < 4u; i++) q[i] = 0;
-        q[0] = 1 << 24;
-        s->scratch.imu.last_tick16 = (uint16_t)(tick16 - 78u);
-        s->scratch.imu.valid = 1u;
-    }
-    uint32_t dt_ticks = (uint16_t)(tick16 - s->scratch.imu.last_tick16);
-    if (dt_ticks == 0u) dt_ticks = 1u;
-    if (dt_ticks > 1562u) dt_ticks = 1562u; /* clamp at 100 ms */
-    s->scratch.imu.last_tick16 = tick16;
-
-    /* Accumulate the 800 Hz timestamp of a Pro Controller 2 from wrap-safe 15625 Hz elapsed ticks:
-     * 800 / 15625 * 65536 = 3355.44 -> 3355 (0.01% error). */
-    uint32_t acc = (uint32_t)s->scratch.imu.sample_frac + dt_ticks * 3355u;
-    uint32_t step = acc >> 16;
-    s->scratch.imu.sample_frac = (uint16_t)(acc & 0xffffu);
-    s->scratch.imu.sample_time12 = (uint16_t)((s->scratch.imu.sample_time12 + step) & 0xfffu);
-    uint16_t t12 = s->scratch.imu.sample_time12;
-
-    /* Integrate Q24 unit quaternion q = [w, x, y, z] using 32-bit math only,
-     * in sub-steps of <= 24 ticks (1.5 ms), so that the products below fit in 32 bits
-     * (half-angle per step <= 0.047 rad with all axes at 2000 dps).
-     * 0.5 * (rad(500)/16384) * (1/15625) * 2^20 = 0.0178722 ~= 2343 / 131072. */
-    while (dt_ticks != 0u) {
-        uint32_t n = dt_ticks > 24u ? 24u : dt_ticks;
-        dt_ticks -= n;
+/* Turn the Q24 unit quaternion q = [w, x, y, z] for `ticks` (64 us) at `rate` (32.8 per deg/s), using 32-bit math
+ * only, in sub-steps of <= 24 ticks (1.5 ms), so that the products below fit in 32 bits
+ * (half-angle per step <= 0.047 rad with all axes at 2000 dps).
+ * 0.5 * (rad(500)/16384) * (1/15625) * 2^20 = 0.0178722 ~= 2343 / 131072. */
+S2_EXT_CODE static void s2_turn(int32_t *q, const int32_t *rate, uint32_t ticks) {
+    while (ticks != 0u) {
+        uint32_t n = ticks > 24u ? 24u : ticks;
+        ticks -= n;
         int32_t h[3], p[4];
         for (unsigned i = 0; i < 4u; i++) p[i] = q[i] >> 9;
         for (unsigned i = 0; i < 3u; i++) h[i] = (((rate[i] * 2343) >> 7) * (int32_t)n + 512) >> 10;
@@ -1443,13 +1418,61 @@ static void s2_pack_motion(uint8_t rep[63]) {
         err >>= 15;
         for (unsigned i = 0; i < 4u; i++) q[i] += ((q[i] >> 10) * err) >> 4;
     }
+}
+
+/* A new IMU sample came in (main loop): add its rate to the rotation, for the time since the one before. */
+S2_EXT_CODE void s2_motion_sample(void) {
+    s2_state_t *s = S2_STATE;
+    s2_offset_t *o = S2_OFFSET;
+    int32_t v[6];
+    s2_read_imu(v);
+    s2_gyro_offset(v);
+    for (unsigned i = 0; i < 3u; i++) o->rate[i] = v[i] * 2;
+    uint16_t now = (uint16_t)(CALL_GET_TICK() >> 10);
+    uint32_t ticks = (uint16_t)(now - o->tick16);
+    o->tick16 = now;
+    if (ticks > 1562u) ticks = 1562u; /* clamp at 100 ms */
+    if (s->scratch.imu.valid && s->pairing_stage == 0u) s2_turn(s->scratch.imu.q, o->rate, ticks);
+}
+
+static void s2_pack_motion(uint8_t rep[63]) {
+    s2_state_t *s = S2_STATE;
+    uint16_t tick16 = (uint16_t)(CALL_GET_TICK() >> 10); /* 15625 Hz (64 us/tick), wraps cleanly at 2^32 */
+    int32_t v[6];
+    s2_read_imu(v);
+
+    if (!s->scratch.imu.valid) { /* first report: start from no rotation, 5 ms ago */
+        for (unsigned i = 1; i < 4u; i++) s->scratch.imu.q[i] = 0;
+        s->scratch.imu.q[0] = 1 << 24;
+        s->scratch.imu.last_tick16 = (uint16_t)(tick16 - 78u);
+        s->scratch.imu.valid = 1u;
+    }
+    uint32_t dt_ticks = (uint16_t)(tick16 - s->scratch.imu.last_tick16);
+    if (dt_ticks == 0u) dt_ticks = 1u;
+    if (dt_ticks > 1562u) dt_ticks = 1562u; /* clamp at 100 ms */
+    s->scratch.imu.last_tick16 = tick16;
+
+    /* Accumulate the 800 Hz timestamp of a Pro Controller 2 from wrap-safe 15625 Hz elapsed ticks:
+     * 800 / 15625 * 65536 = 3355.44 -> 3355 (0.01% error). */
+    uint32_t acc = (uint32_t)s->scratch.imu.sample_frac + dt_ticks * 3355u;
+    uint32_t step = acc >> 16;
+    s->scratch.imu.sample_frac = (uint16_t)(acc & 0xffffu);
+    s->scratch.imu.sample_time12 = (uint16_t)((s->scratch.imu.sample_time12 + step) & 0xfffu);
+    uint16_t t12 = s->scratch.imu.sample_time12;
+
+    /* The rotation at this moment: assume the rate of the newest sample since then. Not for more than 15 ms,
+     * in case no new samples come in. */
+    int32_t q[4];
+    for (unsigned i = 0; i < 4u; i++) q[i] = s->scratch.imu.q[i];
+    uint32_t ahead = (uint16_t)(tick16 - S2_OFFSET->tick16);
+    s2_turn(q, S2_OFFSET->rate, ahead > 234u ? 234u : ahead);
 
     /* Smallest-three quaternion encoding: [q0, q1, q2, q3] = [x, y, z, w]. */
     int32_t qc[4] = {
-        s->scratch.imu.q[1],
-        s->scratch.imu.q[2],
-        s->scratch.imu.q[3],
-        s->scratch.imu.q[0],
+        q[1],
+        q[2],
+        q[3],
+        q[0],
     };
     unsigned omit = 0u;
     int32_t best = -1;
@@ -1496,8 +1519,9 @@ static void s2_pack_motion(uint8_t rep[63]) {
         int32_t raw = (1 << 24) + (c < 0 ? -(int32_t)ratio : (int32_t)ratio);
         if (raw > (1 << 25) - 1) raw = (1 << 25) - 1;
         s2_put_bits(rep, 161u + k * 31u, 25u, (uint32_t)raw);
-        rep[0x21u + 4u * k] = (uint8_t)accel[k];
-        rep[0x22u + 4u * k] = (uint8_t)(accel[k] >> 8);
+        int32_t accel = s2_clamp_i32(v[3u + k], -32768, 32767);
+        rep[0x21u + 4u * k] = (uint8_t)accel;
+        rep[0x22u + 4u * k] = (uint8_t)(accel >> 8);
     }
 }
 

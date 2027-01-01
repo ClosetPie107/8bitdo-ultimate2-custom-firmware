@@ -11,12 +11,14 @@ SECTIONS
      * wired Pro Controller 2 state (S2_USB @ 0x847f40). */
     /* 2.4G combined-packet state (rf_combo_state_t, 24 B; --rf-diagnostics 36 B). Above the HID map so
      * that its address, and with it .cave_ext, is the same for every --xbox choice in dist/. */
-    rf_combo_ram = elite_map_ram - wired_usb_ram_reserve - 8 - rf_combo_ram_reserve;
-    peer_uart_ram = rf_combo_ram + rf_combo_ram_reserve;    /* peer_uart_state_t, 8 B */
+    ble_event_ram = elite_map_ram - wired_usb_ram_reserve - 4;  /* tick of the last connection event */
+    peer_uart_ram = ble_event_ram - 8;                          /* peer_uart_state_t, 8 B */
+    rf_combo_ram = peer_uart_ram - rf_combo_ram_reserve;
     /* --xbox-series: the 198-byte HID map needs its own buffer (elite_hidmap_reserve=200). */
-    /* switch2: gyro zero offset (s2_offset_t, 64 B), right below rf_combo_ram so that both are cleared at once. */
+    /* switch2: gyro zero offset (s2_offset_t, 80 B), right below rf_combo_ram so that both are cleared at once. */
     s2_offset_ram = rf_combo_ram - s2_offset_ram_reserve;
-    elite_hidmap_ram = s2_offset_ram - elite_hidmap_reserve;
+    imu_log_ram = s2_offset_ram - imu_log_ram_reserve;      /* --imu-log: imu_log_t */
+    elite_hidmap_ram = imu_log_ram - elite_hidmap_reserve;
     .elite_stack_top 0x000000d4 : { LONG(elite_hidmap_ram) }
 
     .cave_elite 0x0001c75c : {

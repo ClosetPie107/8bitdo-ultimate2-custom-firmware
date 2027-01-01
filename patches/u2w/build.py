@@ -209,6 +209,9 @@ def main() -> int:
                         help="switch2: record wired Pro 2 USB setup/bulk activity in RAM (read via c0 7f)")
     parser.add_argument("--rf-diagnostics", action="store_true",
                         help="switch2: replace the 2.4G gyro data by stick/IMU timing counters (rf_combo.c); test use only")
+    parser.add_argument("--imu-log", action="store_true",
+                        help="switch2: count how old the gyro data in Bluetooth reports is, and save that to flash "
+                             "0x2a000 at disconnect; test use only")
     parser.add_argument(
         "--export-patch",
         type=Path,
@@ -219,8 +222,11 @@ def main() -> int:
         parser.error("--bond-diagnostics is only supported with --variant switch2")
     if args.rf_diagnostics and (args.variant == "switch1" or args.bond_diagnostics):
         parser.error("--rf-diagnostics is only supported with a regular --variant switch2 build")
+    if args.imu_log and (args.variant == "switch1" or args.bond_diagnostics or args.rf_diagnostics):
+        parser.error("--imu-log is only supported with a regular --variant switch2 build")
     build = (
         BUILD / "rf-diagnostics" if args.rf_diagnostics
+        else BUILD / "imu-log" if args.imu_log
         else BUILD / "switch1"
         if args.variant == "switch1"
         else (BUILD / "bond-diagnostics" if args.bond_diagnostics else BUILD)
@@ -230,6 +236,8 @@ def main() -> int:
         defines.append("-DS2_USB_TRACE")
     if args.rf_diagnostics:
         defines.append("-DS2_RF_DIAG")
+    if args.imu_log:
+        defines.append("-DS2_IMU_LOG")
     if args.xbox_modern:
         args.xbox_series = True
         defines.append("-DELITE_MODERN")
@@ -299,7 +307,8 @@ def main() -> int:
         (160 if args.usb_trace else 32) if args.variant == "switch2" else 8)
     ld_cmd += ["--defsym", f"wired_usb_ram_reserve={usb_reserve}"]
     ld_cmd += ["--defsym", f"rf_combo_ram_reserve={36 if args.rf_diagnostics else 24}"]
-    ld_cmd += ["--defsym", f"s2_offset_ram_reserve={64 if args.variant == 'switch2' else 0}"]
+    ld_cmd += ["--defsym", f"s2_offset_ram_reserve={80 if args.variant == 'switch2' else 0}"]
+    ld_cmd += ["--defsym", f"imu_log_ram_reserve={400 if args.imu_log else 0}"]
     # Series HID map RAM buffer (198 B, rounded) below the wired state; the stack starts below it.
     ld_cmd += ["--defsym", f"elite_hidmap_reserve={220 if args.xbox_modern else 200 if args.xbox_series else 0}"]
     for name, addr in STOCK_SYMS.items():

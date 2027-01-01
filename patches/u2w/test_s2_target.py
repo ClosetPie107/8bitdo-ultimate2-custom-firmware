@@ -59,6 +59,12 @@ static void inputs(int usb) {
     for (int k = 0; k < 6; k++) printf(" %d", mock_imu[k]);
     puts("");
 }
+static void sample(int usb) {
+    inputs(usb);
+    puts("C s2_motion_sample");
+    s2_motion_sample();
+    state('S');
+}
 static void report(int usb) {
     g_sw1_test_usb = (uint8_t)usb;
     inputs(usb);
@@ -82,15 +88,16 @@ static void motion(void) {
         s->enabled_features = 0x2fu;
         state('R');
         int lim = kind == 0 ? 32767 : kind == 1 ? 8000 : 1500;
-        for (int i = 0; i < (kind == 4 ? 560 : 60); i++) {
+        for (int i = 0; i < (kind == 4 ? 1080 : 60); i++) {
             for (int k = 0; k < 6; k++) mock_imu[k] = (int16_t)(rand() % (2 * lim + 1) - lim);
             if (kind == 0 && i % 4 == 0) for (int k = 3; k < 6; k++) mock_imu[k] = rand() & 1 ? 32767 : -32768;
-            if (kind == 4 && i < 530) {
+            if (kind == 4 && i < 1050) {
                 static const int16_t rest[6] = { -470, 7, 4190, -7, -4, 8 };
                 for (int k = 0; k < 6; k++) mock_imu[k] = (int16_t)(rest[k] + rand() % 7 - 3);
             }
             mock_sys_tick += 20000u + (uint32_t)rand() % 120000u + (rand() % 50 ? 0u : 1600000u);
-            report(run & 1);
+            sample(run & 1);
+            if (rand() % 3) mock_sys_tick += (uint32_t)rand() % 60000u, report(run & 1);
         }
     }
 }
@@ -135,6 +142,7 @@ static void everything(void) {
                 inputs(usb); call("s2_vib_write_cb", 0, p, 48);
                 s2_vib_write_cb(p);
             } else if (what < 14) {
+                if (rand() % 3 == 0) sample(usb);
                 if (rand() % 3 == 0) s->cccd_pro2[0] ^= 1u;
                 s->cccd_common[0] = 1u;
                 state('T'); report(usb);

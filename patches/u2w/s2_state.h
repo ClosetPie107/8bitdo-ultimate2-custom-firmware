@@ -159,14 +159,16 @@ extern s2_usb_state_t g_s2_usb_test_state;
 #define S2_USB ((s2_usb_state_t *)0x00847f40u)
 #endif
 #ifndef SW1_MODE
-/* Gyro zero offset of the Switch 2 modes, 64 B reserved below rf_combo_ram (link.ld), cleared with it at start. */
+/* Gyro data of the Switch 2 modes, 80 B reserved below rf_combo_ram (link.ld), cleared with it at start. */
 typedef struct {
     int32_t  sum[6];
     int32_t  first[6];
     int32_t  offset[3];  /* 16.4 per deg/s, in the axes of the report */
     uint32_t n;          /* still samples in a row */
+    int32_t  rate[3];    /* newest sample without the offset, 32.8 per deg/s */
+    uint16_t tick16;     /* when it came in: REG_SYSTEM_TICK >> 10 */
 } s2_offset_t;
-typedef char s2_offset_fits_in_ram[sizeof(s2_offset_t) == 64u ? 1 : -1];
+typedef char s2_offset_fits_in_ram[sizeof(s2_offset_t) == 80u ? 1 : -1];
 extern s2_offset_t s2_offset_ram;
 #define S2_OFFSET (&s2_offset_ram)
 #endif
@@ -323,6 +325,12 @@ int  s2_vib_cmd_write_cb(void *p);
 int  s2_vib_write_cb(void *p);
 int  s2_ltk_req_cb(uint16_t conn_handle, uint8_t *rand, uint16_t ediv);
 int  s2_send_input_report(void);
+void s2_motion_sample(void);
+#ifdef S2_IMU_LOG
+int  s2_flash_program(uint32_t addr, uint32_t len, const uint8_t *buf, uint8_t erase_sector);
+void s2_imu_log_report(uint32_t start);
+void s2_imu_log_save(void);
+#endif
 void s2_on_ble_connect(void);
 void s2_on_ble_disconnect(uint16_t tick, uint8_t pairing);
 void s2_startup_advertising(uint16_t tick, uint8_t pairing);
@@ -355,6 +363,7 @@ void s2_save_bond_diagnostics(void);
 int  s2_l2cap_rx_tap(uint16_t conn_h, uint8_t *raw);
 void s2_phy_reset_1m(void);
 uint8_t s2_resolve_phy_update(uint8_t cur_phy, uint8_t central_to_pad, uint8_t pad_to_central);
+int     s2_imu_ble_due(uint32_t phase, uint32_t elapsed, uint32_t period);
 #ifdef S2_RF_DIAG
 #define S2_RF_COMBO_RAM 36
 #else

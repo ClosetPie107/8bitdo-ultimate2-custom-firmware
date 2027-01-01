@@ -267,6 +267,12 @@ static void test_rf_stick_queue(void) {
     assert(sticks >= 40u);
 }
 
+/* A new IMU sample comes in right before the report. */
+static void sample_and_report(void) {
+    s2_motion_sample();
+    s2_send_input_report();
+}
+
 int main(void) {
     test_rf_stick_queue();
     printf("PASS: 2.4G stick queue cap leaves room for IMU and never locks out buttons\n");
@@ -436,7 +442,7 @@ int main(void) {
     mock_imu[3] = 200;  mock_imu[4] = -300; mock_imu[5] = 400;  /* u2w gyro */
     mock_sys_tick = 160000u; /* 10 ms; the first report covers 5 ms */
     g_s2_test_state.scratch.imu.valid = 0u;
-    s2_send_input_report();
+    sample_and_report();
     assert(last_noti_buf[0x0e] == 0x1eu);
     assert(last_noti_buf[0x11] == 0x00u && last_noti_buf[0x12] == 0x0cu);
     assert(last_noti_buf[0x13] == 0u); /* identity omits w (q3) */
@@ -444,21 +450,21 @@ int main(void) {
            test_accel(last_noti_buf, 2u) == 4120);
     for (unsigned i = 0x2b; i < 63u; i++) assert(last_noti_buf[i] == 0u);
     mock_imu[0] = 32767; mock_imu[1] = -32768; mock_imu[2] = -32768; /* 8 g; -(-32768) does not fit */
-    s2_send_input_report();
+    sample_and_report();
     assert(test_accel(last_noti_buf, 0u) == 32767 && test_accel(last_noti_buf, 1u) == 32767 &&
            test_accel(last_noti_buf, 2u) == -32768);
     /* Advance 5 ms (80000 ticks @ 16 MHz) with pure +Z yaw rotation */
     mock_imu[3] = 0; mock_imu[4] = 0; mock_imu[5] = 1638; /* ~100 deg/s yaw */
     mock_sys_tick += 80000u;
-    s2_send_input_report();
+    sample_and_report();
     assert(last_noti_buf[0x10] >> 4 >= 3 && last_noti_buf[0x10] >> 4 <= 4);
     assert(g_s2_test_state.scratch.imu.q[3] > 48000 && g_s2_test_state.scratch.imu.q[3] < 96000);
     /* Verify 32-bit system timer rollover produces a normal 3..4 tick delta, not 15. */
     mock_sys_tick = 0xffff0000u;
     g_s2_test_state.scratch.imu.valid = 0u;
-    s2_send_input_report();
+    sample_and_report();
     mock_sys_tick = (uint32_t)(0xffff0000u + 80000u); /* wraps past 2^32 */
-    s2_send_input_report();
+    sample_and_report();
     {
         uint32_t dt_wrap = test_get_bits(last_noti_buf, 132u, 4u);
         assert(dt_wrap >= 3u && dt_wrap <= 4u);
@@ -471,10 +477,10 @@ int main(void) {
         for (unsigned d = 0; d < 2u; d++) {
             mock_imu[3] = 0; mock_imu[4] = 0; mock_imu[5] = yaw[d];
             g_s2_test_state.scratch.imu.valid = 0u;
-            s2_send_input_report();
-            for (unsigned i = 0; i < 9u; i++) { /* the first report covers 5 ms too */
+            sample_and_report();
+            for (unsigned i = 0; i < 10u; i++) {
                 mock_sys_tick += 80000u;
-                s2_send_input_report();
+                sample_and_report();
             }
             int32_t w = g_s2_test_state.scratch.imu.q[0];
             int32_t z = g_s2_test_state.scratch.imu.q[3];
@@ -484,13 +490,40 @@ int main(void) {
     }
     printf("PASS: Rotation above 500 dps is not clipped in the quaternion!\n");
 
+    /* 6b2b. Every sample counts, for the time since the one before: 1000 dps for 2 ms and -200 dps for 3 ms in each
+     * report is 35 degrees in 25 reports. The time after the last sample is filled in, but not added up twice, and for
+     * at most 15 ms. */
+    {
+        mock_imu[3] = 0; mock_imu[4] = 0; mock_imu[5] = 0;
+        g_s2_test_state.scratch.imu.valid = 0u;
+        sample_and_report();
+        for (unsigned i = 0; i < 25u; i++) {
+            mock_sys_tick += 32000u; mock_imu[5] = 16384; s2_motion_sample();
+            mock_sys_tick += 48000u; mock_imu[5] = -3277; s2_motion_sample();
+            mock_sys_tick += 1024u * 4u; s2_send_input_report(); mock_sys_tick -= 1024u * 4u;
+        }
+        int32_t z = g_s2_test_state.scratch.imu.q[3];
+        assert(z > 5003000 && z < 5087000); /* 35 degrees +-0.3: sin(17.5) * 2^24 = 5045000 */
+        uint32_t last = 0u;
+        for (unsigned i = 1; i < 10u; i++) { /* no samples any more */
+            mock_sys_tick += 80000u;
+            s2_send_input_report();
+            uint32_t z25 = test_get_bits(last_noti_buf, 161u + 62u, 25u);
+            assert(i <= 1u || (i <= 3u ? z25 < last : z25 == last));
+            last = z25;
+        }
+        assert(g_s2_test_state.scratch.imu.q[3] == z);
+        mock_imu[5] = 0;
+    }
+    printf("PASS: The rotation uses every sample!\n");
+
     /* 6b3. Motion that cancels out leaves no rotation: rounding down in each step once added up to
      * 5 degrees in these 30 s. Every sample is followed by its opposite. */
     {
         uint32_t lfsr = 0xace1u;
         mock_imu[3] = 0; mock_imu[4] = 0; mock_imu[5] = 0;
         g_s2_test_state.scratch.imu.valid = 0u;
-        s2_send_input_report();
+        sample_and_report();
         for (unsigned i = 0; i < 6000u; i++) {
             for (unsigned k = 3u; k < 6u; k++) {
                 if (i & 1u) {
@@ -501,7 +534,7 @@ int main(void) {
                 }
             }
             mock_sys_tick += 80000u;
-            s2_send_input_report();
+            sample_and_report();
         }
         for (unsigned k = 1u; k < 4u; k++) { /* 0.1 degree */
             assert(g_s2_test_state.scratch.imu.q[k] > -14641 && g_s2_test_state.scratch.imu.q[k] < 14641);
@@ -514,7 +547,7 @@ int main(void) {
         uint32_t sum = 0u, last = test_get_bits(last_noti_buf, 120u, 12u);
         for (unsigned i = 0; i < 2000u; i++) { /* 10 s */
             mock_sys_tick += 80000u;
-            s2_send_input_report();
+            sample_and_report();
             uint32_t now = test_get_bits(last_noti_buf, 120u, 12u);
             uint32_t step = (now - last) & 0xfffu;
             assert(step == test_get_bits(last_noti_buf, 132u, 4u));
@@ -532,7 +565,7 @@ int main(void) {
             if (c != AFTER_TURN) memset(&s2_offset_ram, 0, sizeof(s2_offset_ram));
             g_s2_test_state.scratch.imu.valid = 0u;
             uint32_t lfsr = 0xace1u;
-            for (unsigned i = 0; i < (c == FIRST ? 511u : 3000u); i++) {
+            for (unsigned i = 0; i < (c == FIRST ? 1023u : 3000u); i++) {
                 int32_t noise[6];
                 for (unsigned k = 0; k < 6u; k++) {
                     lfsr = (lfsr >> 1) ^ (0xb400u & (0u - (lfsr & 1u)));
@@ -549,7 +582,7 @@ int main(void) {
                 if (c == SLOW_TURN) mock_imu[5] = (int16_t)(60 + noise[5]); /* 3.7 deg/s flat on a turntable */
                 if (c == AFTER_TURN && i < 1500u) mock_imu[5] = (int16_t)((i & 255u) * 64u);
                 mock_sys_tick += 80000u;
-                s2_send_input_report();
+                sample_and_report();
             }
             const int32_t *o = s2_offset_ram.offset; /* x = -u2w y, y = u2w x, z = u2w z */
             int learned = o[0] >= 3 && o[0] <= 4 && o[1] >= -7 && o[1] <= -6 && o[2] >= 8 && o[2] <= 9;
@@ -562,7 +595,7 @@ int main(void) {
         mock_imu[3] = -7; mock_imu[4] = -4; mock_imu[5] = 8;
         for (unsigned i = 0; i < 3000u; i++) {
             mock_sys_tick += 80000u;
-            s2_send_input_report();
+            sample_and_report();
         }
         for (unsigned k = 1u; k < 4u; k++) { /* 15 s; was 7.3 degrees around z */
             assert(g_s2_test_state.scratch.imu.q[k] > -146410 && g_s2_test_state.scratch.imu.q[k] < 146410);
@@ -1102,7 +1135,9 @@ int main(void) {
         assert((int16_t)(last_usb[0x25] | last_usb[0x26] << 8) == -526);  /* +Y = +u_ax */
         assert((int16_t)(last_usb[0x29] | last_usb[0x2a] << 8) == 4120);  /* +Z = +u_az */
         assert(last_usb[0x2b] == 0u && last_usb[0x2c] == 0u && last_usb[0x2d] == 0u);
+        s2_motion_sample();
         mock_imu[5] = 1638; /* ~100 deg/s yaw */
+        s2_motion_sample();
         mock_sys_tick += (S2_USB_REPORT_TICKS - 1u) << 10;
         s2_usb_poll();
         assert(usb_calls == 1);
